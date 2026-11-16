@@ -38,6 +38,8 @@ while running:
                 character.key_down('right')
             elif event.key == SDLK_SPACE:
                 character.key_down('jump')
+            elif event.key == SDLK_e:
+                character.key_down('attack')
         elif event.type == SDL_KEYUP:
             if event.key == SDLK_LEFT:
                 character.key_up('left')
