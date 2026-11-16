@@ -19,14 +19,16 @@ LAYERS = [
 
 SRC_W = 928
 SRC_H = 793
-VISIBLE_H = 520   # 아래쪽에서부터 이 높이만 보여준다 (위쪽 하늘은 잘라냄)
+VISIBLE_H = 380   # 아래쪽에서부터 이 높이만 보여준다 (위쪽 하늘과 두꺼운 나뭇잎 덩어리는 잘라냄)
+WORLD_VIEW_H = 520  # 주인공과 적의 크기 기준 높이. 배경을 더 확대해도 캐릭터 크기는 그대로 둔다
 
 
 class Background:
     def __init__(self, canvas_w, canvas_h):
         self.canvas_w = canvas_w
         self.canvas_h = canvas_h
-        self.scale = canvas_h / VISIBLE_H
+        self.scale = canvas_h / WORLD_VIEW_H      # 월드(캐릭터 · 적)가 화면에 그려지는 배율
+        self.bg_scale = canvas_h / VISIBLE_H      # 배경 그림 자체의 확대 배율
         self.images = [load_image('Resources/Background/' + name) for name, _ in LAYERS]
         self.speeds = [speed for _, speed in LAYERS]
         self.camera_x = 0.0   # 월드 x (배경 원본 픽셀 단위)
@@ -35,7 +37,7 @@ class Background:
         self.camera_x = camera_x
 
     def draw(self):
-        tile_w = round(SRC_W * self.scale)   # 정수 폭으로 맞춰 타일 사이 틈/겹침 방지
+        tile_w = round(SRC_W * self.bg_scale)   # 정수 폭으로 맞춰 타일 사이 틈/겹침 방지
         for image, speed in zip(self.images, self.speeds):
             shift = int(self.camera_x * speed * self.scale) % tile_w
             x = -shift
