@@ -12,11 +12,11 @@ JUMP_SPEED = 700.0        # 점프 시작 속도 (초당)
 GRAVITY = 2400.0          # 중력 (초당 제곱)
 GROUND_Y = 68.0           # 바닥 높이 (배경 원본 픽셀). 풀밭 라인 바로 아래에 발이 오도록 맞춤
 RUN_FPS = 12.0            # 달리기 애니메이션 속도
-ATTACK_TIME = 0.15        # 베기 한 번에 걸리는 시간 (초)
+ATTACK_TIME = 0.05        # 베기 한 번에 걸리는 시간 (초)
 ATTACK_COOLDOWN = 0.20    # 베기 재사용 대기 시간 (초)
-ATTACK_REACH = 65.0       # 베기 사거리 (배경 원본 픽셀)
+ATTACK_REACH = 70.0       # 베기 사거리 (배경 원본 픽셀). 판정 상자는 이 거리의 절반만큼 앞에 놓인다
 ATTACK_DAMAGE = 1
-ATTACK_HEIGHT = FRAME_H * SPRITE_SCALE   # 베기 판정 높이 (몸 높이와 같다)
+BODY_HEIGHT = FRAME_H * SPRITE_SCALE   # 주인공 몸 높이
 SLASH_ARC_START = 1.2     # 휘두르기 시작 각도 (라디안, 위쪽)
 SLASH_ARC_END = -0.9      # 휘두르기 끝 각도 (아래쪽)
 SLASH_RADIUS = 46.0       # 몸 중심에서 칼날 효과까지 거리 (배경 원본 픽셀)
@@ -40,6 +40,7 @@ class Character:
         self.left_down = False
         self.right_down = False
         self.anim_time = 0.0
+        self.aim_angle = 0.0      # 공격 조준 각도 (라디안)
         self.attacking = False    # 공격은 상태가 아니라 따로 돌아간다 (점프 중에도 가능)
         self.attack_time = 0.0
         self.cooldown = 0.0
@@ -60,9 +61,14 @@ class Character:
     def is_moving(self):
         return self.move != 0
 
-    def attack(self):
+    def attack(self, aim_x=0.0, aim_y=0.0):
+        """aim_x, aim_y: 몸 중심에서 마우스까지의 화면 벡터. 그쪽으로 휘두른다."""
         if self.cooldown > 0.0:
             return
+        if aim_x != 0.0:
+            self.dir = 1 if aim_x > 0 else -1       # 마우스가 있는 쪽을 바라본다
+        # 좌우 반전을 뺀 조준 각도 (-90도 ~ 90도). 위로 겨누면 +, 아래로 겨누면 -
+        self.aim_angle = math.atan2(aim_y, abs(aim_x))
         self.attacking = True
         self.attack_id += 1
         self.attack_time = 0.0
@@ -82,8 +88,6 @@ class Character:
             self.right_down = True
         elif key == 'jump' and self.state in ('IDLE', 'RUN'):
             self.jump()
-        elif key == 'attack':
-            self.attack()
         self._refresh_move()
 
     def key_up(self, key):
@@ -128,8 +132,11 @@ class Character:
         """지금 베기 판정이 켜져 있으면 월드 판정 상자 (왼쪽, 아래, 오른쪽, 위), 아니면 None."""
         if not self.attacking or not 0.15 <= self.attack_progress() <= 0.6:
             return None
-        a, b = self.x, self.x + self.dir * ATTACK_REACH
-        return min(a, b), self.y, max(a, b), self.y + ATTACK_HEIGHT
+        # 마우스 방향으로 몸 중심에서 ATTACK_REACH/2 떨어진 곳에 한 변이 ATTACK_REACH인 상자
+        half = ATTACK_REACH / 2
+        cx = self.x + self.dir * math.cos(self.aim_angle) * half
+        cy = self.y + BODY_HEIGHT / 2 + math.sin(self.aim_angle) * half
+        return cx - half, cy - half, cx + half, cy + half
 
     def attack_progress(self):
         return min(self.attack_time / ATTACK_TIME, 1.0)
@@ -152,8 +159,12 @@ class Character:
         if self.attacking:
             self.draw_slash(screen_x, screen_y, size, view_scale)
 
+    def center_screen_y(self, view_scale):
+        """몸 중심의 화면 y 좌표 (마우스 조준 계산용)."""
+        return (GROUND_Y + self.y + BODY_HEIGHT / 2) * view_scale
+
     def draw_slash(self, screen_x, screen_y, size, view_scale):
-        # 퍼져 나가는 대신 몸 앞에서 위에서 아래로 칼을 휘두르는 호를 그린다
+        # 마우스 방향을 중심으로 위에서 아래로 칼을 휘두르는 호를 그린다
         t = self.attack_progress()
         if t < 0.1 or t > 0.8:
             return
@@ -161,7 +172,7 @@ class Character:
         slash_size = size * 1.3
         for i in range(SLASH_TRAIL, -1, -1):             # 잔상 -> 본체 순서
             s = max(0.0, sweep - i * 0.12)
-            angle = SLASH_ARC_START + (SLASH_ARC_END - SLASH_ARC_START) * s
+            angle = self.aim_angle + SLASH_ARC_START + (SLASH_ARC_END - SLASH_ARC_START) * s
             x = screen_x + self.dir * math.cos(angle) * SLASH_RADIUS * view_scale
             y = screen_y + math.sin(angle) * SLASH_RADIUS * view_scale
             self.slash_image.opacify(1.0 if i == 0 else 0.5 / (i + 1))
