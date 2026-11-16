@@ -14,6 +14,8 @@ ATTACK_TIME = 0.30        # 베기 한 번에 걸리는 시간 (초)
 ATTACK_COOLDOWN = 0.45    # 베기 재사용 대기 시간 (초)
 ATTACK_LUNGE = 28.0       # 베는 순간 앞으로 내딛는 거리 (배경 원본 픽셀)
 ATTACK_TILT = 0.25        # 베는 순간 몸이 앞으로 기우는 각도 (라디안)
+ATTACK_REACH = 110.0      # 베기 사거리 (배경 원본 픽셀)
+ATTACK_DAMAGE = 1
 SLASH_FRAMES = 4
 SLASH_SIZE = 64
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
@@ -35,6 +37,7 @@ class Character:
         self.anim_time = 0.0
         self.attack_time = 0.0
         self.cooldown = 0.0
+        self.attack_id = 0        # 공격 번호 (한 번 휘두를 때 같은 적을 한 번만 맞추기 위함)
 
         self.machine = Machine(model=self, states=Character.states,
                                initial='IDLE', auto_transitions=False)
@@ -60,6 +63,7 @@ class Character:
         return self.cooldown <= 0.0
 
     def on_attack(self):
+        self.attack_id += 1
         self.attack_time = 0.0
         self.cooldown = ATTACK_COOLDOWN
 
@@ -120,6 +124,13 @@ class Character:
                 self.land()
         elif self.state == 'RUN':
             self.anim_time += dt
+
+    def attack_range(self):
+        """지금 베기 판정이 켜져 있으면 월드 x 범위 (왼쪽, 오른쪽), 아니면 None."""
+        if self.state != 'ATTACK' or not 0.15 <= self.attack_progress() <= 0.6:
+            return None
+        a, b = self.x, self.x + self.dir * ATTACK_REACH
+        return min(a, b), max(a, b)
 
     def attack_progress(self):
         return min(self.attack_time / ATTACK_TIME, 1.0)
