@@ -1,11 +1,10 @@
 import ctypes
+import time
 
 from pico2d import *
 
 from background import Background
-
-CAMERA_SPEED = 6.0   # 틱당 배경 스크롤 속도 (원본 픽셀)
-
+from character import Character
 
 
 def get_screen_size():
@@ -22,8 +21,8 @@ screen_w, screen_h = get_screen_size()
 open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부드럽게
 background = Background(get_canvas_width(), get_canvas_height())
 
-camera_x = 0.0
-left = right = False
+character = Character()
+last_time = time.perf_counter()
 running = True
 
 while running:
@@ -34,20 +33,27 @@ while running:
             if event.key == SDLK_ESCAPE:
                 running = False
             elif event.key == SDLK_LEFT:
-                left = True
+                character.key_down('left')
             elif event.key == SDLK_RIGHT:
-                right = True
+                character.key_down('right')
+            elif event.key == SDLK_SPACE:
+                character.key_down('jump')
         elif event.type == SDL_KEYUP:
             if event.key == SDLK_LEFT:
-                left = False
+                character.key_up('left')
             elif event.key == SDLK_RIGHT:
-                right = False
+                character.key_up('right')
 
-    camera_x += CAMERA_SPEED * (right - left)
-    background.update(camera_x)
+    now = time.perf_counter()
+    dt = min(now - last_time, 0.05)
+    last_time = now
+
+    character.update(dt)
+    background.update(character.x)   # 카메라는 주인공을 따라간다
 
     clear_canvas()
     background.draw()
+    character.draw(get_canvas_width() // 2, background.scale)   # 주인공은 화면 가운데 고정
     update_canvas()
 
 close_canvas()
