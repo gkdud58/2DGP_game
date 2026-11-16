@@ -30,7 +30,7 @@ class Character:
     states = ['IDLE', 'RUN', 'JUMP']
 
     def __init__(self):
-        self.image = load_image('Resources/player/moveleftfixed.png')
+        self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
         self.slash_image = load_image('Resources/effect/slash.png')
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
