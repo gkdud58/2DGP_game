@@ -7,7 +7,8 @@ from background import Background
 from character import Character, ATTACK_DAMAGE
 from enemy import Dummy
 
-HITSTOP_TIME = 0.02   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
+SLOWMO_TIME = 0.12    # 적을 맞췄을 때 느려지는 시간 (실제 초)
+SLOWMO_SCALE = 0.1    # 그동안의 시간 속도 (0.1 = 10분의 1로 느려짐)
 
 
 def get_screen_size():
@@ -27,7 +28,7 @@ background = Background(get_canvas_width(), get_canvas_height())
 character = Character()
 dummies = [Dummy(500), Dummy(900)]   # 허수아비
 last_time = time.perf_counter()
-hitstop = 0.0
+slowmo = 0.0
 running =  True
 
 while running:
@@ -56,11 +57,9 @@ while running:
     dt = min(now - last_time, 0.05)
     last_time = now
 
-    if hitstop > 0.0:
-        # 히트스탑 시간만큼만 정확히 덜어낸다 (프레임 전체를 멈추면 최소 한 프레임이 멈춰 버린다)
-        frozen = min(hitstop, dt)
-        hitstop -= frozen
-        dt -= frozen
+    if slowmo > 0.0:
+        slowmo -= dt              # 슬로우 시간은 실제 시간으로 센다
+        dt *= SLOWMO_SCALE        # 주인공과 적이 함께 아주 느려진다 (멈추지는 않는다)
 
     character.update(dt)
     background.update(character.x)   # 카메라는 주인공을 따라간다
@@ -70,7 +69,7 @@ while running:
         dummy.update(dt, character.x)
         if swing and swing[0] <= dummy.hit_range()[1] and dummy.hit_range()[0] <= swing[1]:
             if dummy.take_hit(ATTACK_DAMAGE, character.attack_id):
-                hitstop = HITSTOP_TIME
+                slowmo = SLOWMO_TIME
 
     clear_canvas()
     background.draw()
