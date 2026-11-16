@@ -7,7 +7,7 @@ from background import Background
 from character import Character, ATTACK_DAMAGE
 from enemy import Dummy
 
-HITSTOP_TIME = 0.08   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
+HITSTOP_TIME = 0.03   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
 
 
 def get_screen_size():
