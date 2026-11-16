@@ -7,7 +7,7 @@ from background import Background
 from character import Character, ATTACK_DAMAGE
 from enemy import Dummy
 
-HITSTOP_TIME = 0.03   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
+HITSTOP_TIME = 0.02   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
 
 
 def get_screen_size():
@@ -43,8 +43,9 @@ while running:
                 character.key_down('right')
             elif event.key == SDLK_SPACE:
                 character.key_down('jump')
-            elif event.key == SDLK_e:
-                character.key_down('attack')
+        elif event.type == SDL_MOUSEBUTTONDOWN:
+            if event.button == SDL_BUTTON_LEFT:
+                character.key_down('attack')   # 좌클릭 = 평타
         elif event.type == SDL_KEYUP:
             if event.key == SDLK_LEFT:
                 character.key_up('left')
@@ -56,8 +57,10 @@ while running:
     last_time = now
 
     if hitstop > 0.0:
-        hitstop -= dt     # 히트스탑 동안은 주인공과 적이 모두 멈춘다
-        dt = 0.0
+        # 히트스탑 시간만큼만 정확히 덜어낸다 (프레임 전체를 멈추면 최소 한 프레임이 멈춰 버린다)
+        frozen = min(hitstop, dt)
+        hitstop -= frozen
+        dt -= frozen
 
     character.update(dt)
     background.update(character.x)   # 카메라는 주인공을 따라간다
