@@ -23,7 +23,7 @@ background = Background(get_canvas_width(), get_canvas_height())
 
 character = Character()
 last_time = time.perf_counter()
-running = True
+running =  True
 
 while running:
     for event in get_events():
@@ -57,5 +57,3 @@ while running:
     background.draw()
     character.draw(get_canvas_width() // 2, background.scale)   # 주인공은 화면 가운데 고정
     update_canvas()
-
-close_canvas()
