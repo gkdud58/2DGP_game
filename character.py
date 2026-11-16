@@ -1,3 +1,5 @@
+import math
+
 from pico2d import load_image
 from transitions import Machine
 
@@ -10,10 +12,14 @@ JUMP_SPEED = 900.0        # 점프 시작 속도 (초당)
 GRAVITY = 2400.0          # 중력 (초당 제곱)
 GROUND_Y = 50.0           # 바닥 높이 (배경 원본 픽셀, 숲 바닥 안쪽)
 RUN_FPS = 12.0            # 달리기 애니메이션 속도
-ATTACK_TIME = 0.30        # 베기 한 번에 걸리는 시간 (초)
+ATTACK_TIME = 0.25        # 베기 한 번에 걸리는 시간 (초)
 ATTACK_COOLDOWN = 0.45    # 베기 재사용 대기 시간 (초)
 ATTACK_REACH = 110.0      # 베기 사거리 (배경 원본 픽셀)
 ATTACK_DAMAGE = 1
+SLASH_ARC_START = 1.2     # 휘두르기 시작 각도 (라디안, 위쪽)
+SLASH_ARC_END = -0.9      # 휘두르기 끝 각도 (아래쪽)
+SLASH_RADIUS = 46.0       # 몸 중심에서 칼날 효과까지 거리 (배경 원본 픽셀)
+SLASH_TRAIL = 3           # 잔상 개수
 SLASH_FRAMES = 4
 SLASH_SIZE = 64
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
@@ -151,15 +157,23 @@ class Character:
                                        FRAME_W, FRAME_H, 0, flip,
                                        screen_x, screen_y, size, size)
         if self.state == 'ATTACK':
-            self.draw_slash(screen_x, screen_y, size, flip)
+            self.draw_slash(screen_x, screen_y, size, view_scale)
 
-    def draw_slash(self, screen_x, screen_y, size, flip):
+    def draw_slash(self, screen_x, screen_y, size, view_scale):
+        # 퍼져 나가는 대신 몸 앞에서 위에서 아래로 칼을 휘두르는 호를 그린다
         t = self.attack_progress()
-        if t < 0.15:
-            return                # 휘두르기 시작 직후에 효과가 나타난다
-        index = min(int((t - 0.15) / 0.85 * SLASH_FRAMES), SLASH_FRAMES - 1)
-        slash_size = size * 1.6
-        x = screen_x + self.dir * size * 0.75
-        self.slash_image.clip_composite_draw(index * SLASH_SIZE, 0,
-                                             SLASH_SIZE, SLASH_SIZE, 0, flip,
-                                             x, screen_y, slash_size, slash_size)
+        if t < 0.1 or t > 0.8:
+            return
+        sweep = (t - 0.1) / 0.7
+        slash_size = size * 1.3
+        for i in range(SLASH_TRAIL, -1, -1):             # 잔상 -> 본체 순서
+            s = max(0.0, sweep - i * 0.12)
+            angle = SLASH_ARC_START + (SLASH_ARC_END - SLASH_ARC_START) * s
+            x = screen_x + self.dir * math.cos(angle) * SLASH_RADIUS * view_scale
+            y = screen_y + math.sin(angle) * SLASH_RADIUS * view_scale
+            self.slash_image.opacify(1.0 if i == 0 else 0.5 / (i + 1))
+            self.slash_image.clip_composite_draw(
+                SLASH_SIZE, 0, SLASH_SIZE, SLASH_SIZE,
+                angle * self.dir, 'h' if self.dir < 0 else '',
+                x, y, slash_size, slash_size)
+        self.slash_image.opacify(1.0)
