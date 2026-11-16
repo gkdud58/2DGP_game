@@ -12,8 +12,6 @@ GROUND_Y = 50.0           # 바닥 높이 (배경 원본 픽셀, 숲 바닥 안�
 RUN_FPS = 12.0            # 달리기 애니메이션 속도
 ATTACK_TIME = 0.30        # 베기 한 번에 걸리는 시간 (초)
 ATTACK_COOLDOWN = 0.45    # 베기 재사용 대기 시간 (초)
-ATTACK_LUNGE = 28.0       # 베는 순간 앞으로 내딛는 거리 (배경 원본 픽셀)
-ATTACK_TILT = 0.25        # 베는 순간 몸이 앞으로 기우는 각도 (라디안)
 ATTACK_REACH = 110.0      # 베기 사거리 (배경 원본 픽셀)
 ATTACK_DAMAGE = 1
 SLASH_FRAMES = 4
@@ -149,15 +147,8 @@ class Character:
         screen_y = (GROUND_Y + self.y + FRAME_H * SPRITE_SCALE / 2) * view_scale
         # 원본 스프라이트는 오른쪽을 보고 있다. 왼쪽일 때만 뒤집는다.
         flip = 'h' if self.dir < 0 else ''
-        angle = 0.0
-        if self.state == 'ATTACK':
-            t = self.attack_progress()
-            # 앞 40%는 크게 내딛고(휘두름), 이후 천천히 원위치
-            swing = t / 0.4 if t < 0.4 else 1.0 - (t - 0.4) / 0.6
-            screen_x += self.dir * ATTACK_LUNGE * swing * view_scale
-            angle = -self.dir * ATTACK_TILT * swing
         self.image.clip_composite_draw(self.frame_index() * FRAME_W, 0,
-                                       FRAME_W, FRAME_H, angle, flip,
+                                       FRAME_W, FRAME_H, 0, flip,
                                        screen_x, screen_y, size, size)
         if self.state == 'ATTACK':
             self.draw_slash(screen_x, screen_y, size, flip)
