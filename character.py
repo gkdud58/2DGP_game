@@ -26,7 +26,7 @@ JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기
 
 
 class Character:
-    states = ['IDLE', 'RUN', 'JUMP', 'ATTACK']
+    states = ['IDLE', 'RUN', 'JUMP']
 
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed.png')
@@ -39,6 +39,7 @@ class Character:
         self.left_down = False
         self.right_down = False
         self.anim_time = 0.0
+        self.attacking = False    # 공격은 상태가 아니라 따로 돌아간다 (점프 중에도 가능)
         self.attack_time = 0.0
         self.cooldown = 0.0
         self.attack_id = 0        # 공격 번호 (한 번 휘두를 때 같은 적을 한 번만 맞추기 위함)
@@ -49,11 +50,6 @@ class Character:
         self.machine.add_transition('stop_run', 'RUN', 'IDLE')
         self.machine.add_transition('jump', ['IDLE', 'RUN'], 'JUMP',
                                     after='on_jump')
-        self.machine.add_transition('attack', ['IDLE', 'RUN'], 'ATTACK',
-                                    conditions='can_attack', after='on_attack')
-        self.machine.add_transition('attack_end', 'ATTACK', 'RUN',
-                                    conditions='is_moving')
-        self.machine.add_transition('attack_end', 'ATTACK', 'IDLE')
         self.machine.add_transition('land', 'JUMP', 'RUN',
                                     conditions='is_moving')
         self.machine.add_transition('land', 'JUMP', 'IDLE')
@@ -63,10 +59,10 @@ class Character:
     def is_moving(self):
         return self.move != 0
 
-    def can_attack(self):
-        return self.cooldown <= 0.0
-
-    def on_attack(self):
+    def attack(self):
+        if self.cooldown > 0.0:
+            return
+        self.attacking = True
         self.attack_id += 1
         self.attack_time = 0.0
         self.cooldown = ATTACK_COOLDOWN
@@ -85,7 +81,7 @@ class Character:
             self.right_down = True
         elif key == 'jump' and self.state in ('IDLE', 'RUN'):
             self.jump()
-        elif key == 'attack' and self.state in ('IDLE', 'RUN'):
+        elif key == 'attack':
             self.attack()
         self._refresh_move()
 
@@ -99,7 +95,7 @@ class Character:
     def _refresh_move(self):
         self.move = int(self.right_down) - int(self.left_down)
         if self.move != 0:
-            if self.state != 'ATTACK':
+            if not self.attacking:
                 self.dir = self.move  # 마지막으로 움직인 방향을 계속 바라봄
         if self.state == 'IDLE' and self.move != 0:
             self.start_run()
@@ -110,14 +106,12 @@ class Character:
     # ---- 갱신 / 그리기 ----
     def update(self, dt):
         self.cooldown = max(0.0, self.cooldown - dt)
-        if self.state == 'ATTACK':
-            # 공격 중에는 제자리에서 베기만 한다
+        if self.attacking:
             self.attack_time += dt
             if self.attack_time >= ATTACK_TIME:
+                self.attacking = False
                 if self.move != 0:
                     self.dir = self.move
-                self.attack_end()
-            return
         self.x += self.move * RUN_SPEED * dt
         if self.state == 'JUMP':
             self.vy -= GRAVITY * dt
@@ -131,7 +125,7 @@ class Character:
 
     def attack_range(self):
         """지금 베기 판정이 켜져 있으면 월드 x 범위 (왼쪽, 오른쪽), 아니면 None."""
-        if self.state != 'ATTACK' or not 0.15 <= self.attack_progress() <= 0.6:
+        if not self.attacking or not 0.15 <= self.attack_progress() <= 0.6:
             return None
         a, b = self.x, self.x + self.dir * ATTACK_REACH
         return min(a, b), max(a, b)
@@ -144,8 +138,6 @@ class Character:
             return int(self.anim_time * RUN_FPS) % RUN_FRAMES
         if self.state == 'JUMP':
             return JUMP_FRAME
-        if self.state == 'ATTACK':
-            return 2              # 달리기 중 한쪽 발이 앞으로 나간 프레임
         return 0                  # 대기: 달리기 첫 프레임
 
     def draw(self, screen_x, view_scale):
@@ -156,7 +148,7 @@ class Character:
         self.image.clip_composite_draw(self.frame_index() * FRAME_W, 0,
                                        FRAME_W, FRAME_H, 0, flip,
                                        screen_x, screen_y, size, size)
-        if self.state == 'ATTACK':
+        if self.attacking:
             self.draw_slash(screen_x, screen_y, size, view_scale)
 
     def draw_slash(self, screen_x, screen_y, size, view_scale):
