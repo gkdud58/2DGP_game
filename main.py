@@ -28,6 +28,7 @@ def get_screen_size():
 
 screen_w, screen_h = get_screen_size()
 open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부드럽게
+hide_cursor()   # 마우스 커서 숨김
 background = Background(get_canvas_width(), get_canvas_height())
 
 character = Character()
