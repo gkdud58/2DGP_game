@@ -4,7 +4,8 @@ import time
 from pico2d import *
 
 from background import Background
-from character import Character
+from character import Character, ATTACK_DAMAGE
+from enemy import Dummy
 
 
 def get_screen_size():
@@ -22,6 +23,7 @@ open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부
 background = Background(get_canvas_width(), get_canvas_height())
 
 character = Character()
+dummies = [Dummy(500), Dummy(900)]   # 허수아비
 last_time = time.perf_counter()
 running =  True
 
@@ -53,7 +55,16 @@ while running:
     character.update(dt)
     background.update(character.x)   # 카메라는 주인공을 따라간다
 
+    swing = character.attack_range()
+    for dummy in dummies:
+        dummy.update(dt, character.x)
+        if swing and swing[0] <= dummy.hit_range()[1] and dummy.hit_range()[0] <= swing[1]:
+            dummy.take_hit(ATTACK_DAMAGE, character.attack_id)
+
     clear_canvas()
     background.draw()
+    center_x = get_canvas_width() // 2
+    for dummy in dummies:
+        dummy.draw(center_x + (dummy.x - character.x) * background.scale, background.scale)
     character.draw(get_canvas_width() // 2, background.scale)   # 주인공은 화면 가운데 고정
     update_canvas()
