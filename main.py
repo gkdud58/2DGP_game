@@ -37,9 +37,9 @@ while running:
         elif event.type == SDL_KEYDOWN:
             if event.key == SDLK_ESCAPE:
                 running = False
-            elif event.key == SDLK_LEFT:
+            elif event.key == SDLK_a:
                 character.key_down('left')
-            elif event.key == SDLK_RIGHT:
+            elif event.key == SDLK_d:
                 character.key_down('right')
             elif event.key == SDLK_SPACE:
                 character.key_down('jump')
@@ -47,9 +47,9 @@ while running:
             if event.button == SDL_BUTTON_LEFT:
                 character.key_down('attack')   # 좌클릭 = 평타
         elif event.type == SDL_KEYUP:
-            if event.key == SDLK_LEFT:
+            if event.key == SDLK_a:
                 character.key_up('left')
-            elif event.key == SDLK_RIGHT:
+            elif event.key == SDLK_d:
                 character.key_up('right')
 
     now = time.perf_counter()
