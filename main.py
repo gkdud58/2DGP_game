@@ -7,6 +7,8 @@ from background import Background
 from character import Character, ATTACK_DAMAGE
 from enemy import Dummy
 
+HITSTOP_TIME = 0.08   # 적을 맞췄을 때 화면이 잠깐 멈추는 시간 (초)
+
 
 def get_screen_size():
     # 실제 모니터 해상도 (윈도우 배율 설정에 영향받지 않도록 DPI 인식 설정)
@@ -25,6 +27,7 @@ background = Background(get_canvas_width(), get_canvas_height())
 character = Character()
 dummies = [Dummy(500), Dummy(900)]   # 허수아비
 last_time = time.perf_counter()
+hitstop = 0.0
 running =  True
 
 while running:
@@ -52,6 +55,10 @@ while running:
     dt = min(now - last_time, 0.05)
     last_time = now
 
+    if hitstop > 0.0:
+        hitstop -= dt     # 히트스탑 동안은 주인공과 적이 모두 멈춘다
+        dt = 0.0
+
     character.update(dt)
     background.update(character.x)   # 카메라는 주인공을 따라간다
 
@@ -59,7 +66,8 @@ while running:
     for dummy in dummies:
         dummy.update(dt, character.x)
         if swing and swing[0] <= dummy.hit_range()[1] and dummy.hit_range()[0] <= swing[1]:
-            dummy.take_hit(ATTACK_DAMAGE, character.attack_id)
+            if dummy.take_hit(ATTACK_DAMAGE, character.attack_id):
+                hitstop = HITSTOP_TIME
 
     clear_canvas()
     background.draw()
