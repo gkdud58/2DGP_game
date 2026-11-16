@@ -11,6 +11,11 @@ SLOWMO_TIME = 0.12    # 적을 맞췄을 때 느려지는 시간 (실제 초)
 SLOWMO_SCALE = 0.1    # 그동안의 시간 속도 (0.1 = 10분의 1로 느려짐)
 
 
+def boxes_overlap(a, b):
+    # 상자 = (왼쪽, 아래, 오른쪽, 위). 가로와 세로가 모두 겹쳐야 맞은 것이다.
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
 def get_screen_size():
     # 실제 모니터 해상도 (윈도우 배율 설정에 영향받지 않도록 DPI 인식 설정)
     try:
@@ -67,7 +72,7 @@ while running:
     swing = character.attack_range()
     for dummy in dummies:
         dummy.update(dt, character.x)
-        if swing and swing[0] <= dummy.hit_range()[1] and dummy.hit_range()[0] <= swing[1]:
+        if swing and boxes_overlap(swing, dummy.hit_box()):
             if dummy.take_hit(ATTACK_DAMAGE, character.attack_id):
                 slowmo = SLOWMO_TIME
 

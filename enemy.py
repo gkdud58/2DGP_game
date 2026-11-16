@@ -35,8 +35,9 @@ class Dummy:
     def is_alive(self):
         return self.state != 'DEAD'
 
-    def hit_range(self):
-        return self.x - HALF_WIDTH, self.x + HALF_WIDTH
+    def hit_box(self):
+        """피격 판정 상자 (왼쪽, 아래, 오른쪽, 위). 높이도 함께 따진다."""
+        return self.x - HALF_WIDTH, 0.0, self.x + HALF_WIDTH, HEIGHT
 
     def take_hit(self, damage, attack_id):
         if self.state == 'DEAD' or attack_id == self.hit_id:

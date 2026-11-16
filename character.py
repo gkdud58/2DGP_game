@@ -16,6 +16,7 @@ ATTACK_TIME = 0.25        # 베기 한 번에 걸리는 시간 (초)
 ATTACK_COOLDOWN = 0.45    # 베기 재사용 대기 시간 (초)
 ATTACK_REACH = 110.0      # 베기 사거리 (배경 원본 픽셀)
 ATTACK_DAMAGE = 1
+ATTACK_HEIGHT = FRAME_H * SPRITE_SCALE   # 베기 판정 높이 (몸 높이와 같다)
 SLASH_ARC_START = 1.2     # 휘두르기 시작 각도 (라디안, 위쪽)
 SLASH_ARC_END = -0.9      # 휘두르기 끝 각도 (아래쪽)
 SLASH_RADIUS = 46.0       # 몸 중심에서 칼날 효과까지 거리 (배경 원본 픽셀)
@@ -124,11 +125,11 @@ class Character:
             self.anim_time += dt
 
     def attack_range(self):
-        """지금 베기 판정이 켜져 있으면 월드 x 범위 (왼쪽, 오른쪽), 아니면 None."""
+        """지금 베기 판정이 켜져 있으면 월드 판정 상자 (왼쪽, 아래, 오른쪽, 위), 아니면 None."""
         if not self.attacking or not 0.15 <= self.attack_progress() <= 0.6:
             return None
         a, b = self.x, self.x + self.dir * ATTACK_REACH
-        return min(a, b), max(a, b)
+        return min(a, b), self.y, max(a, b), self.y + ATTACK_HEIGHT
 
     def attack_progress(self):
         return min(self.attack_time / ATTACK_TIME, 1.0)
