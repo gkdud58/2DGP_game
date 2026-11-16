@@ -28,7 +28,6 @@ def get_screen_size():
 
 screen_w, screen_h = get_screen_size()
 open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부드럽게
-hide_cursor()   # 마우스 커서 숨김
 background = Background(get_canvas_width(), get_canvas_height())
 
 character = Character()
@@ -52,7 +51,10 @@ while running:
                 character.key_down('jump')
         elif event.type == SDL_MOUSEBUTTONDOWN:
             if event.button == SDL_BUTTON_LEFT:
-                character.key_down('attack')   # 좌클릭 = 평타
+                # 좌클릭 = 평타. 몸 중심에서 마우스 쪽으로 휘두른다 (pico2d 마우스 y는 위가 0이라 뒤집는다)
+                aim_x = event.x - get_canvas_width() / 2
+                aim_y = (get_canvas_height() - event.y) - character.center_screen_y(background.scale)
+                character.attack(aim_x, aim_y)
         elif event.type == SDL_KEYUP:
             if event.key == SDLK_a:
                 character.key_up('left')
