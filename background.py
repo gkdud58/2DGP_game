@@ -35,13 +35,11 @@ class Background:
         self.camera_x = camera_x
 
     def draw(self):
-        tile_w = SRC_W * self.scale
+        tile_w = round(SRC_W * self.scale)   # 정수 폭으로 맞춰 타일 사이 틈/겹침 방지
         for image, speed in zip(self.images, self.speeds):
-            # 이 레이어가 화면 왼쪽 끝에서 얼마나 밀렸는지
-            shift = (self.camera_x * speed * self.scale) % tile_w
+            shift = int(self.camera_x * speed * self.scale) % tile_w
             x = -shift
             while x < self.canvas_w:
-                image.clip_draw(0, 0, SRC_W, VISIBLE_H,
-                                x + tile_w / 2, self.canvas_h / 2,
-                                tile_w, self.canvas_h)
+                image.clip_draw_to_origin(0, 0, SRC_W, VISIBLE_H,
+                                          x, 0, tile_w, self.canvas_h)
                 x += tile_w
