@@ -18,6 +18,8 @@ from soul_slash import SoulSlashSkill
 FRAME_W = 32
 FRAME_H = 32
 RUN_FRAMES = 9            # 걷기 한 바퀴(두 걸음)에 해당하는 프레임 수
+IDLE_FRAMES = 7           # 대기 모션 프레임 수 (idle_noshadow.png)
+IDLE_FPS = 8.0            # 대기 모션 재생 속도
 SPRITE_SCALE = 2          # 스프라이트 1픽셀을 배경 원본 픽셀 2개 크기로 그린다
 
 # ---- 걸음: 성인 여성의 평균 걸음 (화면 가로 30m 기준으로 미터를 픽셀로 바꾼다) ----
@@ -39,7 +41,7 @@ DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 �
 
 # 마법을 쏠 때의 몸통 프레임(hitmotion.png): 뒤로 젖혔다가 앞으로 내민다
 CAST_FRAME_W = 40         # 한 프레임 가로 (도트)
-CAST_FRAMES = 4
+BASIC_CAST_SEQUENCE = (0, 1, 2, 3)      # 마법 평타: 젖힘 -> 휘두름 -> 내밀기 -> 복귀
 
 
 class Idle:
@@ -47,10 +49,10 @@ class Idle:
         c.frame = 0.0
 
     def do(self, c):
-        pass
+        c.frame = (c.frame + IDLE_FPS * game_framework.frame_time) % IDLE_FRAMES
 
     def draw(self, c):
-        c.draw_body(0)
+        c.draw_body(int(c.frame), c.idle_image)
 
 
 class Walk:
@@ -112,6 +114,7 @@ class Character:
 
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
+        self.idle_image = load_image('Resources/player/idle_noshadow.png')
         self.cast_image = load_image('Resources/player/hitmotion.png')
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
@@ -124,6 +127,8 @@ class Character:
         self.attack_time = 0.0
         self.attack_progress = 0.0
         self.attack_cooldown = 0.0
+        self.cast_duration = CAST_TIME             # 지금 시전 동작이 걸리는 시간
+        self.cast_sequence = BASIC_CAST_SEQUENCE   # 시전 동작에서 보여줄 hitmotion 프레임 순서
         self.parrying = False     # 패링 중인지
         self.souls = 0            # 가지고 있는 혼 구슬
         self.skills = {'Q': CloneSkill(), 'E': SoulSlashSkill(), 'R': BlueFlameSkill(),
@@ -190,6 +195,14 @@ class Character:
     def add_soul(self, n=1):
         self.souls = max(0, min(MAX_SOULS, self.souls + n))
 
+    def start_cast(self, duration, sequence):
+        """시전 동작을 시작한다. 동안 평타를 쓸 수 없고 hitmotion 프레임(sequence 순서)을 보여준다."""
+        self.attacking = True
+        self.attack_time = 0.0
+        self.attack_progress = 0.0
+        self.cast_duration = duration
+        self.cast_sequence = sequence
+
     def attack(self, aim_x, aim_y):
         """마법 평타. aim_x, aim_y: 몸 중심에서 마우스까지의 화면 벡터. 그쪽으로 마법탄을 쏜다."""
         if self.attack_cooldown > 0.0 or self.attacking:
@@ -201,9 +214,7 @@ class Character:
             dir_x, dir_y = aim_x / length, aim_y / length
         if aim_x != 0.0:
             self.face_dir = 1 if aim_x > 0 else -1      # 마우스가 있는 쪽을 바라본다
-        self.attacking = True
-        self.attack_time = 0.0
-        self.attack_progress = 0.0
+        self.start_cast(CAST_TIME, BASIC_CAST_SEQUENCE)
         self.attack_cooldown = ATTACK_COOLDOWN
         x = self.x + dir_x * MUZZLE
         y = self.y + self.BODY_HEIGHT / 2 + dir_y * MUZZLE
@@ -260,8 +271,8 @@ class Character:
         self.attack_cooldown = max(0.0, self.attack_cooldown - dt)
         if self.attacking:
             self.attack_time += dt
-            self.attack_progress = min(self.attack_time / CAST_TIME, 1.0)
-            if self.attack_time >= CAST_TIME:
+            self.attack_progress = min(self.attack_time / self.cast_duration, 1.0)
+            if self.attack_time >= self.cast_duration:
                 self.attacking = False
                 if self.dir != 0:
                     self.face_dir = self.dir
@@ -276,18 +287,19 @@ class Character:
     def handle_collision(self, group, other):
         pass
 
-    def draw_body(self, frame_index):
+    def draw_body(self, frame_index, image=None):
         size = FRAME_W * SPRITE_SCALE * camera.scale
         screen_x = camera.to_screen_x(self.x)
         screen_y = camera.to_screen_y(self.y + self.BODY_HEIGHT / 2)
         # 원본 스프라이트는 오른쪽을 보고 있다. 왼쪽일 때만 뒤집는다.
         flip = 'h' if self.face_dir < 0 else ''
-        self.image.clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
-                                       0, flip, screen_x, screen_y, size, size)
+        (image or self.image).clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
+                                                  0, flip, screen_x, screen_y, size, size)
 
     def draw_cast_body(self):
         """마법을 쏘는 동안에는 hitmotion 시트의 몸통 프레임을 그린다."""
-        index = min(int(self.attack_progress * CAST_FRAMES), CAST_FRAMES - 1)
+        seq = self.cast_sequence
+        index = seq[min(int(self.attack_progress * len(seq)), len(seq) - 1)]
         size_w = CAST_FRAME_W * SPRITE_SCALE * camera.scale
         size_h = FRAME_H * SPRITE_SCALE * camera.scale
         flip = 'h' if self.face_dir < 0 else ''
@@ -297,7 +309,7 @@ class Character:
                                             size_w, size_h)
 
     def draw(self):
-        if self.attacking:
+        if self.attacking and self.state != 'DASH':
             self.draw_cast_body()
         else:
             self.states[self.state].draw(self)
