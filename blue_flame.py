@@ -111,7 +111,7 @@ class BlueFlame:
 
 
 class BlueFlameCharge:
-    """R 발사 준비. 주인공과 분신 각자의 머리 옆 불꽃에 푸른 구슬이 점점 커지다가, 다 모이면 둘이 함께
+    """푸른 화염 발사 준비. 주인공과 분신 각자의 머리 옆 불꽃에 푸른 구슬이 점점 커지다가, 다 모이면 둘이 함께
     푸른 화염을 쏜다. 목표는 R을 처음 누른 순간의 마우스 위치로 고정된다 (준비 중에 마우스를 옮겨도 바뀌지 않는다).
     분신은 소모되지 않는다."""
     orb = None
@@ -121,7 +121,7 @@ class BlueFlameCharge:
             BlueFlameCharge.orb = load_image('Resources/effect/soul_orb.png')
         self.owner = owner
         self.clone = clone
-        self.target = target              # R 을 누른 순간 마우스가 가리킨 월드 위치 (x, 높이)
+        self.target = target              # 발사 키를 누른 순간 마우스가 가리킨 월드 위치 (x, 높이)
         self.age = 0.0
 
     def muzzles(self):
@@ -156,9 +156,9 @@ class BlueFlameCharge:
 
 
 class BlueFlameSkill(Skill):
-    """R 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 R 을 누른 순간의 마우스 위치를 향해 쏜다."""
+    """Space 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 누른 순간의 마우스 위치를 향해 쏜다."""
     name = '푸른 화염'
-    key = 'R'
+    key = 'Space'
     cooldown = 1.0
     soul_cost = 2
 

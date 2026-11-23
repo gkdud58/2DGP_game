@@ -3,17 +3,17 @@ import game_world
 from dash_trail import SoulSlashTrail
 from skill import Skill
 
-PLAIN_DASH_M = 6.0        # E 대시 거리 (미터)
+PLAIN_DASH_M = 6.0        # 대시 거리 (미터)
 
 
 class SoulSlashSkill(Skill):
-    """E 대시(혼 가르기): A/D 방향(안 누르면 바라보는 쪽)으로 6m 날아간다.
+    """Shift 대시(혼 가르기): A/D 방향(안 누르면 바라보는 쪽)으로 6m 날아간다.
 
     이동 중 무적이고, 지나간 길의 적에게 피해 2를 준다. 분신과는 상관없이 항상 같은 대시다.
-    (분신으로 돌아가는 것은 Q 를 한 번 더 누른다 - clone.py)
+    (분신으로 돌아가는 것은 E 를 한 번 더 누른다 - clone.py)
     """
     name = '혼 가르기'
-    key = 'E'
+    key = 'Shift'
     cooldown = 0.8
 
     def can_use(self, owner):

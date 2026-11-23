@@ -15,7 +15,7 @@ DASH_FRAME = 2            # 대시 중 보여주는 프레임 (점프 프레임�
 class SoulSlashTrail:
     """대시가 지나간 길. 대시하는 동안 판정을 이어 붙이고, 잔상을 남긴다.
 
-    E 대시와 Q 로 분신에게 돌아갈 때 함께 쓴다. clone 은 분신으로 돌아갈 때만 있고, 도착하면 사라진다.
+    Shift 대시와 E 로 분신에게 돌아갈 때 함께 쓴다. clone 은 분신으로 돌아갈 때만 있고, 도착하면 사라진다.
     """
     image = None
     damage = DASH_DAMAGE
