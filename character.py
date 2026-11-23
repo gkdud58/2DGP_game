@@ -1,7 +1,7 @@
 import math
 
 from pico2d import load_image
-from sdl2 import (SDL_KEYDOWN, SDL_KEYUP, SDL_MOUSEBUTTONDOWN,
+from sdl2 import (SDL_SetTextureScaleMode, SDL_ScaleModeLinear, SDL_KEYDOWN, SDL_KEYUP, SDL_MOUSEBUTTONDOWN,
                   SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT,
                   SDLK_a, SDLK_d, SDLK_SPACE, SDLK_q, SDLK_e, SDLK_r)
 from transitions import Machine
@@ -29,10 +29,9 @@ BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 픽셀)
 
-NEEDLE_W = 30             # 무기 그림 크기 (도트)
-NEEDLE_H = 9
-NEEDLE_GRIP = 5           # 손잡이 길이 (도트). 이 지점을 손으로 잡는다
-NEEDLE_SIZE = 0.65        # 무기를 그리는 크기 배율 (1.0 = 몸과 같은 도트 크기)
+NEEDLE_LENGTH = 40.0      # 무기 길이 (배경 원본 픽셀). 베기 사거리(slash.ATTACK_REACH)도 이에 맞춘다
+NEEDLE_ASPECT = 52 / 320  # 무기 그림의 세로/가로 비율
+NEEDLE_PIVOT = 0.144      # 손으로 잡는 위치 (칼 전체 길이 중 손잡이 가운데까지의 비율)
 NEEDLE_HAND_X = 8.0       # 손 위치: 몸 중심에서 앞쪽으로 (배경 원본 픽셀)
 NEEDLE_HAND_Y = 26.0      # 손 위치: 바닥에서의 높이
 NEEDLE_EASE = 16.0        # 무기 각도가 제자리로 돌아오는 속도
@@ -113,6 +112,8 @@ class Character:
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
         self.needle_image = load_image('Resources/effect/needle.png')
+        # 도트가 아니라 매끈한 그림이라 확대·회전할 때 부드럽게 보이도록 선형 보간을 쓴다
+        SDL_SetTextureScaleMode(self.needle_image.texture, SDL_ScaleModeLinear)
         self.needle_angle = POSE_HOLD   # 지금 무기가 가리키는 각도. 평타 중에는 Slash 가 정한다
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
@@ -283,19 +284,18 @@ class Character:
 
     def draw_needle(self):
         """손잡이를 손에 맞추고 칼끝이 needle_angle 을 향하도록 무기를 그린다."""
-        unit = SPRITE_SCALE * NEEDLE_SIZE                     # 도트 1개의 월드 크기
-        length = NEEDLE_W * unit
+        length = NEEDLE_LENGTH
         angle = self.needle_angle
         hand_x = self.x + self.face_dir * NEEDLE_HAND_X
         hand_y = self.y + NEEDLE_HAND_Y
-        reach = length / 2 - NEEDLE_GRIP * unit       # 손에서 무기 중심까지의 거리
+        reach = length * (0.5 - NEEDLE_PIVOT)                 # 손에서 무기 중심까지의 거리
         cx = hand_x + self.face_dir * math.cos(angle) * reach
         cy = hand_y + math.sin(angle) * reach
         # 원본 그림은 오른쪽을 향한다. 회전은 바라보는 방향에 맞춰 부호를 바꾼다.
         self.needle_image.composite_draw(angle * self.face_dir, 'h' if self.face_dir < 0 else '',
                                          camera.to_screen_x(cx), camera.to_screen_y(cy),
                                          length * camera.scale,
-                                         NEEDLE_H * unit * camera.scale)
+                                         length * NEEDLE_ASPECT * camera.scale)
 
     def draw(self):
         self.draw_needle()                # 무기는 몸보다 뒤에 그린다
