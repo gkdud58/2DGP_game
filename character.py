@@ -9,6 +9,7 @@ from transitions import Machine
 import camera
 import game_framework
 import game_world
+from blue_flame import BlueFlameSkill
 from clone import CloneSkill
 from slash import Slash
 from soul_slash import SoulSlashSkill
@@ -109,7 +110,7 @@ class Character:
         self.attack_cooldown = 0.0
         self.parrying = False     # 패링 중인지
         self.souls = 0            # 가지고 있는 혼 구슬
-        self.skills = {'Q': CloneSkill(), 'E': SoulSlashSkill()}      # 'Q', 'E', 'R', 'PARRY' -> Skill
+        self.skills = {'Q': CloneSkill(), 'E': SoulSlashSkill(), 'R': BlueFlameSkill()}      # 'Q', 'E', 'R', 'PARRY' -> Skill
         self.dash_target_x = 0.0
         self.dash_target_y = 0.0
 
