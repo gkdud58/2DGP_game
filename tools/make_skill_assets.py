@@ -70,14 +70,14 @@ def wave():
 
 
 def soul_orb():
-    # 혼 구슬: 가운데가 하얗고 바깥이 푸른 빛. 32x32
+    """혼 구슬: 거의 흰색이고 가장자리만 옅은 푸른빛이 도는 구슬. 32x32"""
     S = 32
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for r in range(15, 0, -1):
-        k = r / 15
+        k = r / 15                                       # 1 = 바깥, 0 = 가운데
         d.ellipse((S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r),
-                  fill=(int(120 + 130 * (1 - k)), int(180 + 70 * (1 - k)), 255, int(255 * (1 - k * 0.65))))
+                  fill=(int(175 + 80 * (1 - k)), int(210 + 45 * (1 - k)), 255, int(255 * (1 - k * 0.4))))
     im.save(OUT_DIR + 'soul_orb.png')
 
 
