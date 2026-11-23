@@ -6,6 +6,7 @@ import camera
 import game_framework
 import game_world
 from clone import Clone
+from soul_orb import SoulOrb
 
 FRAME = 100               # 병사 스프라이트 한 프레임 크기
 SPRITE_SCALE = 3          # 병사는 몸이 작게 그려져 있어 3배로 키운다
@@ -69,6 +70,8 @@ class Dummy:
         self.hp -= damage
         self.timer = 0.0
         self.state = 'DEAD' if self.hp <= 0 else 'HURT'
+        if self.state == 'DEAD':          # 쓰러지면 혼 구슬이 나온다
+            game_world.add_object(SoulOrb(self.x, 35.0, self.player), 2)
         if slowmo > 0.0:
             game_framework.slow_motion(slowmo, 0.1)
         return True

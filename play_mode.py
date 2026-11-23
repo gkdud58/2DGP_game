@@ -7,6 +7,7 @@ import game_world
 from background import Background
 from character import Character
 from enemy import Dummy, register_enemy
+from hud import SoulGauge, SkillBar
 
 character = None
 dummies = []
@@ -35,6 +36,10 @@ def init():
         game_world.add_object(dummy, 1)
         register_enemy(dummy)
     game_world.add_object(character, 1)
+    game_world.add_collision_pair('player:soul', character, None)
+
+    game_world.add_object(SoulGauge(character), 3)
+    game_world.add_object(SkillBar(character), 3)
 
 
 def pause():
