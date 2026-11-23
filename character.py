@@ -1,7 +1,7 @@
 import math
 
 from pico2d import load_image
-from sdl2 import (SDL_KEYDOWN, SDL_KEYUP, SDL_MOUSEBUTTONDOWN,
+from sdl2 import (SDL_KEYDOWN, SDL_KEYUP, SDL_MOUSEBUTTONDOWN, SDL_MOUSEMOTION,
                   SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT,
                   SDLK_a, SDLK_d, SDLK_SPACE, SDLK_q, SDLK_e, SDLK_r)
 from transitions import Machine
@@ -135,6 +135,8 @@ class Character:
                        'PARRY': ParrySkill()}      # 'Q', 'E', 'R', 'PARRY' -> Skill
         self.dash_target_x = 0.0
         self.dash_target_y = 0.0
+        # 마우스의 화면 위치 (pico2d 기준: 위가 0). 처음엔 주인공 오른쪽 앞을 가리킨다
+        self.mouse_screen = (camera.canvas_w / 2 + 300, camera.canvas_h - camera.to_screen_y(32))
 
         self.states = {'IDLE': Idle(), 'RUN': Walk(), 'JUMP': Jump(), 'DASH': Dash()}
         self.machine = Machine(
@@ -226,7 +228,25 @@ class Character:
         if skill:
             skill.use(self)
 
+    def mouse_world(self):
+        """마우스가 가리키는 월드 위치 (x, 바닥에서의 높이)"""
+        return camera.to_world(*self.mouse_screen)
+
+    def aim_from(self, x, height):
+        """(x, height) 위치에서 마우스를 향하는 길이 1의 방향 (dx, dy). 분신이나 투사체 위치에서도 쓴다."""
+        mx, my = self.mouse_world()
+        dx, dy = mx - x, my - height
+        length = math.hypot(dx, dy)
+        if length < 1.0:
+            return float(self.face_dir), 0.0
+        return dx / length, dy / length
+
     def handle_event(self, event):
+        if event.type == SDL_MOUSEMOTION:
+            self.mouse_screen = (event.x, event.y)       # 마우스 위치는 늘 기억해 둔다
+            return
+        if event.type == SDL_MOUSEBUTTONDOWN:
+            self.mouse_screen = (event.x, event.y)
         if event.type in (SDL_KEYDOWN, SDL_KEYUP) and event.key in (SDLK_a, SDLK_d):
             if event.type == SDL_KEYDOWN:
                 self.pressed_keys.add(event.key)
