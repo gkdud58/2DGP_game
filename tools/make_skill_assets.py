@@ -7,7 +7,7 @@ import math
 
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = 'Resources/effect/'
+OUT_DIR = 'Resources/effect/'
 UI = 'Resources/ui/'
 
 
@@ -22,7 +22,7 @@ def blue_flame():
         h = h.point(lambda p: (p + 134) % 256)          # 주황 -> 파랑
         rgb = Image.merge('HSV', (h, s, v)).convert('RGB')
         sheet.paste(Image.merge('RGBA', (*rgb.split(), a)), (i * 64, 0))
-    sheet.save(OUT + 'blueflame.png')
+    sheet.save(OUT_DIR + 'blueflame.png')
 
 
 def explosion():
@@ -50,7 +50,7 @@ def explosion():
         ringimg.putalpha(ring.filter(ImageFilter.GaussianBlur(1)))
         frame.alpha_composite(ringimg)
         sheet.paste(frame, (i * S, 0))
-    sheet.save(OUT + 'explosion.png')
+    sheet.save(OUT_DIR + 'explosion.png')
 
 
 def wave():
@@ -66,7 +66,7 @@ def wave():
         frame = Image.new('RGBA', (S, S), (150, 215, 255, 0))
         frame.putalpha(ring.filter(ImageFilter.GaussianBlur(1.5)))
         sheet.paste(frame, (i * S, 0))
-    sheet.save(OUT + 'wave.png')
+    sheet.save(OUT_DIR + 'wave.png')
 
 
 def soul_orb():
@@ -78,7 +78,7 @@ def soul_orb():
         k = r / 15
         d.ellipse((S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r),
                   fill=(int(120 + 130 * (1 - k)), int(180 + 70 * (1 - k)), 255, int(255 * (1 - k * 0.65))))
-    im.save(OUT + 'soul_orb.png')
+    im.save(OUT_DIR + 'soul_orb.png')
 
 
 def clone_sheet():
@@ -92,57 +92,42 @@ def clone_sheet():
                 continue
             lum = (r + g + b) / 3
             px[x, y] = (int(30 + lum * 0.45), int(80 + lum * 0.7), min(255, int(150 + lum * 0.6)), a)
-    im.save(OUT + 'clone_sheet.png')
+    im.save(OUT_DIR + 'clone_sheet.png')
 
 
 def needle():
-    """주인공이 드는 바늘 모양 무기. 오른쪽을 향한 도트 그림 30x9 (손잡이가 왼쪽, 칼끝이 오른쪽)."""
-    W, H, mid = 30, 9, 4
-    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    px = im.load()
-    OUT_C = (28, 32, 58, 255)          # 윤곽
-    HI, MD, LO = (240, 246, 255, 255), (190, 205, 232, 255), (105, 122, 162, 255)
+    """주인공이 드는 바늘 모양 칼. 도트가 아닌 부드러운 PNG이고, 칼끝이 한 점으로 뾰족하다.
 
-    def put(x, y, c):
-        px[x, y] = c
+    320x52, 오른쪽이 칼끝. 4배로 크게 그린 뒤 줄여서 가장자리를 매끄럽게 만든다.
+    왼쪽부터: 손잡이 끝(마개) -> 손잡이(x 22~70) -> 날밑(x 70~82) -> 칼날(x 82~320)
+    """
+    W, H, K = 320, 52, 4
+    big = Image.new('RGBA', (W * K, H * K), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    c = H * K / 2
 
-    # 칼날: 가운데부터 칼끝까지 점점 가늘어진다
-    for x in range(8, 30):
-        t = 3 if x <= 16 else (2 if x <= 22 else 1)
-        if t == 3:
-            cols = {mid - 1: HI, mid: MD, mid + 1: LO}
-        elif t == 2:
-            cols = {mid: HI, mid + 1: LO}
-        else:
-            cols = {mid: HI}
-        for y, c in cols.items():
-            put(x, y, c)
-    # 윤곽선 (칼날 위아래와 칼끝)
-    for x in range(8, 30):
-        ys = [y for y in range(H) if px[x, y][3]]
-        top, bottom = min(ys), max(ys)
-        if top - 1 >= 0 and not px[x, top - 1][3]:
-            put(x, top - 1, OUT_C)
-        if bottom + 1 < H and not px[x, bottom + 1][3]:
-            put(x, bottom + 1, OUT_C)
-    put(29, mid, MD)
-    # 날밑(손잡이와 칼날 사이의 작은 가로대)
-    for y in range(1, 8):
-        put(7, y, (150, 160, 190, 255) if 2 <= y <= 6 else OUT_C)
-    # 손잡이: 감긴 줄무늬
-    for x in range(2, 7):
-        c = (92, 80, 118, 255) if x % 2 == 0 else (62, 54, 86, 255)
-        for y in (mid - 1, mid, mid + 1):
-            put(x, y, c)
-        put(x, mid - 2, OUT_C)
-        put(x, mid + 2, OUT_C)
-    # 손잡이 끝(둥근 마개)
-    for y in range(mid - 1, mid + 2):
-        put(1, y, (150, 160, 190, 255))
-    put(0, mid, OUT_C)
-    put(1, mid - 2, OUT_C)
-    put(1, mid + 2, OUT_C)
-    im.save(OUT + 'needle.png')
+    def S(v):
+        return v * K
+
+    OUT = (26, 30, 54, 255)           # 윤곽
+    STEEL = (150, 162, 192, 255)
+    # 칼날 윤곽 (칼끝에서 한 점으로 모인다)
+    d.polygon([(S(80), c - S(13.5)), (S(319.5), c), (S(80), c + S(13.5))], fill=OUT)
+    # 칼날 위쪽은 밝게, 아래쪽은 어둡게 칠해서 입체감을 준다
+    d.polygon([(S(82), c - S(11)), (S(318), c), (S(82), c)], fill=(244, 249, 255, 255))
+    d.polygon([(S(82), c), (S(318), c), (S(82), c + S(11))], fill=(139, 158, 200, 255))
+    d.line([(S(84), c), (S(314), c)], fill=(255, 255, 255, 255), width=int(S(1.2)))   # 가운데 줄
+    # 날밑
+    d.rounded_rectangle((S(70), c - S(20), S(82), c + S(20)), radius=S(4), fill=STEEL,
+                        outline=OUT, width=int(S(2)))
+    # 손잡이와 감은 줄
+    d.rounded_rectangle((S(22), c - S(7.5), S(71), c + S(7.5)), radius=S(3), fill=(92, 80, 118, 255),
+                        outline=OUT, width=int(S(2)))
+    for x in (30, 38, 46, 54, 62):
+        d.line([(S(x), c - S(6)), (S(x + 3), c + S(6))], fill=(58, 50, 84, 255), width=int(S(2)))
+    # 손잡이 끝 마개
+    d.ellipse((S(3), c - S(11), S(25), c + S(11)), fill=STEEL, outline=OUT, width=int(S(2)))
+    big.resize((W, H), Image.LANCZOS).save(OUT_DIR + 'needle.png')
 
 
 def ui_pixels():
