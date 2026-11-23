@@ -156,14 +156,35 @@ def magic_bolt():
 
 
 def idle_sheet():
-    """대기 모션: 기존 Ideal.png(정면, 7프레임)에서 바닥 그림자(반투명 픽셀)만 지운 시트."""
-    im = Image.open('Resources/player/Ideal.png').convert('RGBA')
-    px = im.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            if 0 < px[x, y][3] < 255:
-                px[x, y] = (0, 0, 0, 0)
-    im.save('Resources/player/idle_noshadow.png')
+    """옆모습 대기 모션(Resources/player/idle_side.png, 32x32 x 6프레임).
+
+    걷기 시트의 서 있는 옆모습(첫 프레임)을 쓴다. 몸은 바닥을 기준으로 아주 살짝 늘었다 줄어들며
+    숨을 쉬고, 몸 옆의 푸른 불꽃은 따로 위아래로 흔들린다. 행을 옮기는 방식이라 도트가 뭉개지지 않는다.
+    """
+    src = Image.open('Resources/player/moveleftfixed_noshadow.png').convert('RGBA').crop((0, 0, 32, 32))
+    sp = src.load()
+    feet = 29                                           # 몸통 맨 아래 행
+    breath = [1.00, 1.035, 1.07, 1.035, 1.00, 0.97]     # 세로 배율: 숨을 들이쉬고 내쉰다
+    flame_dy = [0, -1, -1, 0, 1, 1]                     # 불꽃의 위아래 흔들림 (도트)
+
+    def is_flame(x, y):
+        return x >= 21 and y <= 14 and sp[x, y][3] > 0
+
+    sheet = Image.new('RGBA', (32 * len(breath), 32), (0, 0, 0, 0))
+    out = sheet.load()
+    for i, (k, fdy) in enumerate(zip(breath, flame_dy)):
+        for yo in range(32):                            # 몸통: 바닥을 기준으로 세로로 늘이고 줄인다
+            ys = round(feet - (feet - yo) / k)
+            if not 0 <= ys < 32:
+                continue
+            for x in range(32):
+                if sp[x, ys][3] and not is_flame(x, ys):
+                    out[i * 32 + x, yo] = sp[x, ys]
+        for y in range(32):                             # 불꽃: 따로 옮긴다
+            for x in range(32):
+                if is_flame(x, y) and 0 <= y + fdy < 32:
+                    out[i * 32 + x, y + fdy] = sp[x, y]
+    sheet.save('Resources/player/idle_side.png')
 
 
 def charge_ring():
