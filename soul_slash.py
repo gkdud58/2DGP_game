@@ -79,7 +79,7 @@ class SoulSlashTrail:
 class SoulSlashSkill(Skill):
     """E 혼 가르기(대시): 이동 중 무적이고 지나간 길의 적에게 피해 2.
 
-    분신이 있으면 분신 위치로 날아가고(분신은 소모된다), 없으면 마우스 방향으로 6m 대시한다.
+    분신이 있으면 분신 위치로 날아가고(분신은 소모된다), 없으면 A/D 방향(안 누르면 바라보는 쪽)으로 6m 대시한다.
     """
     name = '혼 가르기'
     key = 'E'
@@ -93,11 +93,9 @@ class SoulSlashSkill(Skill):
         if clone is not None:
             target_x, target_y = clone.x, clone.y
         else:
-            # 분신이 없으면 마우스 쪽으로 정해진 거리만큼 대시한다 (땅 아래로는 내려가지 않는다)
-            mid = owner.BODY_HEIGHT / 2
-            dx, dy = owner.aim_from(owner.x, owner.y + mid)
-            distance = camera.meters(PLAIN_DASH_M)
-            target_x = owner.x + dx * distance
-            target_y = max(0.0, owner.y + dy * distance)
+            # 분신이 없으면 A/D 방향으로 정해진 거리만큼 대시한다. 아무 키도 안 누르면 바라보는 쪽으로 간다.
+            direction = owner.dir if owner.dir != 0 else owner.face_dir
+            target_x = owner.x + direction * camera.meters(PLAIN_DASH_M)
+            target_y = owner.y                    # 높이는 그대로 (공중에서 쓰면 공중에서 옆으로 날아간다)
         owner.start_dash(target_x, target_y)
         game_world.add_object(SoulSlashTrail(owner, clone), 2)
