@@ -33,12 +33,20 @@ JUMP_SPEED = 700.0        # 점프 시작 속도 (초당)
 GRAVITY = 2400.0          # 중력 (초당 제곱)
 ATTACK_COOLDOWN = 0.25    # 마법 평타 재사용 대기 시간 (초)
 CAST_TIME = 0.15          # 마법을 쏘는 동작이 걸리는 시간 (초)
-# 머리 옆에 떠 있는 푸른 불꽃(물방울)의 위치: 몸 중심에서 (앞쪽, 위쪽)으로 몇 도트인가.
-# 마법과 R 이 이 불꽃에서 나간다. 값은 그림(시트)의 불꽃 픽셀을 프레임마다 재서 구한 것이다.
-FLAME_WALK = (7.3, 6.3)                              # 걷기 / 점프 / 대시 (프레임마다 거의 같다)
-FLAME_IDLE = [(7.36, 6.39), (7.36, 7.39), (7.36, 7.39),
-              (7.36, 6.39), (7.36, 5.39), (7.36, 5.39)]      # 대기: 숨 쉴 때 위아래로 흔들린다
-FLAME_CAST = [(4.16, 6.12), (9.47, 6.12), (13.62, 6.12), (9.47, 6.12)]   # 시전: 몸이 기울며 앞으로 나간다
+# 머리 옆에 떠 있는 푸른 불꽃(물방울): 몸 그림과 따로 그려서 따로 움직인다.
+# 위치는 몸 중심에서 (앞쪽, 위쪽)으로 몇 도트인가. 마법과 R 이 이 불꽃에서 나간다.
+# 값은 tools/make_skill_assets.py 의 split_flame() 이 시트에서 프레임마다 재서 출력한 것이다.
+FLAME_W = 6               # 불꽃 그림 크기 (도트, flame_drop.png)
+FLAME_H = 10
+FLAME_WALK = (8.0, 7.0)                              # 걷기 / 점프 / 대시
+FLAME_IDLE = [(8.0, 7.0), (8.0, 8.0), (8.0, 8.0),
+              (8.0, 7.0), (8.0, 6.0), (8.0, 6.0)]    # 대기: 숨 쉴 때 위아래로 흔들린다
+FLAME_CAST = [(5.0, 7.0), (10.0, 7.0), (14.0, 7.0), (10.0, 7.0)]    # R 충전: 몸이 기울며 앞으로 나간다
+# 마법 평타를 쏠 때 물방울이 흔들리는 정도 (몸은 흔들리지 않는다)
+FLAME_RECOIL = 10.0       # 쏜 반대쪽으로 밀렸다 돌아오는 거리 (배경 원본 픽셀)
+FLAME_SHAKE = 6.0         # 위아래로 떨리는 폭
+FLAME_SHAKE_CYCLES = 2.5  # 시전 동안 떨리는 횟수
+FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
 BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
@@ -46,7 +54,6 @@ DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 �
 
 # 마법을 쏠 때의 몸통 프레임(hitmotion.png): 뒤로 젖혔다가 앞으로 내민다
 CAST_FRAME_W = 40         # 한 프레임 가로 (도트)
-BASIC_CAST_SEQUENCE = (0, 1, 2, 3)      # 마법 평타: 젖힘 -> 휘두름 -> 내밀기 -> 복귀
 
 
 class Idle:
@@ -118,9 +125,10 @@ class Character:
     BODY_HEIGHT = FRAME_H * SPRITE_SCALE   # 주인공 몸 높이
 
     def __init__(self):
-        self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
-        self.idle_image = load_image('Resources/player/idle_side.png')
-        self.cast_image = load_image('Resources/player/hitmotion.png')
+        self.image = load_image('Resources/player/body_walk.png')
+        self.idle_image = load_image('Resources/player/body_idle.png')
+        self.cast_image = load_image('Resources/player/body_cast.png')
+        self.flame_image = load_image('Resources/player/flame_drop.png')      # 머리 옆 푸른 불꽃(몸과 따로)
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
         self.vy = 0.0
@@ -133,7 +141,8 @@ class Character:
         self.attack_progress = 0.0
         self.attack_cooldown = 0.0
         self.cast_duration = CAST_TIME             # 지금 시전 동작이 걸리는 시간
-        self.cast_sequence = BASIC_CAST_SEQUENCE   # 시전 동작에서 보여줄 hitmotion 프레임 순서
+        self.cast_sequence = None   # 시전 동작의 몸통 프레임 순서. None 이면 몸은 가만히 있고 불꽃만 움직인다
+        self.cast_dir = (1.0, 0.0)  # 지금 시전의 발사 방향 (불꽃 반동에 쓴다)
         self.parrying = False     # 패링 중인지
         self.souls = 0            # 가지고 있는 혼 구슬
         self.skills = {'Q': CloneSkill(), 'E': SoulSlashSkill(), 'R': BlueFlameSkill(),
@@ -202,8 +211,9 @@ class Character:
     def add_soul(self, n=1):
         self.souls = max(0, min(MAX_SOULS, self.souls + n))
 
-    def start_cast(self, duration, sequence):
-        """시전 동작을 시작한다. 동안 평타를 쓸 수 없고 hitmotion 프레임(sequence 순서)을 보여준다."""
+    def start_cast(self, duration, sequence=None):
+        """시전 동작을 시작한다. 동안 평타를 쓸 수 없다.
+        sequence 가 있으면 그 순서로 몸통 프레임(body_cast)을 보여주고, 없으면 몸은 그대로 두고 불꽃만 흔든다."""
         self.attacking = True
         self.attack_time = 0.0
         self.attack_progress = 0.0
@@ -212,7 +222,7 @@ class Character:
 
     def flame_position(self):
         """머리 옆 푸른 불꽃(물방울)의 월드 위치 (x, 바닥에서의 높이). 지금 보이는 프레임을 따라 움직인다."""
-        if self.attacking and self.state != 'DASH':
+        if self.attacking and self.cast_sequence is not None and self.state != 'DASH':
             forward, up = FLAME_CAST[self.cast_frame_index()]
         elif self.state == 'IDLE':
             forward, up = FLAME_IDLE[int(self.frame) % len(FLAME_IDLE)]
@@ -227,10 +237,11 @@ class Character:
             return
         if target[0] != self.x:
             self.face_dir = 1 if target[0] > self.x else -1      # 마우스가 있는 쪽을 바라본다
-        self.start_cast(CAST_TIME, BASIC_CAST_SEQUENCE)
+        self.start_cast(CAST_TIME)
         self.attack_cooldown = ATTACK_COOLDOWN
         x, y = self.flame_position()
         dir_x, dir_y = self.aim_from(x, y, target)
+        self.cast_dir = (dir_x, dir_y)
         game_world.add_object(MagicBolt(x, y, dir_x, dir_y), 2)
 
     # ---- 입력 ----
@@ -341,8 +352,29 @@ class Character:
                                             camera.to_screen_y(self.y + self.BODY_HEIGHT / 2),
                                             size_w, size_h)
 
+    def flame_wobble(self):
+        """마법 평타를 쏘는 동안 물방울의 흔들림: (x 이동, 높이 이동, 크기 배율). 쏘지 않을 땐 (0, 0, 1)."""
+        if not self.attacking or self.cast_sequence is not None:
+            return 0.0, 0.0, 1.0
+        p = self.attack_progress
+        recoil = FLAME_RECOIL * math.sin(math.pi * p)                        # 쏜 반대쪽으로 밀렸다 돌아온다
+        shake = FLAME_SHAKE * (1.0 - p) * math.sin(p * FLAME_SHAKE_CYCLES * 2 * math.pi)   # 파르르 떨리며 가라앉는다
+        flare = 1.0 + FLAME_FLARE * math.sin(math.pi * p)                    # 쏘는 순간 커졌다 줄어든다
+        return -self.cast_dir[0] * recoil, -self.cast_dir[1] * recoil + shake, flare
+
+    def draw_flame(self):
+        """머리 옆 푸른 불꽃(물방울)을 몸과 따로 그린다."""
+        x, y = self.flame_position()
+        wobble_x, wobble_y, flare = self.flame_wobble()
+        w = FLAME_W * SPRITE_SCALE * camera.scale * flare
+        h = FLAME_H * SPRITE_SCALE * camera.scale * flare
+        # 원본 그림은 몸과 같이 오른쪽을 볼 때의 모양이다. 왼쪽일 때만 뒤집는다.
+        self.flame_image.composite_draw(0, 'h' if self.face_dir < 0 else '',
+                                        camera.to_screen_x(x + wobble_x), camera.to_screen_y(y + wobble_y), w, h)
+
     def draw(self):
-        if self.attacking and self.state != 'DASH':
+        if self.attacking and self.cast_sequence is not None and self.state != 'DASH':
             self.draw_cast_body()
         else:
             self.states[self.state].draw(self)
+        self.draw_flame()
