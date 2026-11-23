@@ -3,6 +3,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+from dash_trail import SoulSlashTrail
 from skill import Skill
 
 CLONE_DURATION = 6.0      # 분신이 유지되는 시간 (초)
@@ -67,14 +68,23 @@ class Clone:
 
 
 class CloneSkill(Skill):
-    """Q 분신 설치: 현재 위치에 분신을 둔다. 새로 두면 이전 분신은 사라진다."""
+    """Q 분신: 분신이 없으면 현재 위치에 설치하고, 분신이 있을 때 한 번 더 누르면 분신 위치로 돌아간다.
+
+    돌아갈 때는 대시처럼 날아간다(이동 중 무적, 경로의 적에게 피해 2). 도착하면 분신은 사라진다.
+    """
     name = '분신'
     key = 'Q'
     cooldown = 0.5
 
+    def can_use(self, owner):
+        return super().can_use(owner) and owner.state != 'DASH'
+
     def activate(self, owner):
-        if Clone.current:
-            Clone.current.vanish()
-        clone = Clone(owner)
+        clone = Clone.current
+        if clone is not None:                 # 분신이 있다: 분신에게 돌아간다
+            owner.start_dash(clone.x, clone.y)
+            game_world.add_object(SoulSlashTrail(owner, clone), 2)
+            return
+        clone = Clone(owner)                  # 분신이 없다: 현재 위치에 설치한다
         Clone.current = clone
         game_world.add_object(clone, 1)
