@@ -147,38 +147,82 @@
 | 항목 | 상태 | 비고 |
 |---|---|---|
 | 12레이어 시차 배경 | 완료 | 전체화면 해상도에 맞춰 출력 |
-| 주인공 이동 / 점프 | 완료 | A · D 와 Space. 상태 기계(IDLE / RUN / JUMP / ATTACK) |
-| 시작 방향 | 완료 | 오른쪽을 보고 시작, 마지막 방향 유지 |
-| 좌클릭 평타 | 완료 | 위에서 아래로 휘두르는 호 + 잔상, 공격 0.25초. 점프 중에도, 이동하면서도 가능 |
-| 적중 슬로우 | 완료 | 적중 시 주인공과 적이 잠깐 아주 느려짐 (`SLOWMO_TIME`, `SLOWMO_SCALE`) |
-| 허수아비 | 완료 | 병사 스프라이트, 대기 / 피격 / 쓰러짐 / 재생 |
-| WASD 이동 | 완료 | A · D 좌우 이동. W · S 는 아직 쓰임 없음 |
-| 우클릭 패링 | 미구현 | 단계 1~2 |
-| Q / E / R 분신 스킬 | 미구현 | 단계 2 |
-| 혼 구슬 / 혼 게이지 | 미구현 | 단계 3 |
-| 방패병 · 궁수 · 사슬병 | 미구현 | 단계 4 |
-| 전투 구간 · 보스 · 엔딩 | 미구현 | 단계 5~6 |
+| 주인공 이동 / 점프 | 완료 | A · D 와 Space. 상태 기계(IDLE / RUN / JUMP / DASH) |
+| 좌클릭 평타 | 완료 | 마우스 방향으로 휘두르는 호 + 잔상, 판정 상자 (높이 포함). 점프 중에도, 이동하면서도 가능 |
+| 적중 슬로우 | 완료 | 적중 시 게임 시간이 잠깐 아주 느려짐 (`game_framework.slow_motion`) |
+| 허수아비 | 완료 | 병사 스프라이트, 피격 / 쓰러짐 / 재생. 분신을 우선 바라봄. 쓰러지면 혼 구슬 |
+| **Q 분신** | 완료 | `Clone` / `CloneSkill`. 6초 유지, 맞으면 소멸, 적의 시선을 끈다 |
+| **E 혼 가르기** | 완료 | `SoulSlashTrail` / `SoulSlashSkill`. 분신 위치로 대시, 경로 피해 2, 이동 중 무적, 분신 소모 |
+| **R 푸른 화염** | 완료 | `BlueFlame` / `Explosion` / `BlueFlameSkill`. 혼 2칸, 폭발 피해 4, 분신이 있으면 그 위치에서 발사 |
+| **우클릭 패링** | 완료 | `Parry` / `CounterWave` / `ParrySkill`. 0.25초, 성공 시 혼 +1, 반격 파동(주인공 + 분신 위치) |
+| 혼 구슬 / 혼 게이지 | 완료 | `SoulOrb`, HUD 혼 게이지(최대 5), 스킬 칸(쿨타임 / 사용 불가 표시) |
+| 훈련용 적 투사체 | 완료 | `EnemyOrb`. **T 키**로 허수아비가 쏜다 (패링 · 분신 확인용 테스트 기능) |
+| 플레이어 체력 · 피격 | 미구현 | 투사체가 주인공에 닿아도 아직 피해가 없다 (`EnemyOrb` 에 TODO) |
+| 영혼 병사 AI · 방패병 · 궁수 · 사슬병 | 미구현 | 1주(병사), 3주(방패병 · 궁수), 4주(사슬병) |
+| 전투 구간 · 보스 · 엔딩 | 미구현 | 3주 · 4주 |
 | 효과음 / 배경음 | 없음 | |
+
+### 스킬 수치 (조절하기 쉬운 값)
+
+| 스킬 | 파일 | 값 |
+|---|---|---|
+| Q 분신 | clone.py | `CLONE_DURATION` 6초, 쿨타임 0.5초 |
+| E 혼 가르기 | soul_slash.py, character.py | `DASH_DAMAGE` 2, `DASH_SPEED` 1800, 쿨타임 0.8초 |
+| R 푸른 화염 | blue_flame.py | 혼 2칸, `EXPLOSION_DAMAGE` 4, `FLAME_SPEED` 900, 쿨타임 1.0초 |
+| 우클릭 패링 | parry.py | `PARRY_TIME` 0.25초, 쿨타임 0.6초, `WAVE_DAMAGE` 2 |
 
 ## 9. 구조와 에셋
 
+수업 예제(`Labs/LEC17_Collision`)와 같은 양식을 따른다. `main.py` 가 `game_framework.run(play_mode)` 를 부르고, 모든 오브젝트는 `game_world` 에 넣어 `update()` / `draw()` 를 돌리며, 충돌은 `game_world` 의 충돌 그룹으로 처리한다.
+
 | 파일 | 역할 |
 |---|---|
-| main.py | 전체화면 창, 입력, 게임 루프, 히트스탑 |
-| background.py | 12개 레이어 시차(parallax) 배경, 위쪽 하늘은 잘라냄 |
-| character.py | 주인공. `transitions` 상태 기계, 이동, 점프, 평타와 베기 효과 |
-| enemy.py | 허수아비 (이후 병사 등 적 확장 예정) |
+| main.py | 전체화면 창을 열고 `game_framework.run(play_mode)` 실행 |
+| game_framework.py | 모드 스택(`change_mode` / `push_mode` / `pop_mode`), 실행 루프, `frame_time`, 슬로우 모션 |
+| game_world.py | 레이어(0 배경 · 1 오브젝트 · 2 이펙트/스킬 · 3 UI), 충돌 그룹(`add_collision_pair`, `handle_collisions`) |
+| play_mode.py | 플레이 모드: `init` / `handle_events` / `update` / `render` / `finish`. 오브젝트 배치와 입력 전달 |
+| camera.py | 월드 좌표 ↔ 화면 좌표 변환, 주인공 추적 |
+| background.py | 12개 레이어 시차(parallax) 배경 |
+| character.py | 주인공. `transitions` 상태 기계(Idle / Run / Jump / Dash 상태 클래스), 입력, 스킬 보관 |
+| slash.py | 평타 `Slash` (휘두르는 호, 판정 상자) |
+| skill.py | 모든 스킬의 부모 `Skill` (쿨타임, 혼 소모, `can_use` / `use` / `activate`) |
+| clone.py | `Clone`, `CloneSkill` (Q) |
+| soul_slash.py | `SoulSlashTrail`, `SoulSlashSkill` (E) |
+| blue_flame.py | `BlueFlame`, `Explosion`, `BlueFlameSkill` (R) |
+| parry.py | `Parry`, `CounterWave`, `ParrySkill` (우클릭) |
+| soul_orb.py | 혼 구슬 `SoulOrb` |
+| enemy.py | 허수아비 `Dummy`, 적 등록 `register_enemy` |
+| enemy_attack.py | 훈련용 적 투사체 `EnemyOrb` |
+| hud.py | 혼 게이지 `SoulGauge`, 스킬 칸 `SkillBar` |
+| tools/make_skill_assets.py | 스킬 이펙트 그림을 만드는 스크립트 |
 
-- 월드 좌표: x는 배경 원본 픽셀, y는 바닥에서의 높이. 화면 좌표는 배경 배율(`view_scale`)을 곱해서 얻는다.
+**충돌 그룹** (`'왼쪽:오른쪽'`)
+
+| 그룹 | 왼쪽 | 오른쪽 | 결과 |
+|---|---|---|---|
+| slash:enemy | 평타 | 적 | 피해 1 |
+| dash:enemy | 혼 가르기 경로 | 적 | 피해 2 |
+| flame:enemy | 푸른 화염 | 적 | 화염이 터짐 |
+| explosion:enemy | 폭발 | 적 | 피해 4 |
+| wave:enemy | 반격 파동 | 적 | 피해 2 |
+| parry:enemy_attack | 패링 | 적 투사체 | 막힘, 혼 +1, 반격 파동 |
+| enemy_attack:clone | 적 투사체 | 분신 | 분신이 대신 맞고 사라짐 |
+| enemy_attack:player | 적 투사체 | 주인공 | 무적(대시) · 패링 중이면 무시 |
+| player:soul | 주인공 | 혼 구슬 | 혼 +1 |
+
+**좌표와 시간**
+- 월드 좌표: x는 배경 원본 픽셀, y는 바닥에서의 높이. 화면 좌표는 `camera.scale` 을 곱해서 얻는다.
 - 주인공은 화면 가운데에 고정되고, 달리면 배경과 적이 스크롤된다.
-- 애니메이션과 이동은 시간(dt) 기준으로 처리한다.
+- 모든 이동 · 애니메이션은 `game_framework.frame_time`(초) 기준이다. 슬로우 모션은 이 값을 줄이는 방식이라 별도 처리가 필요 없다.
 
 | 에셋 | 경로 |
 |---|---|
-| 주인공 (32x32 프레임) | `Resources/player/` |
+| 주인공 (32x32 프레임, 그림자 제거본) | `Resources/player/` |
 | 배경 12레이어 | `Resources/Background/` |
 | 병사 (100x100 프레임) | `Resources/Soldier_normal/` |
-| 베기 효과 (직접 제작) | `Resources/effect/slash.png` |
-| 그 외 | `fireball/`, `portal/`, `shield/`, `thunder/`, `skeleton/`, `vampire/` |
+| 베기 · 푸른 화염 · 폭발 · 파동 · 혼 구슬 · 분신 (직접 제작) | `Resources/effect/` |
+| 패링 방패 | `Resources/shield/` |
+| 적 투사체 | `Resources/fireball/` |
+| HUD 단색 이미지 · 글꼴 | `Resources/ui/`, `Resources/font/` |
 
 참고: 점프 전용 스프라이트가 없어 점프 중에는 달리기 3번째 프레임을 고정해서 쓴다. 플레이어 공격 전용 스프라이트도 없다.
