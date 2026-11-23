@@ -187,21 +187,6 @@ def idle_sheet():
     sheet.save('Resources/player/idle_side.png')
 
 
-def charge_ring():
-    """R 발사 준비 게이지: 링이 위에서부터 시계 방향으로 차오른다. 96x96 x 10프레임."""
-    n, S, K = 10, 96, 4
-    sheet = Image.new('RGBA', (S * n, S), (0, 0, 0, 0))
-    box = (S * K * 0.1, S * K * 0.1, S * K * 0.9, S * K * 0.9)
-    for i in range(n):
-        big = Image.new('RGBA', (S * K, S * K), (0, 0, 0, 0))
-        d = ImageDraw.Draw(big)
-        d.arc(box, 0, 360, fill=(60, 90, 160, 120), width=int(6 * K))               # 바탕 링
-        d.arc(box, -90, -90 + 360 * (i + 1) / n, fill=(160, 210, 255, 255), width=int(6 * K))
-        big = Image.alpha_composite(big.filter(ImageFilter.GaussianBlur(2 * K)), big)
-        sheet.paste(big.resize((S, S), Image.LANCZOS), (i * S, 0))
-    sheet.save(OUT_DIR + 'charge_ring.png')
-
-
 # 평타 몸통 자세 (앞으로 기울이는 정도). 그림은 오른쪽을 본다.
 #  (이동 dx, 머리 쪽이 더 밀리는 정도 lean)  단위: 도트. lean 은 바닥에서 28도트 높이에서의 이동량이다.
 HIT_POSES = [(-1, -3),   # 준비: 뒤로 젖힌다
@@ -249,6 +234,5 @@ if __name__ == '__main__':
     hitmotion()
     magic_bolt()
     idle_sheet()
-    charge_ring()
     ui_pixels()
     print('done')
