@@ -130,6 +130,37 @@ def needle():
     big.resize((W, H), Image.LANCZOS).save(OUT_DIR + 'needle.png')
 
 
+# 평타 몸통 자세 (앞으로 기울이는 정도). 그림은 오른쪽을 본다.
+#  (이동 dx, 머리 쪽이 더 밀리는 정도 lean)  단위: 도트. lean 은 바닥에서 28도트 높이에서의 이동량이다.
+HIT_POSES = [(-1, -3),   # 준비: 뒤로 젖힌다
+             (1, 2),     # 휘두름
+             (3, 5),     # 타격: 크게 내딛으며 앞으로 기울인다
+             (1, 2)]     # 복귀
+HIT_FRAME_W = 40         # 기울이면 몸이 밖으로 나가서 가로로 여유를 둔다 (양쪽 4도트)
+
+
+def hitmotion():
+    """평타 몸통 프레임 시트(Resources/player/hitmotion.png, 40x32 x 4프레임).
+
+    기존 달리기 3번째 프레임을 행 단위로 밀어서(shear) 기운 자세를 만든다.
+    회전이 아니라 행을 옮기는 방식이라 도트가 뭉개지지 않는다.
+    """
+    src = Image.open('Resources/player/moveleftfixed_noshadow.png').convert('RGBA').crop((64, 0, 96, 32))
+    sp = src.load()
+    sheet = Image.new('RGBA', (HIT_FRAME_W * len(HIT_POSES), 32), (0, 0, 0, 0))
+    out = sheet.load()
+    feet = 29                                            # 몸통 맨 아래 행
+    for i, (dx, lean) in enumerate(HIT_POSES):
+        for y in range(32):
+            shift = dx + round(lean * max(feet - y, 0) / 28)
+            for x in range(32):
+                if sp[x, y][3]:
+                    nx = i * HIT_FRAME_W + 4 + x + shift
+                    if i * HIT_FRAME_W <= nx < (i + 1) * HIT_FRAME_W:
+                        out[nx, y] = sp[x, y]
+    sheet.save('Resources/player/hitmotion.png')
+
+
 def ui_pixels():
     for name, color in {'dark': (16, 20, 32, 200), 'gray': (170, 180, 200, 150),
                         'blue': (90, 170, 255, 230), 'red': (200, 70, 70, 140)}.items():
@@ -143,5 +174,6 @@ if __name__ == '__main__':
     soul_orb()
     clone_sheet()
     needle()
+    hitmotion()
     ui_pixels()
     print('done')
