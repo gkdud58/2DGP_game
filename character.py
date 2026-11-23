@@ -18,8 +18,8 @@ from soul_slash import SoulSlashSkill
 FRAME_W = 32
 FRAME_H = 32
 RUN_FRAMES = 9            # 걷기 한 바퀴(두 걸음)에 해당하는 프레임 수
-IDLE_FRAMES = 7           # 대기 모션 프레임 수 (idle_noshadow.png)
-IDLE_FPS = 8.0            # 대기 모션 재생 속도
+IDLE_FRAMES = 6           # 대기 모션 프레임 수 (idle_side.png, 옆모습)
+IDLE_FPS = 6.0            # 대기 모션 재생 속도 (한 번 숨 쉬는 데 1초)
 SPRITE_SCALE = 2          # 스프라이트 1픽셀을 배경 원본 픽셀 2개 크기로 그린다
 
 # ---- 걸음: 성인 여성의 평균 걸음 (화면 가로 30m 기준으로 미터를 픽셀로 바꾼다) ----
@@ -114,7 +114,7 @@ class Character:
 
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
-        self.idle_image = load_image('Resources/player/idle_noshadow.png')
+        self.idle_image = load_image('Resources/player/idle_side.png')
         self.cast_image = load_image('Resources/player/hitmotion.png')
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
