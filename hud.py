@@ -3,7 +3,7 @@ from pico2d import load_image, load_font
 import camera
 from character import MAX_SOULS
 
-SKILL_ORDER = ('CLONE', 'DASH', 'FLAME', 'PARRY')      # 화면에 나열하는 순서 (E, 공중 대시, W, 우클릭)
+SKILL_ORDER = ('CLONE', 'DASH', 'FLAME', 'PARRY')      # 화면에 나열하는 순서 (Q, 공중 대시, E, 우클릭)
 
 
 class SoulGauge:

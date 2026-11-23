@@ -3,7 +3,7 @@ import math
 from pico2d import load_image
 from sdl2 import (SDL_KEYDOWN, SDL_KEYUP, SDL_MOUSEBUTTONDOWN, SDL_MOUSEMOTION,
                   SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT,
-                  SDLK_a, SDLK_d, SDLK_w, SDLK_e, SDLK_SPACE)
+                  SDLK_a, SDLK_d, SDLK_q, SDLK_e, SDLK_SPACE)
 from transitions import Machine
 
 import camera
@@ -147,7 +147,7 @@ class Character:
         self.parrying = False     # 패링 중인지
         self.air_dash_used = False   # 이번 점프에서 공중 대시를 이미 썼는지 (착지하면 다시 쓸 수 있다)
         self.souls = 0            # 가지고 있는 혼 구슬
-        # 이름 -> 스킬. 키 배치: E 분신, W 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
+        # 이름 -> 스킬. 키 배치: Q 분신, E 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
         self.skills = {'CLONE': CloneSkill(), 'DASH': SoulSlashSkill(), 'FLAME': BlueFlameSkill(),
                        'PARRY': ParrySkill()}
         self.dash_target_x = 0.0
@@ -291,9 +291,9 @@ class Character:
                     self.start_jump()
                 elif self.state == 'JUMP':
                     self.use_skill('DASH')        # 점프 중 Space 를 한 번 더 누르면 공중 대시
-            elif event.key == SDLK_e:
+            elif event.key == SDLK_q:
                 self.use_skill('CLONE')
-            elif event.key == SDLK_w:
+            elif event.key == SDLK_e:
                 self.use_skill('FLAME')
         elif event.type == SDL_MOUSEBUTTONDOWN:
             if event.button == SDL_BUTTON_LEFT:
