@@ -33,7 +33,12 @@ JUMP_SPEED = 700.0        # 점프 시작 속도 (초당)
 GRAVITY = 2400.0          # 중력 (초당 제곱)
 ATTACK_COOLDOWN = 0.25    # 마법 평타 재사용 대기 시간 (초)
 CAST_TIME = 0.15          # 마법을 쏘는 동작이 걸리는 시간 (초)
-MUZZLE = 26.0             # 몸 중심에서 마법탄이 나가는 위치까지의 거리 (배경 원본 픽셀)
+# 머리 옆에 떠 있는 푸른 불꽃(물방울)의 위치: 몸 중심에서 (앞쪽, 위쪽)으로 몇 도트인가.
+# 마법과 R 이 이 불꽃에서 나간다. 값은 그림(시트)의 불꽃 픽셀을 프레임마다 재서 구한 것이다.
+FLAME_WALK = (7.3, 6.3)                              # 걷기 / 점프 / 대시 (프레임마다 거의 같다)
+FLAME_IDLE = [(7.36, 6.39), (7.36, 7.39), (7.36, 7.39),
+              (7.36, 6.39), (7.36, 5.39), (7.36, 5.39)]      # 대기: 숨 쉴 때 위아래로 흔들린다
+FLAME_CAST = [(4.16, 6.12), (9.47, 6.12), (13.62, 6.12), (9.47, 6.12)]   # 시전: 몸이 기울며 앞으로 나간다
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
 BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
@@ -205,21 +210,27 @@ class Character:
         self.cast_duration = duration
         self.cast_sequence = sequence
 
-    def attack(self, aim_x, aim_y):
-        """마법 평타. aim_x, aim_y: 몸 중심에서 마우스까지의 화면 벡터. 그쪽으로 마법탄을 쏜다."""
+    def flame_position(self):
+        """머리 옆 푸른 불꽃(물방울)의 월드 위치 (x, 바닥에서의 높이). 지금 보이는 프레임을 따라 움직인다."""
+        if self.attacking and self.state != 'DASH':
+            forward, up = FLAME_CAST[self.cast_frame_index()]
+        elif self.state == 'IDLE':
+            forward, up = FLAME_IDLE[int(self.frame) % len(FLAME_IDLE)]
+        else:
+            forward, up = FLAME_WALK
+        return (self.x + self.face_dir * forward * SPRITE_SCALE,
+                self.y + self.BODY_HEIGHT / 2 + up * SPRITE_SCALE)
+
+    def attack(self, target):
+        """마법 평타. target: 마우스가 가리키는 월드 위치. 머리 옆 불꽃에서 그쪽으로 마법탄을 쏜다."""
         if self.attack_cooldown > 0.0 or self.attacking:
             return
-        length = math.hypot(aim_x, aim_y)
-        if length == 0.0:
-            dir_x, dir_y = float(self.face_dir), 0.0
-        else:
-            dir_x, dir_y = aim_x / length, aim_y / length
-        if aim_x != 0.0:
-            self.face_dir = 1 if aim_x > 0 else -1      # 마우스가 있는 쪽을 바라본다
+        if target[0] != self.x:
+            self.face_dir = 1 if target[0] > self.x else -1      # 마우스가 있는 쪽을 바라본다
         self.start_cast(CAST_TIME, BASIC_CAST_SEQUENCE)
         self.attack_cooldown = ATTACK_COOLDOWN
-        x = self.x + dir_x * MUZZLE
-        y = self.y + self.BODY_HEIGHT / 2 + dir_y * MUZZLE
+        x, y = self.flame_position()
+        dir_x, dir_y = self.aim_from(x, y, target)
         game_world.add_object(MagicBolt(x, y, dir_x, dir_y), 2)
 
     # ---- 입력 ----
@@ -270,10 +281,7 @@ class Character:
                 self.use_skill('R')
         elif event.type == SDL_MOUSEBUTTONDOWN:
             if event.button == SDL_BUTTON_LEFT:
-                # pico2d 마우스 y는 위가 0이라 뒤집는다
-                aim_x = event.x - camera.canvas_w / 2
-                aim_y = (camera.canvas_h - event.y) - camera.to_screen_y(self.y + self.BODY_HEIGHT / 2)
-                self.attack(aim_x, aim_y)
+                self.attack(camera.to_world(event.x, event.y))
             elif event.button == SDL_BUTTON_RIGHT:
                 self.use_skill('PARRY')
 
@@ -317,10 +325,14 @@ class Character:
         (image or self.image).clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
                                                   0, flip, screen_x, screen_y, size, size)
 
+    def cast_frame_index(self):
+        """지금 시전 진행도에 맞는 hitmotion 프레임 번호"""
+        seq = self.cast_sequence
+        return seq[min(int(self.attack_progress * len(seq)), len(seq) - 1)]
+
     def draw_cast_body(self):
         """마법을 쏘는 동안에는 hitmotion 시트의 몸통 프레임을 그린다."""
-        seq = self.cast_sequence
-        index = seq[min(int(self.attack_progress * len(seq)), len(seq) - 1)]
+        index = self.cast_frame_index()
         size_w = CAST_FRAME_W * SPRITE_SCALE * camera.scale
         size_h = FRAME_H * SPRITE_SCALE * camera.scale
         flip = 'h' if self.face_dir < 0 else ''
