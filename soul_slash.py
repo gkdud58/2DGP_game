@@ -7,6 +7,7 @@ from clone import Clone
 from skill import Skill
 
 DASH_DAMAGE = 2           # 지나간 길에 있는 적에게 주는 피해
+PLAIN_DASH_M = 6.0        # 분신이 없을 때 대시하는 거리 (미터)
 TRAIL_HALF_WIDTH = 28.0   # 대시 판정 반너비 (배경 원본 픽셀)
 GHOST_INTERVAL = 0.02     # 잔상을 남기는 간격 (초)
 GHOST_LIFE = 0.30         # 잔상이 사라지는 데 걸리는 시간 (초)
@@ -15,7 +16,7 @@ DASH_FRAME = 2            # 대시 중 보여주는 프레임 (점프 프레임�
 
 
 class SoulSlashTrail:
-    """혼 가르기가 지나간 길. 대시하는 동안 판정을 이어 붙이고, 잔상을 남긴다."""
+    """대시가 지나간 길. 대시하는 동안 판정을 이어 붙이고, 잔상을 남긴다. clone 은 분신으로 대시할 때만 있다."""
     image = None
     damage = DASH_DAMAGE
     slowmo = 0.0
@@ -50,7 +51,8 @@ class SoulSlashTrail:
             if self.owner.state != 'DASH':        # 도착했다: 분신은 소모된다
                 self.active = False
                 game_world.remove_collision_object(self)
-                self.clone.vanish()
+                if self.clone is not None:
+                    self.clone.vanish()
 
         for ghost in self.ghosts:
             ghost[3] += dt
@@ -75,16 +77,27 @@ class SoulSlashTrail:
 
 
 class SoulSlashSkill(Skill):
-    """E 혼 가르기: 분신 위치로 빠르게 날아간다. 이동 중 무적, 경로의 적에게 피해 2. 분신은 사라진다."""
+    """E 혼 가르기(대시): 이동 중 무적이고 지나간 길의 적에게 피해 2.
+
+    분신이 있으면 분신 위치로 날아가고(분신은 소모된다), 없으면 마우스 방향으로 6m 대시한다.
+    """
     name = '혼 가르기'
     key = 'E'
     cooldown = 0.8
 
     def can_use(self, owner):
-        return (super().can_use(owner) and Clone.current is not None
-                and owner.state != 'DASH')
+        return super().can_use(owner) and owner.state != 'DASH'
 
     def activate(self, owner):
         clone = Clone.current
-        owner.start_dash(clone.x, clone.y)
+        if clone is not None:
+            target_x, target_y = clone.x, clone.y
+        else:
+            # 분신이 없으면 마우스 쪽으로 정해진 거리만큼 대시한다 (땅 아래로는 내려가지 않는다)
+            mid = owner.BODY_HEIGHT / 2
+            dx, dy = owner.aim_from(owner.x, owner.y + mid)
+            distance = camera.meters(PLAIN_DASH_M)
+            target_x = owner.x + dx * distance
+            target_y = max(0.0, owner.y + dy * distance)
+        owner.start_dash(target_x, target_y)
         game_world.add_object(SoulSlashTrail(owner, clone), 2)
