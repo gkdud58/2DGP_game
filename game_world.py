@@ -2,7 +2,7 @@
 world = [[], [], [], []]
 
 # 충돌 그룹. 이름은 '왼쪽:오른쪽' 형식이고, 값은 [왼쪽 오브젝트들, 오른쪽 오브젝트들]
-# 예) 'slash:enemy' -> [[베기들], [적들]]
+# 예) 'bolt:enemy' -> [[마법탄들], [적들]]
 collision_pairs = {}
 
 
@@ -56,7 +56,7 @@ def collide(a, b):
 
 
 def add_collision_pair(group, a, b):
-    """한쪽만 알 때는 반대쪽에 None을 넣는다. 예) add_collision_pair('slash:enemy', slash, None)"""
+    """한쪽만 알 때는 반대쪽에 None을 넣는다. 예) add_collision_pair('bolt:enemy', bolt, None)"""
     if group not in collision_pairs:
         collision_pairs[group] = [[], []]
     if a:

@@ -24,7 +24,7 @@ RESPAWN_TIME = 1.5        # 허수아비라서 쓰러져도 잠시 뒤 다시 �
 MAX_HP = 3
 
 # 적이 피해를 받는 충돌 그룹 (스킬 클래스들이 이 이름으로 자신을 등록한다)
-HIT_GROUPS = ('slash:enemy', 'dash:enemy', 'explosion:enemy', 'wave:enemy')
+HIT_GROUPS = ('bolt:enemy', 'dash:enemy', 'explosion:enemy', 'wave:enemy')
 
 
 def register_enemy(enemy):
