@@ -29,6 +29,17 @@ BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 픽셀)
 
+NEEDLE_W = 30             # 무기 그림 크기 (도트)
+NEEDLE_H = 9
+NEEDLE_GRIP = 5           # 손잡이 길이 (도트). 이 지점을 손으로 잡는다
+NEEDLE_HAND_X = 8.0       # 손 위치: 몸 중심에서 앞쪽으로 (배경 원본 픽셀)
+NEEDLE_HAND_Y = 26.0      # 손 위치: 바닥에서의 높이
+NEEDLE_EASE = 16.0        # 무기 각도가 제자리로 돌아오는 속도
+# 무기를 든 자세의 각도 (라디안, 바라보는 쪽 기준. 위가 +, 아래가 -)
+POSE_HOLD = -0.45         # 대기: 칼끝이 앞쪽 아래를 향한다 (땅에 닿지 않을 정도)
+POSE_JUMP = -0.35
+POSE_DASH = 0.0           # 대시: 칼끝이 앞을 향한다
+
 
 class Idle:
     def enter(self, c):
@@ -100,6 +111,8 @@ class Character:
 
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
+        self.needle_image = load_image('Resources/effect/needle.png')
+        self.needle_angle = POSE_HOLD   # 지금 무기가 가리키는 각도. 평타 중에는 Slash 가 정한다
         self.x = 0.0              # 월드 x
         self.y = 0.0              # 바닥에서의 높이
         self.vy = 0.0
@@ -239,6 +252,17 @@ class Character:
         for skill in self.skills.values():
             skill.update()
         self.states[self.state].do(self)
+        if not self.attacking:            # 휘두르고 난 무기는 들고 있는 자세로 부드럽게 돌아온다
+            self.needle_angle += (self.pose_angle() - self.needle_angle) * min(1.0, NEEDLE_EASE * dt)
+
+    def pose_angle(self):
+        if self.state == 'DASH':
+            return POSE_DASH
+        if self.state == 'JUMP':
+            return POSE_JUMP
+        if self.state == 'RUN':
+            return POSE_HOLD + 0.12 * math.sin(self.frame / RUN_FRAMES * 2 * math.pi * 2)
+        return POSE_HOLD
 
     def get_bb(self):
         return (self.x - BODY_HALF_WIDTH, self.y,
@@ -256,5 +280,21 @@ class Character:
         self.image.clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
                                        0, flip, screen_x, screen_y, size, size)
 
+    def draw_needle(self):
+        """손잡이를 손에 맞추고 칼끝이 needle_angle 을 향하도록 무기를 그린다."""
+        length = NEEDLE_W * SPRITE_SCALE
+        angle = self.needle_angle
+        hand_x = self.x + self.face_dir * NEEDLE_HAND_X
+        hand_y = self.y + NEEDLE_HAND_Y
+        reach = length / 2 - NEEDLE_GRIP * SPRITE_SCALE       # 손에서 무기 중심까지의 거리
+        cx = hand_x + self.face_dir * math.cos(angle) * reach
+        cy = hand_y + math.sin(angle) * reach
+        # 원본 그림은 오른쪽을 향한다. 회전은 바라보는 방향에 맞춰 부호를 바꾼다.
+        self.needle_image.composite_draw(angle * self.face_dir, 'h' if self.face_dir < 0 else '',
+                                         camera.to_screen_x(cx), camera.to_screen_y(cy),
+                                         length * camera.scale,
+                                         NEEDLE_H * SPRITE_SCALE * camera.scale)
+
     def draw(self):
         self.states[self.state].draw(self)
+        self.draw_needle()
