@@ -8,17 +8,26 @@ from pico2d import get_canvas_width, get_canvas_height
 WORLD_VIEW_H = 520    # 월드(캐릭터 · 적)의 크기 기준 높이. 이 높이가 화면 세로에 꽉 찬다
 GROUND_Y = 68.0       # 바닥 높이 (배경 원본 픽셀). 풀밭 라인 바로 아래에 발이 오도록 맞춤
 
+VIEW_WIDTH_M = 30.0   # 카메라에 보이는 화면 가로 길이 = 30m (거리 · 속도는 이 기준으로 미터로 정한다)
+
 x = 0.0               # 화면 가운데에 오는 월드 x
 scale = 1.0           # 월드 1픽셀이 화면에서 차지하는 픽셀 수
+px_per_m = 30.0       # 1m 가 월드 좌표로 몇 픽셀인가 (화면 가로가 30m 가 되도록 init 에서 계산)
 canvas_w = 0
 canvas_h = 0
 
 
 def init():
-    global scale, canvas_w, canvas_h
+    global scale, canvas_w, canvas_h, px_per_m
     canvas_w = get_canvas_width()
     canvas_h = get_canvas_height()
     scale = canvas_h / WORLD_VIEW_H
+    px_per_m = (canvas_w / scale) / VIEW_WIDTH_M     # 화면 가로(월드 픽셀)를 30m 로 나눈다
+
+
+def meters(m):
+    """미터 -> 월드 픽셀"""
+    return m * px_per_m
 
 
 def follow(world_x):
