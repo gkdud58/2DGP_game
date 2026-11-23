@@ -232,9 +232,10 @@ class Character:
         """마우스가 가리키는 월드 위치 (x, 바닥에서의 높이)"""
         return camera.to_world(*self.mouse_screen)
 
-    def aim_from(self, x, height):
-        """(x, height) 위치에서 마우스를 향하는 길이 1의 방향 (dx, dy). 분신이나 투사체 위치에서도 쓴다."""
-        mx, my = self.mouse_world()
+    def aim_from(self, x, height, target=None):
+        """(x, height) 위치에서 target(월드 위치)을 향하는 길이 1의 방향 (dx, dy).
+        target 이 없으면 지금 마우스가 가리키는 곳을 향한다. 분신이나 투사체 위치에서도 쓴다."""
+        mx, my = target if target is not None else self.mouse_world()
         dx, dy = mx - x, my - height
         length = math.hypot(dx, dy)
         if length < 1.0:
