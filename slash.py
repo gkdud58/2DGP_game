@@ -32,8 +32,15 @@ class Slash:
         self.age = 0.0
         game_world.add_collision_pair('slash:enemy', self, None)
 
+    def arc_angle(self, sweep):
+        """휘두르는 진행도(0~1)에 따른 칼의 각도. 위에서 아래로 내려온다."""
+        return self.aim_angle + SLASH_ARC_START + (SLASH_ARC_END - SLASH_ARC_START) * sweep
+
     def update(self):
         self.age += game_framework.frame_time
+        progress = min(self.age / ATTACK_TIME, 1.0)
+        # 주인공이 든 칼이 호를 따라 움직이게 한다 (그림은 Character.draw_needle 이 그린다)
+        self.owner.needle_angle = self.arc_angle(min(max((progress - 0.1) / 0.7, 0.0), 1.0))
         if self.age >= ATTACK_TIME:
             self.owner.attacking = False
             if self.owner.dir != 0:
@@ -61,7 +68,7 @@ class Slash:
         flip = 'h' if self.dir < 0 else ''
         for i in range(SLASH_TRAIL, -1, -1):                      # 잔상 -> 본체 순서
             s = max(0.0, sweep - i * 0.12)
-            angle = self.aim_angle + SLASH_ARC_START + (SLASH_ARC_END - SLASH_ARC_START) * s
+            angle = self.arc_angle(s)
             x = screen_x + self.dir * math.cos(angle) * SLASH_RADIUS * camera.scale
             y = screen_y + math.sin(angle) * SLASH_RADIUS * camera.scale
             Slash.image.opacify(1.0 if i == 0 else 0.5 / (i + 1))
