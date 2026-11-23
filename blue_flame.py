@@ -19,7 +19,6 @@ CHARGE_TIME = 0.25        # 발사 준비 시간 (게임 시간 초). 슬로우�
 CHARGE_SLOWMO = 0.2       # 준비 동작 앞부분에 거는 슬로우 시간 (실제 초)
 CHARGE_SLOWMO_SCALE = 0.5 # 그동안의 시간 속도 (살짝 느려진다)
 CHARGE_SEQUENCE = (0, 0, 0, 1, 1, 2)    # 준비 동작의 몸통 프레임: 뒤로 젖혔다가 앞으로 내민다
-MUZZLE_DISTANCE = 34.0    # 몸 중심에서 화염이 나가는 자리까지의 거리 (마우스 쪽으로)
 CHARGE_ORB_MIN = 12.0     # 모이는 구슬 크기: 시작 / 끝
 CHARGE_ORB_MAX = 40.0
 
@@ -112,7 +111,7 @@ class BlueFlame:
 
 
 class BlueFlameCharge:
-    """R 발사 준비. 주인공과 분신 각자의 앞에 푸른 구슬이 점점 커지다가, 다 모이면 둘이 함께
+    """R 발사 준비. 주인공과 분신 각자의 머리 옆 불꽃에 푸른 구슬이 점점 커지다가, 다 모이면 둘이 함께
     푸른 화염을 쏜다. 목표는 R을 처음 누른 순간의 마우스 위치로 고정된다 (준비 중에 마우스를 옮겨도 바뀌지 않는다).
     분신은 소모되지 않는다."""
     orb = None
@@ -126,15 +125,15 @@ class BlueFlameCharge:
         self.age = 0.0
 
     def muzzles(self):
-        """화염이 나갈 자리 목록 [(x, 높이, 방향 dx, 방향 dy)]. 주인공과 (아직 있는) 분신이 각자 마우스를 향한다."""
-        mid = self.owner.BODY_HEIGHT / 2
-        shooters = [(self.owner.x, self.owner.y + mid)]
+        """화염이 나갈 자리 목록 [(x, 높이, 방향 dx, 방향 dy)].
+        주인공과 (아직 있는) 분신이 각자 머리 옆의 푸른 불꽃에서, 저장된 목표 지점을 향해 쏜다."""
+        flames = [self.owner.flame_position()]
         if self.clone is not None and Clone.current is self.clone:
-            shooters.append((self.clone.x, self.clone.y + mid))
+            flames.append(self.clone.flame_position())
         result = []
-        for x, y in shooters:
+        for x, y in flames:
             dx, dy = self.owner.aim_from(x, y, self.target)
-            result.append((x + dx * MUZZLE_DISTANCE, y + dy * MUZZLE_DISTANCE, dx, dy))
+            result.append((x, y, dx, dy))
         return result
 
     def update(self):
