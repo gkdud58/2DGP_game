@@ -29,6 +29,9 @@ BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 픽셀)
 
+# 평타 몸통 프레임(hitmotion.png). 자세마다 (이동 dx, 기울기 lean) - tools/make_skill_assets.py 의 HIT_POSES 와 같다
+HIT_FRAME_W = 40          # 한 프레임 가로 (도트)
+HIT_POSES = [(-1, -3), (1, 2), (3, 5), (1, 2)]
 NEEDLE_LENGTH = 40.0      # 무기 길이 (배경 원본 픽셀). 베기 사거리(slash.ATTACK_REACH)도 이에 맞춘다
 NEEDLE_ASPECT = 52 / 320  # 무기 그림의 세로/가로 비율
 NEEDLE_PIVOT = 0.144      # 손으로 잡는 위치 (칼 전체 길이 중 손잡이 가운데까지의 비율)
@@ -111,6 +114,8 @@ class Character:
 
     def __init__(self):
         self.image = load_image('Resources/player/moveleftfixed_noshadow.png')
+        self.hit_image = load_image('Resources/player/hitmotion.png')
+        self.attack_progress = 0.0      # 평타 진행도 0~1 (Slash 가 갱신)
         self.needle_image = load_image('Resources/effect/needle.png')
         # 도트가 아니라 매끈한 그림이라 확대·회전할 때 부드럽게 보이도록 선형 보간을 쓴다
         SDL_SetTextureScaleMode(self.needle_image.texture, SDL_ScaleModeLinear)
@@ -282,11 +287,33 @@ class Character:
         self.image.clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
                                        0, flip, screen_x, screen_y, size, size)
 
+    def hit_frame(self):
+        """지금 평타 진행도에 맞는 몸통 프레임 번호"""
+        return min(int(self.attack_progress * len(HIT_POSES)), len(HIT_POSES) - 1)
+
+    def hand_shift(self):
+        """몸이 기울면 손도 같이 움직인다 (배경 원본 픽셀). 평타 중이 아니면 0."""
+        if not self.attacking:
+            return 0.0
+        dx, lean = HIT_POSES[self.hit_frame()]
+        hand_dots = NEEDLE_HAND_Y / SPRITE_SCALE            # 손의 바닥에서의 높이 (도트)
+        return (dx + lean * hand_dots / 28) * SPRITE_SCALE
+
+    def draw_hit_body(self):
+        """평타 중에는 hitmotion 시트의 몸통 프레임을 그린다."""
+        size_w = HIT_FRAME_W * SPRITE_SCALE * camera.scale
+        size_h = FRAME_H * SPRITE_SCALE * camera.scale
+        flip = 'h' if self.face_dir < 0 else ''
+        self.hit_image.clip_composite_draw(self.hit_frame() * HIT_FRAME_W, 0, HIT_FRAME_W, FRAME_H,
+                                           0, flip, camera.to_screen_x(self.x),
+                                           camera.to_screen_y(self.y + self.BODY_HEIGHT / 2),
+                                           size_w, size_h)
+
     def draw_needle(self):
         """손잡이를 손에 맞추고 칼끝이 needle_angle 을 향하도록 무기를 그린다."""
         length = NEEDLE_LENGTH
         angle = self.needle_angle
-        hand_x = self.x + self.face_dir * NEEDLE_HAND_X
+        hand_x = self.x + self.face_dir * (NEEDLE_HAND_X + self.hand_shift())
         hand_y = self.y + NEEDLE_HAND_Y
         reach = length * (0.5 - NEEDLE_PIVOT)                 # 손에서 무기 중심까지의 거리
         cx = hand_x + self.face_dir * math.cos(angle) * reach
@@ -299,4 +326,7 @@ class Character:
 
     def draw(self):
         self.draw_needle()                # 무기는 몸보다 뒤에 그린다
-        self.states[self.state].draw(self)
+        if self.attacking:
+            self.draw_hit_body()
+        else:
+            self.states[self.state].draw(self)
