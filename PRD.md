@@ -220,7 +220,7 @@
 | 주인공 (32x32 프레임, 그림자 제거본) | `Resources/player/` |
 | 배경 12레이어 | `Resources/Background/` |
 | 병사 (100x100 프레임) | `Resources/Soldier_normal/` |
-| 베기 · 푸른 화염 · 폭발 · 파동 · 혼 구슬 · 분신 (직접 제작) | `Resources/effect/` |
+| 바늘 칼 · 베기 · 푸른 화염 · 폭발 · 파동 · 혼 구슬 · 분신 (직접 제작) | `Resources/effect/` |
 | 패링 방패 | `Resources/shield/` |
 | 적 투사체 | `Resources/fireball/` |
 | HUD 단색 이미지 · 글꼴 | `Resources/ui/`, `Resources/font/` |
