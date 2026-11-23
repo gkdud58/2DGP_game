@@ -81,6 +81,24 @@ def soul_orb():
     im.save(OUT_DIR + 'soul_orb.png')
 
 
+def soul_glow():
+    """혼 구슬의 후광: 가운데가 가장 밝고 바깥으로 부드럽게 사라진다. 64x64.
+
+    게임에서는 가산 합성(밝게 겹침)으로 그려서 어두운 배경 위에서 빛나 보이게 한다.
+    """
+    S = 64
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    px = im.load()
+    c = (S - 1) / 2
+    for y in range(S):
+        for x in range(S):
+            r = ((x - c) ** 2 + (y - c) ** 2) ** 0.5 / c            # 0 = 가운데, 1 = 가장자리
+            if r < 1.0:
+                a = (1.0 - r) ** 2.2                                 # 가운데에서 급하게 줄어드는 부드러운 빛
+                px[x, y] = (190, 222, 255, int(255 * a))
+    im.save(OUT_DIR + 'soul_glow.png')
+
+
 def clone_sheet():
     # 분신: 주인공 스프라이트를 푸른 톤으로 칠한다
     im = Image.open('Resources/player/moveleftfixed_noshadow.png').convert('RGBA')
@@ -229,6 +247,7 @@ if __name__ == '__main__':
     explosion()
     wave()
     soul_orb()
+    soul_glow()
     clone_sheet()
     needle()
     hitmotion()
