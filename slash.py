@@ -40,6 +40,7 @@ class Slash:
     def update(self):
         self.age += game_framework.frame_time
         progress = min(self.age / ATTACK_TIME, 1.0)
+        self.owner.attack_progress = progress      # 주인공의 몸통 프레임이 이 값을 따른다
         # 주인공이 든 칼이 호를 따라 움직이게 한다 (그림은 Character.draw_needle 이 그린다)
         self.owner.needle_angle = self.arc_angle(min(max((progress - 0.1) / 0.7, 0.0), 1.0))
         if self.age >= ATTACK_TIME:
