@@ -7,10 +7,11 @@ import game_framework
 import game_world
 
 POP_TIME = 0.35           # 튀어 오르는 시간 (초)
-POP_SPEED = 260.0         # 튀어 오르는 초기 속도 (초당, 배경 원본 픽셀)
+POP_SPEED = 150.0         # 튀어 오르는 초기 속도 (초당, 배경 원본 픽셀)
 HOMING_START = 200.0      # 주인공에게 날아가기 시작할 때의 속도
 HOMING_ACCEL = 1800.0     # 날아가는 동안의 가속 (초당 제곱)
-ORB_HALF = 12.0           # 판정 반크기
+ORB_HALF = 10.0           # 판정 반크기
+ORB_SCALE = 0.45          # 그림 크기 배율 (1.0 = 원본 32픽셀)
 
 
 class SoulOrb:
@@ -52,5 +53,5 @@ class SoulOrb:
             game_world.remove_object(self)
 
     def draw(self):
-        size = 32 * camera.scale * 0.8
+        size = 32 * camera.scale * ORB_SCALE
         SoulOrb.image.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
