@@ -7,12 +7,13 @@ import game_framework
 import game_world
 
 ATTACK_TIME = 0.05        # 베기 한 번에 걸리는 시간 (초)
-ATTACK_REACH = 70.0       # 베기 사거리 (배경 원본 픽셀). 판정 상자는 이 거리의 절반만큼 앞에 놓인다
+ATTACK_REACH = 44.0       # 베기 사거리 (배경 원본 픽셀). 칼끝까지의 거리(손 8 + 칼 약 34)에 맞췄다.
+                          # 판정 상자는 이 거리의 절반만큼 앞에 놓인다
 ATTACK_DAMAGE = 1
 ATTACK_SLOWMO = 0.12      # 적을 맞췄을 때 느려지는 시간 (실제 초)
 SLASH_ARC_START = 1.2     # 휘두르기 시작 각도 (라디안, 위쪽)
 SLASH_ARC_END = -0.9      # 휘두르기 끝 각도 (아래쪽)
-SLASH_RADIUS = 46.0       # 몸 중심에서 칼날 효과까지 거리 (배경 원본 픽셀)
+SLASH_RADIUS = 26.0       # 몸 중심에서 칼날 효과까지 거리 (배경 원본 픽셀). 칼끝이 지나는 길에 붙도록 맞춤
 SLASH_TRAIL = 3           # 잔상 개수
 SLASH_SIZE = 64
 
@@ -64,7 +65,7 @@ class Slash:
         sweep = (progress - 0.1) / 0.7
         screen_x = camera.to_screen_x(self.owner.x)
         screen_y = camera.to_screen_y(self.owner.y + self.owner.BODY_HEIGHT / 2)
-        slash_size = self.owner.BODY_HEIGHT * camera.scale * 1.3
+        slash_size = self.owner.BODY_HEIGHT * camera.scale * 0.85
         flip = 'h' if self.dir < 0 else ''
         for i in range(SLASH_TRAIL, -1, -1):                      # 잔상 -> 본체 순서
             s = max(0.0, sweep - i * 0.12)
