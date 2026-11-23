@@ -130,6 +130,31 @@ def needle():
     big.resize((W, H), Image.LANCZOS).save(OUT_DIR + 'needle.png')
 
 
+def magic_bolt():
+    """마법 평타 탄환: 머리가 밝고 꼬리가 가늘게 사라지는 혜성 모양. 64x32 x 4프레임 (오른쪽으로 날아간다)."""
+    n, W, H, K = 4, 64, 32, 4
+    sheet = Image.new('RGBA', (W * n, H), (0, 0, 0, 0))
+    for i in range(n):
+        big = Image.new('RGBA', (W * K, H * K), (0, 0, 0, 0))
+        d = ImageDraw.Draw(big)
+        hx, hy = 50 * K, 16 * K
+        r = (7 + (i % 2) * 1.5) * K                    # 프레임마다 머리가 살짝 커졌다 작아진다
+        tail = (40 + 3 * i) * K
+        for step in range(48, -1, -1):                 # 꼬리 끝에서 머리 쪽으로 겹쳐 그린다
+            t = step / 48
+            x = hx - t * tail
+            rr = max(r * (1 - t) * 0.85, 0.6 * K)
+            d.ellipse((x - rr, hy - rr, x + rr, hy + rr), fill=(150, 120, 255, int(210 * (1 - t) ** 1.4)))
+        glow = big.filter(ImageFilter.GaussianBlur(3 * K))
+        big = Image.alpha_composite(glow, big)
+        d = ImageDraw.Draw(big)
+        for scale, color in ((1.0, (110, 150, 255, 255)), (0.72, (185, 215, 255, 255)), (0.42, (255, 255, 255, 255))):
+            rr = r * scale
+            d.ellipse((hx - rr, hy - rr, hx + rr, hy + rr), fill=color)
+        sheet.paste(big.resize((W, H), Image.LANCZOS), (i * W, 0))
+    sheet.save(OUT_DIR + 'magic_bolt.png')
+
+
 # 평타 몸통 자세 (앞으로 기울이는 정도). 그림은 오른쪽을 본다.
 #  (이동 dx, 머리 쪽이 더 밀리는 정도 lean)  단위: 도트. lean 은 바닥에서 28도트 높이에서의 이동량이다.
 HIT_POSES = [(-1, -3),   # 준비: 뒤로 젖힌다
@@ -175,5 +200,6 @@ if __name__ == '__main__':
     clone_sheet()
     needle()
     hitmotion()
+    magic_bolt()
     ui_pixels()
     print('done')
