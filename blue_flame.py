@@ -17,7 +17,6 @@ CHARGE_TIME = 0.25        # 발사 준비 시간 (게임 시간 초). 슬로우�
 CHARGE_SLOWMO = 0.2       # 준비 동작 앞부분에 거는 슬로우 시간 (실제 초)
 CHARGE_SLOWMO_SCALE = 0.5 # 그동안의 시간 속도 (살짝 느려진다)
 CHARGE_SEQUENCE = (0, 0, 0, 1, 1, 2)    # 준비 동작의 몸통 프레임: 뒤로 젖혔다가 앞으로 내민다
-CHARGE_RING_SIZE = 78.0   # 게이지 링 크기 (배경 원본 픽셀)
 CHARGE_ORB_MIN = 12.0     # 모이는 구슬 크기: 시작 / 끝
 CHARGE_ORB_MAX = 40.0
 
@@ -106,16 +105,14 @@ class BlueFlame:
 
 
 class BlueFlameCharge:
-    """R 발사 준비. 링 게이지가 차오르고 푸른 구슬이 커지다가, 다 차면 푸른 화염을 쏜다.
+    """R 발사 준비. 푸른 구슬이 점점 커지다가, 다 모이면 푸른 화염을 쏜다.
 
     분신이 있으면 분신 위치에서 모이고, 쏠 때 분신이 사라진다.
     """
-    ring = None
     orb = None
 
     def __init__(self, owner, clone):
-        if BlueFlameCharge.ring is None:
-            BlueFlameCharge.ring = load_image('Resources/effect/charge_ring.png')
+        if BlueFlameCharge.orb is None:
             BlueFlameCharge.orb = load_image('Resources/effect/soul_orb.png')
         self.owner = owner
         self.clone = clone
@@ -147,9 +144,6 @@ class BlueFlameCharge:
     def draw(self):
         p = min(self.age / CHARGE_TIME, 1.0)
         sx, sy = camera.to_screen_x(self.x), camera.to_screen_y(self.y)
-        frame = min(int(p * 10), 9)
-        ring = CHARGE_RING_SIZE * camera.scale
-        BlueFlameCharge.ring.clip_draw(frame * 96, 0, 96, 96, sx, sy, ring, ring)
         orb = (CHARGE_ORB_MIN + (CHARGE_ORB_MAX - CHARGE_ORB_MIN) * p) * camera.scale
         BlueFlameCharge.orb.opacify(0.4 + 0.6 * p)
         BlueFlameCharge.orb.draw(sx, sy, orb, orb)
@@ -164,7 +158,7 @@ class BlueFlameSkill(Skill):
     soul_cost = 2
 
     def activate(self, owner):
-        # 바로 쏘지 않고 짧게 힘을 모은 뒤 쏜다 (모으는 동안 게이지 링이 차오르고 시간이 살짝 느려진다)
+        # 바로 쏘지 않고 짧게 힘을 모은 뒤 쏜다 (모으는 동안 구슬이 커지고 시간이 살짝 느려진다)
         owner.start_cast(CHARGE_TIME, CHARGE_SEQUENCE)
         game_world.add_object(BlueFlameCharge(owner, Clone.current), 2)
         game_framework.slow_motion(CHARGE_SLOWMO, CHARGE_SLOWMO_SCALE)
