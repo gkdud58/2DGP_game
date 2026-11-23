@@ -30,6 +30,13 @@ def meters(m):
     return m * px_per_m
 
 
+def to_world(screen_x, screen_y):
+    """화면 좌표 -> 월드 (x, 바닥에서의 높이). screen_y 는 pico2d 마우스 좌표(위가 0)."""
+    world_x = x + (screen_x - canvas_w / 2) / scale
+    height = (canvas_h - screen_y) / scale - GROUND_Y
+    return world_x, height
+
+
 def follow(world_x):
     global x
     x = world_x
