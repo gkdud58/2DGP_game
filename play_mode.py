@@ -1,12 +1,14 @@
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_t
 
 import camera
 import game_framework
 import game_world
 from background import Background
 from character import Character
+from clone import Clone
 from enemy import Dummy, register_enemy
+from enemy_attack import EnemyOrb
 from hud import SoulGauge, SkillBar
 
 character = None
@@ -20,8 +22,21 @@ def handle_events():
             return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             game_framework.quit()
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_t:
+            spawn_test_orb()          # 테스트용: 허수아비가 투사체를 쏜다 (패링 · 분신 확인용)
         else:
             character.handle_event(event)
+
+
+def spawn_test_orb():
+    """[T] 가장 가까운 살아 있는 허수아비가 분신(없으면 주인공) 쪽으로 투사체를 쏜다."""
+    alive = [d for d in dummies if d.is_alive()]
+    if not alive:
+        return
+    shooter = min(alive, key=lambda d: abs(d.x - character.x))
+    target = Clone.current or character
+    direction = 1 if target.x > shooter.x else -1
+    game_world.add_object(EnemyOrb(shooter.x + direction * 30.0, 35.0, direction), 2)
 
 
 def init():
@@ -37,6 +52,7 @@ def init():
         register_enemy(dummy)
     game_world.add_object(character, 1)
     game_world.add_collision_pair('player:soul', character, None)
+    game_world.add_collision_pair('enemy_attack:player', None, character)
 
     game_world.add_object(SoulGauge(character), 3)
     game_world.add_object(SkillBar(character), 3)
