@@ -24,8 +24,8 @@ SPRITE_SCALE = 2          # 스프라이트 1픽셀을 배경 원본 픽셀 2개
 
 # ---- 이동: 달리는 걸음 (화면 가로 30m 기준으로 미터를 픽셀로 바꾼다) ----
 RUN_STEPS_PER_MIN = 160.0                       # 분당 걸음 수
-STEP_LENGTH_M = 1.5                             # 한 걸음의 길이 (미터)
-RUN_SPEED_MPS = RUN_STEPS_PER_MIN / 60.0 * STEP_LENGTH_M        # 4.0 m/s: 화면 가로(30m)를 약 7.5초에 건넌다
+STEP_LENGTH_M = 1.9                             # 한 걸음의 길이 (미터)
+RUN_SPEED_MPS = RUN_STEPS_PER_MIN / 60.0 * STEP_LENGTH_M        # 약 5.1 m/s: 화면 가로(30m)를 약 6초에 건넌다
 # 달리기 애니메이션: 9프레임이 두 걸음(왼발+오른발)이므로 걸음 속도에 맞춰 재생한다 (약 12fps)
 RUN_FPS = RUN_FRAMES * (RUN_STEPS_PER_MIN / 60.0) / 2.0
 
