@@ -43,8 +43,8 @@
 
 | 키 | 스킬 | 내용 |
 |---|---|---|
-| Q | 분신 설치 | 현재 위치에 분신을 둔다. 적의 시선을 유도. 6초 유지, 피격 당하면 소멸 |
-| E | 혼 가르기 | 대시. 분신이 있으면 분신 위치로, 없으면 A/D 방향(안 누르면 바라보는 쪽)으로 6m 대시한다. 경로상의 적에게 피해 2. 이동 중 무적 |
+| Q | 분신 | 분신이 없으면 현재 위치에 분신을 둔다(적의 시선 유도, 6초 유지, 피격 당하면 소멸). 분신이 있을 때 **Q를 한 번 더 누르면 분신 위치로 돌아간다**(대시처럼 날아감, 이동 중 무적, 경로의 적에게 피해 2, 도착하면 분신 소멸) |
+| E | 대시 | 분신과 상관없이 A/D 방향(안 누르면 바라보는 쪽)으로 6m 대시한다. 경로상의 적에게 피해 2. 이동 중 무적 |
 | R | 푸른 화염 | 혼 2칸 소모. 짧게 힘을 모은 뒤 **주인공과 분신이 함께** R 을 처음 누른 순간의 마우스 위치로 쏜다. 피해가 크고 폭발이 있다 |
 
 ### 2-3. 스킬 연계
@@ -154,8 +154,8 @@
 | 거리 단위 | 완료 | 카메라에 보이는 화면 가로 = 30m (`camera.px_per_m`, `camera.meters()`) |
 | 슬로우 모션 장치 | 완료 | `game_framework.slow_motion`. 적중 시 멈칫하는 느낌이 싫어서 평타 · 폭발의 적중 슬로우는 꺼 둠(`BOLT_SLOWMO`, `EXPLOSION_SLOWMO` = 0). R 충전과 패링 성공에는 사용 중 |
 | 허수아비 | 완료 | 병사 스프라이트, 피격 / 쓰러짐 / 재생. 분신을 우선 바라봄. 쓰러지면 혼 구슬 |
-| **Q 분신** | 완료 | `Clone` / `CloneSkill`. 6초 유지, 맞으면 소멸, 적의 시선을 끈다 |
-| **E 혼 가르기** | 완료 | `SoulSlashTrail` / `SoulSlashSkill`. 분신이 있으면 분신 위치로(분신 소모), 없으면 A/D 방향(안 누르면 바라보는 쪽)으로 6m 대시. 경로 피해 2, 이동 중 무적 |
+| **Q 분신** | 완료 | `Clone` / `CloneSkill`. 설치(6초 유지, 맞으면 소멸, 적의 시선을 끈다). 분신이 있을 때 Q를 다시 누르면 분신 위치로 돌아감(대시, 무적, 경로 피해 2, 분신 소모) |
+| **E 대시** | 완료 | `SoulSlashSkill`. 분신과 무관하게 A/D 방향(안 누르면 바라보는 쪽)으로 6m 대시. 경로 피해 2, 이동 중 무적 (대시 판정·잔상은 `dash_trail.py` 의 `SoulSlashTrail` 를 Q 돌아가기와 같이 씀) |
 | **R 푸른 화염** | 완료 | `BlueFlameCharge` / `BlueFlame` / `Explosion` / `BlueFlameSkill`. 혼 2칸, 폭발 피해 4. 발사 전 0.25초 충전(구슬이 커지는 이펙트 + 몸 젖힘 모션 + 살짝 슬로우, 실제 약 0.35초), R 을 처음 누른 순간의 마우스 위치(모든 각도)로 고정해서 발사. 주인공과 분신 모두 머리 옆 푸른 불꽃에서 충전·발사. 분신이 있으면 분신도 함께 쏜다(분신은 소모되지 않음), 혼은 2칸을 한 번만 소모 |
 | **우클릭 패링** | 완료 | `Parry` / `CounterWave` / `ParrySkill`. 0.25초, 성공 시 혼 +1, 반격 파동(주인공 + 분신 위치) |
 | 혼 구슬 / 혼 게이지 | 완료 | `SoulOrb`(작고 흰빛이 도는 푸른 구슬, 가산 합성 후광이 숨 쉬듯 깜빡이고 날아갈 때 꼬리 잔광), HUD 혼 게이지(최대 5), 스킬 칸(쿨타임 / 사용 불가 표시) |
@@ -169,8 +169,8 @@
 
 | 스킬 | 파일 | 값 |
 |---|---|---|
-| Q 분신 | clone.py | `CLONE_DURATION` 6초, 쿨타임 0.5초 |
-| E 혼 가르기 | soul_slash.py, character.py | `DASH_DAMAGE` 2, `DASH_SPEED` 1800, `PLAIN_DASH_M` 6m(분신 없을 때), 쿨타임 0.8초 |
+| Q 분신 | clone.py | `CLONE_DURATION` 6초, 쿨타임 0.5초 (설치와 돌아가기가 같은 쿨타임) |
+| E 대시 | soul_slash.py, dash_trail.py, character.py | `DASH_DAMAGE` 2, `DASH_SPEED` 1800, `PLAIN_DASH_M` 6m, 쿨타임 0.8초 |
 | R 푸른 화염 | blue_flame.py | 혼 2칸, `EXPLOSION_DAMAGE` 4, `FLAME_SPEED` 900, 쿨타임 1.0초, `CHARGE_TIME` 0.25초, 슬로우 `CHARGE_SLOWMO` / `CHARGE_SLOWMO_SCALE` |
 | 우클릭 패링 | parry.py | `PARRY_TIME` 0.25초, 쿨타임 0.6초, `WAVE_DAMAGE` 2 |
 
@@ -189,8 +189,9 @@
 | character.py | 주인공. `transitions` 상태 기계(Idle / Run / Jump / Dash 상태 클래스), 입력, 스킬 보관 |
 | magic_bolt.py | 마법 평타 `MagicBolt` (마법탄, 사거리 10m), `MagicHit` (맞았을 때 효과) |
 | skill.py | 모든 스킬의 부모 `Skill` (쿨타임, 혼 소모, `can_use` / `use` / `activate`) |
-| clone.py | `Clone`, `CloneSkill` (Q) |
-| soul_slash.py | `SoulSlashTrail`, `SoulSlashSkill` (E) |
+| clone.py | `Clone`, `CloneSkill` (Q: 설치 / 분신으로 돌아가기) |
+| dash_trail.py | `SoulSlashTrail` (대시 경로 판정과 잔상. E 와 Q 돌아가기가 같이 씀) |
+| soul_slash.py | `SoulSlashSkill` (E 대시) |
 | blue_flame.py | `BlueFlameCharge`, `BlueFlame`, `Explosion`, `BlueFlameSkill` (R) |
 | parry.py | `Parry`, `CounterWave`, `ParrySkill` (우클릭) |
 | soul_orb.py | 혼 구슬 `SoulOrb` |
@@ -204,7 +205,7 @@
 | 그룹 | 왼쪽 | 오른쪽 | 결과 |
 |---|---|---|---|
 | bolt:enemy | 마법 평타 | 적 | 피해 1, 마법탄이 터짐 |
-| dash:enemy | 혼 가르기 경로 | 적 | 피해 2 |
+| dash:enemy | 대시 경로 (E, Q 돌아가기) | 적 | 피해 2 |
 | flame:enemy | 푸른 화염 | 적 | 화염이 터짐 |
 | explosion:enemy | 폭발 | 적 | 피해 4 |
 | wave:enemy | 반격 파동 | 적 | 피해 2 |
