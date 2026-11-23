@@ -113,14 +113,16 @@ class BlueFlame:
 
 class BlueFlameCharge:
     """R 발사 준비. 주인공과 분신 각자의 앞에 푸른 구슬이 점점 커지다가, 다 모이면 둘이 함께
-    마우스 방향으로 푸른 화염을 쏜다. 분신은 소모되지 않는다."""
+    푸른 화염을 쏜다. 목표는 R을 처음 누른 순간의 마우스 위치로 고정된다 (준비 중에 마우스를 옮겨도 바뀌지 않는다).
+    분신은 소모되지 않는다."""
     orb = None
 
-    def __init__(self, owner, clone):
+    def __init__(self, owner, clone, target):
         if BlueFlameCharge.orb is None:
             BlueFlameCharge.orb = load_image('Resources/effect/soul_orb.png')
         self.owner = owner
         self.clone = clone
+        self.target = target              # R 을 누른 순간 마우스가 가리킨 월드 위치 (x, 높이)
         self.age = 0.0
 
     def muzzles(self):
@@ -131,7 +133,7 @@ class BlueFlameCharge:
             shooters.append((self.clone.x, self.clone.y + mid))
         result = []
         for x, y in shooters:
-            dx, dy = self.owner.aim_from(x, y)
+            dx, dy = self.owner.aim_from(x, y, self.target)
             result.append((x + dx * MUZZLE_DISTANCE, y + dy * MUZZLE_DISTANCE, dx, dy))
         return result
 
@@ -155,17 +157,18 @@ class BlueFlameCharge:
 
 
 class BlueFlameSkill(Skill):
-    """R 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 마우스 방향으로 쏜다."""
+    """R 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 R 을 누른 순간의 마우스 위치를 향해 쏜다."""
     name = '푸른 화염'
     key = 'R'
     cooldown = 1.0
     soul_cost = 2
 
     def activate(self, owner):
-        mouse_x, _ = owner.mouse_world()
+        target = owner.mouse_world()              # 처음 누른 순간의 마우스 위치로 목표를 고정한다
+        mouse_x, _ = target
         if mouse_x != owner.x:
             owner.face_dir = 1 if mouse_x > owner.x else -1     # 마우스 쪽을 바라본다
         # 바로 쏘지 않고 짧게 힘을 모은 뒤 쏜다 (모으는 동안 구슬이 커지고 시간이 살짝 느려진다)
         owner.start_cast(CHARGE_TIME, CHARGE_SEQUENCE)
-        game_world.add_object(BlueFlameCharge(owner, Clone.current), 2)
+        game_world.add_object(BlueFlameCharge(owner, Clone.current, target), 2)
         game_framework.slow_motion(CHARGE_SLOWMO, CHARGE_SLOWMO_SCALE)
