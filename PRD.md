@@ -149,13 +149,14 @@
 | 12레이어 시차 배경 | 완료 | 전체화면 해상도에 맞춰 출력 |
 | 주인공 이동 / 점프 | 완료 | A · D 와 Space. 상태 기계(IDLE / RUN / JUMP / DASH) |
 | 좌클릭 마법 평타 | 완료 | `MagicBolt`. 마우스 방향(모든 각도)으로 날아가는 마법탄, 사거리 10m, 맞으면 터짐. 점프 중에도, 이동하면서도 가능 |
+| 대기 모션 | 완료 | 가만히 있으면 `idle_noshadow.png` 7프레임이 순환 (정면, 바닥 그림자 제거) |
 | 걸음 | 완료 | 성인 여성 평균(분당 117걸음, 한 걸음 0.66m, 약 1.29m/s). 걷기 애니메이션도 걸음 수에 맞춰 재생 |
 | 거리 단위 | 완료 | 카메라에 보이는 화면 가로 = 30m (`camera.px_per_m`, `camera.meters()`) |
 | 적중 슬로우 | 완료 | 적중 시 게임 시간이 잠깐 아주 느려짐 (`game_framework.slow_motion`) |
 | 허수아비 | 완료 | 병사 스프라이트, 피격 / 쓰러짐 / 재생. 분신을 우선 바라봄. 쓰러지면 혼 구슬 |
 | **Q 분신** | 완료 | `Clone` / `CloneSkill`. 6초 유지, 맞으면 소멸, 적의 시선을 끈다 |
 | **E 혼 가르기** | 완료 | `SoulSlashTrail` / `SoulSlashSkill`. 분신 위치로 대시, 경로 피해 2, 이동 중 무적, 분신 소모 |
-| **R 푸른 화염** | 완료 | `BlueFlame` / `Explosion` / `BlueFlameSkill`. 혼 2칸, 폭발 피해 4, 분신이 있으면 그 위치에서 발사 |
+| **R 푸른 화염** | 완료 | `BlueFlameCharge` / `BlueFlame` / `Explosion` / `BlueFlameSkill`. 혼 2칸, 폭발 피해 4. 발사 전 0.25초 충전(링 게이지가 차오르는 이펙트 + 몸 젖힘 모션 + 살짝 슬로우, 실제 약 0.35초), 분신이 있으면 그 위치에서 충전·발사 |
 | **우클릭 패링** | 완료 | `Parry` / `CounterWave` / `ParrySkill`. 0.25초, 성공 시 혼 +1, 반격 파동(주인공 + 분신 위치) |
 | 혼 구슬 / 혼 게이지 | 완료 | `SoulOrb`, HUD 혼 게이지(최대 5), 스킬 칸(쿨타임 / 사용 불가 표시) |
 | 훈련용 적 투사체 | 완료 | `EnemyOrb`. **T 키**로 허수아비가 쏜다 (패링 · 분신 확인용 테스트 기능) |
@@ -170,7 +171,7 @@
 |---|---|---|
 | Q 분신 | clone.py | `CLONE_DURATION` 6초, 쿨타임 0.5초 |
 | E 혼 가르기 | soul_slash.py, character.py | `DASH_DAMAGE` 2, `DASH_SPEED` 1800, 쿨타임 0.8초 |
-| R 푸른 화염 | blue_flame.py | 혼 2칸, `EXPLOSION_DAMAGE` 4, `FLAME_SPEED` 900, 쿨타임 1.0초 |
+| R 푸른 화염 | blue_flame.py | 혼 2칸, `EXPLOSION_DAMAGE` 4, `FLAME_SPEED` 900, 쿨타임 1.0초, `CHARGE_TIME` 0.25초, 슬로우 `CHARGE_SLOWMO` / `CHARGE_SLOWMO_SCALE` |
 | 우클릭 패링 | parry.py | `PARRY_TIME` 0.25초, 쿨타임 0.6초, `WAVE_DAMAGE` 2 |
 
 ## 9. 구조와 에셋
@@ -190,7 +191,7 @@
 | skill.py | 모든 스킬의 부모 `Skill` (쿨타임, 혼 소모, `can_use` / `use` / `activate`) |
 | clone.py | `Clone`, `CloneSkill` (Q) |
 | soul_slash.py | `SoulSlashTrail`, `SoulSlashSkill` (E) |
-| blue_flame.py | `BlueFlame`, `Explosion`, `BlueFlameSkill` (R) |
+| blue_flame.py | `BlueFlameCharge`, `BlueFlame`, `Explosion`, `BlueFlameSkill` (R) |
 | parry.py | `Parry`, `CounterWave`, `ParrySkill` (우클릭) |
 | soul_orb.py | 혼 구슬 `SoulOrb` |
 | enemy.py | 허수아비 `Dummy`, 적 등록 `register_enemy` |
