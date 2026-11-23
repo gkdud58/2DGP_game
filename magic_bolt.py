@@ -9,7 +9,7 @@ import game_world
 BOLT_SPEED_MPS = 18.0     # 마법탄 속도 (초당 미터)
 BOLT_RANGE_M = 10.0       # 사거리 (미터). 이만큼 날아가면 사라진다
 BOLT_DAMAGE = 1
-BOLT_SLOWMO = 0.12        # 적을 맞췄을 때 느려지는 시간 (실제 초)
+BOLT_SLOWMO = 0.0         # 적을 맞췄을 때 느려지는 시간 (실제 초). 0 이면 맞아도 멈칫하지 않는다
 BOLT_HALF = 9.0           # 판정 반크기 (배경 원본 픽셀)
 BOLT_FRAMES = 4
 BOLT_FPS = 16.0

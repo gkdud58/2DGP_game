@@ -26,7 +26,7 @@ EXPLOSION_DAMAGE = 4      # 폭발 피해 (병사 체력 3보다 크다)
 EXPLOSION_TIME = 0.45     # 폭발이 유지되는 시간 (초)
 EXPLOSION_HALF = 80.0     # 폭발 범위 반크기
 EXPLOSION_FRAMES = 6
-EXPLOSION_SLOWMO = 0.15   # 폭발에 맞은 적이 있을 때 느려지는 시간 (실제 초)
+EXPLOSION_SLOWMO = 0.0    # 폭발에 맞은 적이 있을 때 느려지는 시간 (실제 초). 0 이면 멈칫하지 않는다
 
 
 class Explosion:
