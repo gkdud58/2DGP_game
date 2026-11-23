@@ -156,9 +156,9 @@ class BlueFlameCharge:
 
 
 class BlueFlameSkill(Skill):
-    """Space 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 누른 순간의 마우스 위치를 향해 쏜다."""
+    """W 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 누른 순간의 마우스 위치를 향해 쏜다."""
     name = '푸른 화염'
-    key = 'Space'
+    key = 'W'
     cooldown = 1.0
     soul_cost = 2
 
