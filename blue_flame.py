@@ -15,7 +15,7 @@ FLAME_FRAMES = 6
 FLAME_HALF_W = 22.0       # 화염 판정 반크기
 FLAME_HALF_H = 14.0
 
-CHARGE_TIME = 0.25        # 발사 준비 시간 (게임 시간 초). 슬로우가 걸려서 실제로는 0.3초 남짓이다
+CHARGE_TIME = 0.45        # 발사 준비 시간 (게임 시간 초). 앞 0.2초는 슬로우가 걸려서 실제로는 0.55초 남짓이다
 CHARGE_SLOWMO = 0.2       # 준비 동작 앞부분에 거는 슬로우 시간 (실제 초)
 CHARGE_SLOWMO_SCALE = 0.5 # 그동안의 시간 속도 (살짝 느려진다)
 CHARGE_SEQUENCE = (0, 0, 0, 1, 1, 2)    # 준비 동작의 몸통 프레임: 뒤로 젖혔다가 앞으로 내민다
@@ -156,9 +156,9 @@ class BlueFlameCharge:
 
 
 class BlueFlameSkill(Skill):
-    """W 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 누른 순간의 마우스 위치를 향해 쏜다."""
+    """E 푸른 화염: 혼 2칸을 쓰고 짧게 힘을 모은 뒤, 주인공과 분신이 함께 누른 순간의 마우스 위치를 향해 쏜다."""
     name = '푸른 화염'
-    key = 'W'
+    key = 'E'
     cooldown = 1.0
     soul_cost = 2
 
