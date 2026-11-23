@@ -145,7 +145,7 @@ class Character:
         self.cast_dir = (1.0, 0.0)  # 지금 시전의 발사 방향 (불꽃 반동에 쓴다)
         self.parrying = False     # 패링 중인지
         self.souls = 0            # 가지고 있는 혼 구슬
-        # 이름 -> 스킬. 키 배치: E 분신, Shift 대시, Space 푸른 화염, 우클릭 패링 (이동 A/D, 점프 W, 평타 좌클릭)
+        # 이름 -> 스킬. 키 배치: E 분신, Shift 대시, W 푸른 화염, 우클릭 패링 (이동 A/D, 점프 Space, 평타 좌클릭)
         self.skills = {'CLONE': CloneSkill(), 'DASH': SoulSlashSkill(), 'FLAME': BlueFlameSkill(),
                        'PARRY': ParrySkill()}
         self.dash_target_x = 0.0
@@ -283,13 +283,13 @@ class Character:
             return                    # 대시 중에는 이동 키만 기억하고 다른 입력은 받지 않는다
 
         if event.type == SDL_KEYDOWN:
-            if event.key == SDLK_w and self.state in ('IDLE', 'RUN'):
+            if event.key == SDLK_SPACE and self.state in ('IDLE', 'RUN'):
                 self.start_jump()
             elif event.key == SDLK_e:
                 self.use_skill('CLONE')
             elif event.key in (SDLK_LSHIFT, SDLK_RSHIFT):
                 self.use_skill('DASH')
-            elif event.key == SDLK_SPACE:
+            elif event.key == SDLK_w:
                 self.use_skill('FLAME')
         elif event.type == SDL_MOUSEBUTTONDOWN:
             if event.button == SDL_BUTTON_LEFT:
