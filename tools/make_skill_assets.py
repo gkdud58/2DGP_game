@@ -95,6 +95,56 @@ def clone_sheet():
     im.save(OUT + 'clone_sheet.png')
 
 
+def needle():
+    """주인공이 드는 바늘 모양 무기. 오른쪽을 향한 도트 그림 30x9 (손잡이가 왼쪽, 칼끝이 오른쪽)."""
+    W, H, mid = 30, 9, 4
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    px = im.load()
+    OUT_C = (28, 32, 58, 255)          # 윤곽
+    HI, MD, LO = (240, 246, 255, 255), (190, 205, 232, 255), (105, 122, 162, 255)
+
+    def put(x, y, c):
+        px[x, y] = c
+
+    # 칼날: 가운데부터 칼끝까지 점점 가늘어진다
+    for x in range(8, 30):
+        t = 3 if x <= 16 else (2 if x <= 22 else 1)
+        if t == 3:
+            cols = {mid - 1: HI, mid: MD, mid + 1: LO}
+        elif t == 2:
+            cols = {mid: HI, mid + 1: LO}
+        else:
+            cols = {mid: HI}
+        for y, c in cols.items():
+            put(x, y, c)
+    # 윤곽선 (칼날 위아래와 칼끝)
+    for x in range(8, 30):
+        ys = [y for y in range(H) if px[x, y][3]]
+        top, bottom = min(ys), max(ys)
+        if top - 1 >= 0 and not px[x, top - 1][3]:
+            put(x, top - 1, OUT_C)
+        if bottom + 1 < H and not px[x, bottom + 1][3]:
+            put(x, bottom + 1, OUT_C)
+    put(29, mid, MD)
+    # 날밑(손잡이와 칼날 사이의 작은 가로대)
+    for y in range(1, 8):
+        put(7, y, (150, 160, 190, 255) if 2 <= y <= 6 else OUT_C)
+    # 손잡이: 감긴 줄무늬
+    for x in range(2, 7):
+        c = (92, 80, 118, 255) if x % 2 == 0 else (62, 54, 86, 255)
+        for y in (mid - 1, mid, mid + 1):
+            put(x, y, c)
+        put(x, mid - 2, OUT_C)
+        put(x, mid + 2, OUT_C)
+    # 손잡이 끝(둥근 마개)
+    for y in range(mid - 1, mid + 2):
+        put(1, y, (150, 160, 190, 255))
+    put(0, mid, OUT_C)
+    put(1, mid - 2, OUT_C)
+    put(1, mid + 2, OUT_C)
+    im.save(OUT + 'needle.png')
+
+
 def ui_pixels():
     for name, color in {'dark': (16, 20, 32, 200), 'gray': (170, 180, 200, 150),
                         'blue': (90, 170, 255, 230), 'red': (200, 70, 70, 140)}.items():
@@ -107,5 +157,6 @@ if __name__ == '__main__':
     wave()
     soul_orb()
     clone_sheet()
+    needle()
     ui_pixels()
     print('done')
