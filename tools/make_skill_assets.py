@@ -205,6 +205,43 @@ def idle_sheet():
     sheet.save('Resources/player/idle_side.png')
 
 
+def split_flame():
+    """주인공 몸통 시트에서 머리 옆 푸른 불꽃(물방울)을 떼어낸다.
+
+    불꽃이 몸 그림에 구워져 있으면 따로 움직일 수 없어서, 몸통 시트(불꽃 없음)와 불꽃 그림을 나눈다.
+    결과: body_walk.png(걷기), body_idle.png(대기), body_cast.png(R 충전 몸통), flame_drop.png(불꽃).
+    마지막에 프레임별 불꽃 위치 (몸 중심에서 앞쪽, 위쪽 도트)를 출력한다 - character.py 의 FLAME_ 표에 쓴다.
+    """
+    def is_blue(px):
+        r, g, b, a = px
+        return a > 0 and b - r > 40
+
+    sheets = [('moveleftfixed_noshadow', 'body_walk', 32, 9), ('idle_side', 'body_idle', 32, 6),
+              ('hitmotion', 'body_cast', 40, 4)]
+    positions = {}
+    flame_sprite = None
+    for src_name, dst_name, fw, n in sheets:
+        im = Image.open(f'Resources/player/{src_name}.png').convert('RGBA')
+        px = im.load()
+        centers = []
+        for i in range(n):
+            xs = [x for x in range(fw) for y in range(32) if is_blue(px[i * fw + x, y])]
+            ys = [y for x in range(fw) for y in range(32) if is_blue(px[i * fw + x, y])]
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            if flame_sprite is None:                                  # 걷기 첫 프레임의 불꽃을 불꽃 그림으로 쓴다
+                flame_sprite = im.crop((i * fw + x0, y0, i * fw + x1 + 1, y1 + 1))
+            for y in range(y0, y1 + 1):                               # 불꽃 상자 안(하얀 중심 포함)을 지운다
+                for x in range(x0, x1 + 1):
+                    px[i * fw + x, y] = (0, 0, 0, 0)
+            centers.append((round((x0 + x1 + 1) / 2 - fw / 2, 2), round(16 - (y0 + y1 + 1) / 2, 2)))
+        im.save(f'Resources/player/{dst_name}.png')
+        positions[dst_name] = centers
+    flame_sprite.save('Resources/player/flame_drop.png')
+    print('flame sprite size', flame_sprite.size)
+    for name, centers in positions.items():
+        print(name, centers)
+
+
 # 평타 몸통 자세 (앞으로 기울이는 정도). 그림은 오른쪽을 본다.
 #  (이동 dx, 머리 쪽이 더 밀리는 정도 lean)  단위: 도트. lean 은 바닥에서 28도트 높이에서의 이동량이다.
 HIT_POSES = [(-1, -3),   # 준비: 뒤로 젖힌다
@@ -253,5 +290,6 @@ if __name__ == '__main__':
     hitmotion()
     magic_bolt()
     idle_sheet()
+    split_flame()
     ui_pixels()
     print('done')
