@@ -5,6 +5,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+from clone import Clone
 
 FRAME = 100               # 병사 스프라이트 한 프레임 크기
 SPRITE_SCALE = 3          # 병사는 몸이 작게 그려져 있어 3배로 키운다
@@ -75,7 +76,9 @@ class Dummy:
     def update(self):
         self.timer += game_framework.frame_time
         if self.state == 'IDLE':
-            self.facing = 1 if self.player.x > self.x else -1   # 주인공 쪽을 본다
+            # 분신이 있으면 분신을, 없으면 주인공을 본다 (분신은 적의 시선을 끄는 미끼)
+            target = Clone.current or self.player
+            self.facing = 1 if target.x > self.x else -1
         elif self.state == 'HURT' and self.timer >= HURT_TIME:
             self.state = 'IDLE'
             self.timer = 0.0

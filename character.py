@@ -9,6 +9,7 @@ from transitions import Machine
 import camera
 import game_framework
 import game_world
+from clone import CloneSkill
 from slash import Slash
 
 FRAME_W = 32
@@ -107,7 +108,7 @@ class Character:
         self.attack_cooldown = 0.0
         self.parrying = False     # 패링 중인지
         self.souls = 0            # 가지고 있는 혼 구슬
-        self.skills = {}          # 'Q', 'E', 'R', 'PARRY' -> Skill
+        self.skills = {'Q': CloneSkill()}      # 'Q', 'E', 'R', 'PARRY' -> Skill
         self.dash_target_x = 0.0
         self.dash_target_y = 0.0
 
