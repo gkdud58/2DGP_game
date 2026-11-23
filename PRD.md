@@ -148,7 +148,7 @@
 |---|---|---|
 | 12레이어 시차 배경 | 완료 | 전체화면 해상도에 맞춰 출력 |
 | 주인공 이동 / 점프 | 완료 | A · D 와 Space. 상태 기계(IDLE / RUN / JUMP / DASH) |
-| 좌클릭 마법 평타 | 완료 | `MagicBolt`. 주인공 머리 옆 푸른 불꽃(물방울)에서 마우스 방향(모든 각도)으로 날아가는 마법탄, 사거리 10m, 맞으면 터짐. 점프 중에도, 이동하면서도 가능 |
+| 좌클릭 마법 평타 | 완료 | `MagicBolt`. 주인공 머리 옆 푸른 불꽃(물방울)에서 마우스 방향(모든 각도)으로 날아가는 마법탄(쏠 때 몸은 가만히 있고 물방울이 반동으로 흔들리며 커졌다 가라앉음), 사거리 10m, 맞으면 터짐. 점프 중에도, 이동하면서도 가능 |
 | 대기 모션 | 완료 | 가만히 있으면 `idle_side.png` 6프레임이 순환 (옆모습, 숨쉬기 + 불꽃 흔들림) |
 | 이동 속도 | 완료 | 달리는 걸음(분당 160걸음, 한 걸음 1.9m = 약 5.1m/s). 화면 가로(30m)를 약 6초에 건넘. 달리기 애니메이션도 걸음 수에 맞춰 재생(약 12fps) |
 | 거리 단위 | 완료 | 카메라에 보이는 화면 가로 = 30m (`camera.px_per_m`, `camera.meters()`) |
@@ -225,7 +225,7 @@
 | 배경 12레이어 | `Resources/Background/` |
 | 병사 (100x100 프레임) | `Resources/Soldier_normal/` |
 | 마법탄 · 푸른 화염 · 폭발 · 파동 · 혼 구슬 · 분신 (직접 제작) | `Resources/effect/` |
-| 마법 쏘는 몸통 프레임 `hitmotion.png` (직접 제작) | `Resources/player/` |
+| 불꽃을 뗀 몸통 시트(`body_walk` / `body_idle` / `body_cast`)와 푸른 불꽃 `flame_drop.png` (직접 제작, `split_flame()`) | `Resources/player/` |
 | 패링 방패 | `Resources/shield/` |
 | 적 투사체 | `Resources/fireball/` |
 | HUD 단색 이미지 · 글꼴 | `Resources/ui/`, `Resources/font/` |
