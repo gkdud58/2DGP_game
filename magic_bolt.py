@@ -1,6 +1,8 @@
 import math
+import random
 
 from pico2d import load_image
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 
 import camera
 import game_framework
@@ -16,30 +18,52 @@ BOLT_FPS = 16.0
 BOLT_DRAW_W = 56.0        # 그림 크기 (배경 원본 픽셀). 원본은 64x32
 HEAD_RATIO = 50 / 64      # 그림에서 밝은 머리가 있는 가로 위치
 
-HIT_TIME = 0.22           # 맞았을 때 터지는 작은 효과가 보이는 시간 (초)
-HIT_SIZE = 56.0           # 그 크기 (배경 원본 픽셀)
+SPARK_COUNT = 11          # 맞았을 때 튀는 스파크 개수
+SPARK_LIFE = (0.16, 0.32) # 스파크 하나가 보이는 시간 범위 (초)
+SPARK_SPEED_M = (4.0, 9.0)  # 튀어나가는 속도 범위 (m/s)
+SPARK_LEN = 26.0          # 스파크 길이 (배경 원본 픽셀)
+SPARK_GRAVITY_M = 14.0    # 스파크가 아래로 떨어지는 가속도 (m/s^2)
 
 
 class MagicHit:
-    """마법탄이 맞았을 때 터지는 작은 효과 (그림만 있고 판정은 없다)."""
+    """마법탄이 맞았을 때 사방으로 튀는 스파크 (그림만 있고 판정은 없다)."""
     image = None
 
     def __init__(self, x, y):
         if MagicHit.image is None:
-            MagicHit.image = load_image('Resources/effect/explosion.png')
-        self.x, self.y = x, y
+            MagicHit.image = load_image('Resources/effect/spark.png')
+            SDL_SetTextureBlendMode(MagicHit.image.texture, SDL_BLENDMODE_ADD)   # 겹치면 밝게 빛난다
         self.age = 0.0
+        self.sparks = []                  # [x, y, vx, vy, 수명, 굵기]
+        for _ in range(SPARK_COUNT):
+            ang = random.uniform(0.0, math.tau)
+            spd = camera.meters(random.uniform(*SPARK_SPEED_M))
+            self.sparks.append([x, y, math.cos(ang) * spd, math.sin(ang) * spd,
+                                random.uniform(*SPARK_LIFE), random.uniform(0.6, 1.0)])
 
     def update(self):
-        self.age += game_framework.frame_time
-        if self.age >= HIT_TIME:
+        dt = game_framework.frame_time
+        self.age += dt
+        g = camera.meters(SPARK_GRAVITY_M)
+        for sp in self.sparks:
+            sp[0] += sp[2] * dt
+            sp[1] += sp[3] * dt
+            sp[3] -= g * dt
+            sp[2] *= 1.0 - min(1.0, 3.0 * dt)         # 공기저항으로 조금씩 느려진다
+        if self.age >= SPARK_LIFE[1]:
             game_world.remove_object(self)
 
     def draw(self):
-        frame = min(int(self.age / HIT_TIME * 6), 5)
-        size = HIT_SIZE * camera.scale
-        MagicHit.image.clip_draw(frame * 128, 0, 128, 128,
-                                 camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
+        for x, y, vx, vy, life, thick in self.sparks:
+            if self.age >= life:
+                continue
+            fade = 1.0 - self.age / life              # 시간이 지날수록 짧고 흐려진다
+            MagicHit.image.opacify(fade)
+            length = SPARK_LEN * camera.scale * (0.4 + 0.6 * fade)
+            MagicHit.image.clip_composite_draw(0, 0, 32, 8, math.atan2(vy, vx), '',
+                                               camera.to_screen_x(x), camera.to_screen_y(y),
+                                               length, length / 4 * thick)
+        MagicHit.image.opacify(1.0)
 
 
 class MagicBolt:
