@@ -1,7 +1,9 @@
+import os
+
 from pico2d import load_image, load_font
 
 import camera
-from character import MAX_SOULS
+from character import MAX_SOULS, MAX_HP
 
 SKILL_ORDER = ('CLONE', 'DASH', 'FLAME', 'PARRY')      # 화면에 나열하는 순서 (Q, 공중 대시, E, 우클릭)
 
@@ -27,6 +29,63 @@ class SoulGauge:
             SoulGauge.image.opacify(1.0 if i < self.owner.souls else 0.18)
             SoulGauge.image.draw(x0 + i * gap, y, size, size)
         SoulGauge.image.opacify(1.0)
+
+
+class HeartBar:
+    """화면 왼쪽 위, 혼 게이지 아래의 체력 하트. 남은 체력만큼 붉은 하트가 켜진다."""
+    full = None
+    empty = None
+
+    def __init__(self, owner):
+        if HeartBar.full is None:
+            HeartBar.full = load_image('Resources/ui/heart.png')
+            HeartBar.empty = load_image('Resources/ui/heart_empty.png')
+        self.owner = owner
+
+    def update(self):
+        pass
+
+    def draw(self):
+        size = camera.canvas_h * 0.06
+        gap = size * 1.08
+        x0 = camera.canvas_w * 0.02 + size / 2
+        y = camera.canvas_h - camera.canvas_h * 0.03 - camera.canvas_h * 0.055 - camera.canvas_h * 0.012 - size / 2
+        for i in range(MAX_HP):
+            image = HeartBar.full if i < self.owner.hp else HeartBar.empty
+            image.draw(x0 + i * gap, y, size * 15 / 16, size * 13 / 16)
+
+
+class GameOverBanner:
+    """체력이 0이 되면 화면을 어둡게 하고 패배 문구와 재시작 안내를 보여준다."""
+    shade = None
+    font_big = None
+    font_small = None
+    font_ko = None
+
+    def __init__(self, owner):
+        if GameOverBanner.shade is None:
+            GameOverBanner.shade = load_image('Resources/ui/dark.png')
+            GameOverBanner.font_big = load_font('Resources/font/ENCR10B.TTF', max(20, int(camera.canvas_h * 0.09)))
+            GameOverBanner.font_small = load_font('Resources/font/ENCR10B.TTF', max(12, int(camera.canvas_h * 0.035)))
+            # 한글 문구는 시스템에 한글 글꼴이 있을 때만 보여준다 (없으면 영어 문구만)
+            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
+                if os.path.exists(path):
+                    GameOverBanner.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.045)))
+                    break
+        self.owner = owner
+
+    def update(self):
+        pass
+
+    def draw(self):
+        if not self.owner.dead:
+            return
+        w, h = camera.canvas_w, camera.canvas_h
+        GameOverBanner.shade.draw(w / 2, h / 2, w, h)
+        GameOverBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 4, h * 0.58, 'DEFEATED', (230, 235, 255))
+        if GameOverBanner.font_ko is not None:
+            GameOverBanner.font_ko.draw(w / 2 - h * 0.045 * 4, h * 0.47, '그림자는 흩어졌다', (170, 190, 230))
+        GameOverBanner.font_small.draw(w / 2 - h * 0.035 * 0.6 * 8, h * 0.38, 'Press R to restart', (140, 200, 255))
 
 
 class SkillBar:

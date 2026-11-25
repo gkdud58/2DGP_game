@@ -1,5 +1,7 @@
+import sys
+
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_t
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_t, SDLK_r
 
 import camera
 import game_framework
@@ -9,7 +11,7 @@ from character import Character
 from clone import Clone
 from enemy import Dummy, register_enemy
 from enemy_attack import EnemyOrb
-from hud import SoulGauge, SkillBar
+from hud import SoulGauge, SkillBar, HeartBar, GameOverBanner
 
 character = None
 dummies = []
@@ -24,8 +26,15 @@ def handle_events():
             game_framework.quit()
         elif event.type == SDL_KEYDOWN and event.key == SDLK_t:
             spawn_test_orb()          # 테스트용: 허수아비가 투사체를 쏜다 (패링 · 분신 확인용)
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_r and character.dead:
+            restart()                 # 쓰러졌을 때 R 로 다시 시작
         else:
             character.handle_event(event)
+
+
+def restart():
+    """처음부터 다시 시작한다 (모드를 finish -> init 으로 다시 돌린다)."""
+    game_framework.change_mode(sys.modules[__name__])
 
 
 def spawn_test_orb():
@@ -56,6 +65,8 @@ def init():
 
     game_world.add_object(SoulGauge(character), 3)
     game_world.add_object(SkillBar(character), 3)
+    game_world.add_object(HeartBar(character), 3)
+    game_world.add_object(GameOverBanner(character), 3)
 
 
 def pause():
@@ -69,6 +80,8 @@ def resume():
 def finish():
     global character, dummies
     game_world.clear()
+    Clone.current = None              # 남아 있던 분신 참조를 지운다
+    game_framework.slow_left = 0.0    # 슬로우 모션도 초기화
     character = None
     dummies = []
 
