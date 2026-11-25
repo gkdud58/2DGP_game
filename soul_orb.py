@@ -8,9 +8,9 @@ import game_framework
 import game_world
 
 POP_TIME = 0.35           # 튀어 오르는 시간 (초)
-POP_SPEED = 150.0         # 튀어 오르는 초기 속도 (초당, 배경 원본 픽셀)
-HOMING_START = 200.0      # 주인공에게 날아가기 시작할 때의 속도
-HOMING_ACCEL = 1800.0     # 날아가는 동안의 가속 (초당 제곱)
+POP_SPEED_MPS = 4.9       # 튀어 오르는 초기 속도 (m/s)
+HOMING_START_MPS = 6.5    # 주인공에게 날아가기 시작할 때의 속도 (m/s)
+HOMING_ACCEL_MPS2 = 58.0  # 날아가는 동안의 가속 (m/s^2)
 ORB_HALF = 10.0           # 판정 반크기
 ORB_SCALE = 0.45          # 그림 크기 배율 (1.0 = 원본 32픽셀)
 GLOW_SCALE = 3.0          # 후광 크기: 구슬 크기의 몇 배
@@ -35,9 +35,9 @@ class SoulOrb:
         self.trail_timer = 0.0
         self.x, self.y = x, y             # y는 바닥에서의 높이
         self.target = target              # 쫓아갈 주인공
-        self.vy = POP_SPEED
+        self.vy = camera.meters(POP_SPEED_MPS)
         self.age = 0.0
-        self.speed = HOMING_START
+        self.speed = camera.meters(HOMING_START_MPS)
         game_world.add_collision_pair('player:soul', None, self)
 
     def update(self):
@@ -45,14 +45,14 @@ class SoulOrb:
         self.age += dt
         self.update_trail(dt)
         if self.age < POP_TIME:
-            self.vy -= POP_SPEED / POP_TIME * dt      # 위로 튀었다가 점점 느려진다
+            self.vy -= camera.meters(POP_SPEED_MPS) / POP_TIME * dt      # 위로 튀었다가 점점 느려진다
             self.y += self.vy * dt
             return
         # 주인공 몸 중심을 향해 점점 빨라지며 날아간다
         tx, ty = self.target.x, self.target.y + self.target.BODY_HEIGHT / 2
         dx, dy = tx - self.x, ty - self.y
         dist = math.hypot(dx, dy) or 1.0
-        self.speed += HOMING_ACCEL * dt
+        self.speed += camera.meters(HOMING_ACCEL_MPS2) * dt
         step = min(self.speed * dt, dist)
         self.x += dx / dist * step
         self.y += dy / dist * step

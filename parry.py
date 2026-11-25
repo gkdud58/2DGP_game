@@ -8,14 +8,14 @@ from skill import Skill
 
 PARRY_TIME = 0.25         # 패링이 유지되는 시간 (초)
 PARRY_COOLDOWN = 0.6      # 재사용 대기 시간 (초)
-PARRY_HALF_WIDTH = 55.0   # 패링 판정 반너비 (몸보다 넓다)
+PARRY_HALF_WIDTH_M = 1.8   # 패링 판정 반너비 (m, 몸보다 넓다)
 PARRY_SLOWMO = 0.10       # 패링 성공 때 느려지는 시간 (실제 초)
 PARRY_SLOWMO_SCALE = 0.2
 
 WAVE_TIME = 0.35          # 반격 파동이 퍼지는 시간 (초)
 WAVE_DAMAGE = 2
-WAVE_START = 40.0         # 파동 반크기: 시작
-WAVE_END = 110.0          # 파동 반크기: 끝
+WAVE_START_M = 1.3        # 파동 반크기: 시작 (m)
+WAVE_END_M = 3.6          # 파동 반크기: 끝 (m)
 WAVE_FRAMES = 4
 
 
@@ -33,7 +33,7 @@ class CounterWave:
         game_world.add_collision_pair('wave:enemy', self, None)
 
     def half(self):
-        return WAVE_START + (WAVE_END - WAVE_START) * min(self.age / WAVE_TIME, 1.0)
+        return camera.meters(WAVE_START_M + (WAVE_END_M - WAVE_START_M) * min(self.age / WAVE_TIME, 1.0))
 
     def update(self):
         self.age += game_framework.frame_time
@@ -76,8 +76,8 @@ class Parry:
 
     def get_bb(self):
         o = self.owner
-        return (o.x - PARRY_HALF_WIDTH, o.y - 5.0,
-                o.x + PARRY_HALF_WIDTH, o.y + o.BODY_HEIGHT + 10.0)
+        half = camera.meters(PARRY_HALF_WIDTH_M)
+        return (o.x - half, o.y - 5.0, o.x + half, o.y + o.BODY_HEIGHT + 10.0)
 
     def handle_collision(self, group, other):
         if group != 'parry:enemy_attack':

@@ -8,8 +8,8 @@ import game_world
 from clone import Clone
 from skill import Skill
 
-FLAME_SPEED = 900.0       # 푸른 화염이 날아가는 속도 (초당, 배경 원본 픽셀)
-FLAME_RANGE = 800.0       # 이 거리까지 날아가도 맞지 않으면 그 자리에서 터진다
+FLAME_SPEED_MPS = 29.0    # 푸른 화염이 날아가는 속도 (m/s)
+FLAME_RANGE_M = 26.0      # 이 거리까지 날아가도 맞지 않으면 그 자리에서 터진다 (m)
 FLAME_FPS = 14.0
 FLAME_FRAMES = 6
 FLAME_HALF_W = 22.0       # 화염 판정 반크기
@@ -24,7 +24,7 @@ CHARGE_ORB_MAX = 40.0
 
 EXPLOSION_DAMAGE = 4      # 폭발 피해 (병사 체력 3보다 크다)
 EXPLOSION_TIME = 0.45     # 폭발이 유지되는 시간 (초)
-EXPLOSION_HALF = 80.0     # 폭발 범위 반크기
+EXPLOSION_HALF_M = 2.6    # 폭발 범위 반크기 (m)
 EXPLOSION_FRAMES = 6
 EXPLOSION_SLOWMO = 0.0    # 폭발에 맞은 적이 있을 때 느려지는 시간 (실제 초). 0 이면 멈칫하지 않는다
 
@@ -48,15 +48,15 @@ class Explosion:
             game_world.remove_object(self)
 
     def get_bb(self):
-        return (self.x - EXPLOSION_HALF, self.y - EXPLOSION_HALF,
-                self.x + EXPLOSION_HALF, self.y + EXPLOSION_HALF)
+        half = camera.meters(EXPLOSION_HALF_M)
+        return (self.x - half, self.y - half, self.x + half, self.y + half)
 
     def handle_collision(self, group, other):
         pass
 
     def draw(self):
         frame = min(int(self.age / EXPLOSION_TIME * EXPLOSION_FRAMES), EXPLOSION_FRAMES - 1)
-        size = EXPLOSION_HALF * 2 * 1.1 * camera.scale
+        size = camera.meters(EXPLOSION_HALF_M) * 2 * 1.1 * camera.scale
         Explosion.image.clip_draw(frame * 128, 0, 128, 128,
                                   camera.to_screen_x(self.x), camera.to_screen_y(self.y),
                                   size, size)
@@ -79,14 +79,14 @@ class BlueFlame:
     def update(self):
         dt = game_framework.frame_time
         self.age += dt
-        step = FLAME_SPEED * dt
+        step = camera.meters(FLAME_SPEED_MPS) * dt
         self.x += self.dir_x * step
         self.y += self.dir_y * step
         self.travelled += step
         if self.y <= 0.0:                 # 땅에 닿았다
             self.y = 0.0
             self.explode()
-        elif self.travelled >= FLAME_RANGE:
+        elif self.travelled >= camera.meters(FLAME_RANGE_M):
             self.explode()
 
     def explode(self):

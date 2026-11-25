@@ -4,8 +4,8 @@ import camera
 import game_framework
 import game_world
 
-ORB_SPEED = 380.0         # 날아가는 속도 (초당, 배경 원본 픽셀)
-ORB_RANGE = 900.0         # 이 거리까지 가면 사라진다
+ORB_SPEED_MPS = 12.0      # 날아가는 속도 (m/s)
+ORB_RANGE_M = 29.0        # 이 거리까지 가면 사라진다 (m)
 ORB_HALF = 14.0           # 판정 반크기
 ORB_FPS = 12.0
 ORB_DAMAGE = 1
@@ -34,10 +34,10 @@ class EnemyOrb:
     def update(self):
         dt = game_framework.frame_time
         self.age += dt
-        step = ORB_SPEED * dt
+        step = camera.meters(ORB_SPEED_MPS) * dt
         self.x += self.dir * step
         self.travelled += step
-        if self.travelled >= ORB_RANGE:
+        if self.travelled >= camera.meters(ORB_RANGE_M):
             game_world.remove_object(self)
 
     def get_bb(self):
