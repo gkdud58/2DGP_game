@@ -273,6 +273,43 @@ def hitmotion():
     sheet.save('Resources/player/hitmotion.png')
 
 
+def hearts():
+    """체력 하트: 가득 찬 하트와 빈 하트. 도트 11x10 을 16x16 칸에 그린다."""
+    shape = ["..###...###..",
+             ".#####.#####.",
+             "#############",
+             "#############",
+             "#############",
+             ".###########.",
+             "..#########..",
+             "...#######...",
+             "....#####....",
+             ".....###.....",
+             "......#......"]
+    for name, fill, edge, shine in (('heart', (226, 66, 90, 255), (60, 14, 28, 255), (255, 170, 185, 255)),
+                                     ('heart_empty', (56, 52, 68, 255), (28, 26, 38, 255), None)):
+        w, h = len(shape[0]), len(shape)
+        im = Image.new('RGBA', (w + 2, h + 2), (0, 0, 0, 0))
+        px = im.load()
+        for y, row in enumerate(shape):
+            for x, ch in enumerate(row):
+                if ch == '#':
+                    px[x + 1, y + 1] = fill
+        # 가장자리: 채워진 칸과 맞닿은 빈 칸을 어두운 색으로
+        edges = []
+        for y in range(im.height):
+            for x in range(im.width):
+                if px[x, y][3] == 0 and any(0 <= x + dx < im.width and 0 <= y + dy < im.height and px[x + dx, y + dy][3] and px[x + dx, y + dy] == fill
+                                            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    edges.append((x, y))
+        for x, y in edges:
+            px[x, y] = edge
+        if shine:
+            for x, y in ((3, 3), (4, 3), (3, 4)):
+                px[x, y] = shine
+        im.save(UI + name + '.png')
+
+
 def ui_pixels():
     for name, color in {'dark': (16, 20, 32, 200), 'gray': (170, 180, 200, 150),
                         'blue': (90, 170, 255, 230), 'red': (200, 70, 70, 140)}.items():
@@ -291,5 +328,6 @@ if __name__ == '__main__':
     magic_bolt()
     idle_sheet()
     split_flame()
+    hearts()
     ui_pixels()
     print('done')
