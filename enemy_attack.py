@@ -53,10 +53,10 @@ class EnemyOrb:
 
     def handle_collision(self, group, other):
         if group == 'enemy_attack:player':
-            if other.invincible or other.parrying:
-                return                    # 혼 가르기 중이거나 패링 중이면 맞지 않는다
-            # TODO: 주인공 체력 시스템이 생기면 여기서 other 에게 ORB_DAMAGE 를 준다
-            game_world.remove_object(self)
+            # 무적(대시 · 피격 직후)이거나 패링 중이면 False 가 돌아와서 맞지 않고, 계속 날아간다
+            # (패링 중이면 곧 패링이 이 공격을 막는다)
+            if other.take_hit(self.damage, self.x):
+                game_world.remove_object(self)
 
     def draw(self):
         image = EnemyOrb.images[int(self.age * ORB_FPS) % len(EnemyOrb.images)]
@@ -64,3 +64,57 @@ class EnemyOrb:
         # 원본 그림은 오른쪽으로 날아간다
         image.composite_draw(0, 'h' if self.dir < 0 else '',
                              camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
+
+
+MELEE_HEIGHT = 80.0       # 근접 공격 판정 높이 (배경 원본 픽셀, 바닥에서)
+
+
+class MeleeHit:
+    """적의 근접 공격 판정(칼을 휘두르는 순간). 공격한 적의 앞에 잠깐만 생긴다.
+
+    - 주인공에 닿으면 피해를 준다 (무적 · 패링 중이면 안 맞는다).
+    - 패링되면 공격한 적이 휘청거리고 판정이 사라진다.
+    - 분신에 닿으면 분신이 대신 맞고 사라진다.
+    """
+    damage = ORB_DAMAGE
+
+    def __init__(self, attacker, reach_m, damage, lifetime):
+        self.attacker = attacker
+        self.dir = attacker.facing
+        self.reach = camera.meters(reach_m)
+        self.damage = damage
+        self.lifetime = lifetime
+        self.age = 0.0
+        self.x = attacker.x
+        self.hit_done = False
+        game_world.add_collision_pair('parry:enemy_attack', None, self)
+        game_world.add_collision_pair('enemy_attack:clone', self, None)
+        game_world.add_collision_pair('enemy_attack:player', self, None)
+
+    def update(self):
+        self.age += game_framework.frame_time
+        self.x = self.attacker.x                      # 공격하는 적을 따라다닌다
+        if self.age >= self.lifetime or not self.attacker.is_alive():
+            game_world.remove_object(self)
+
+    def get_bb(self):
+        near = self.x + self.dir * camera.meters(0.2)
+        far = self.x + self.dir * self.reach
+        return min(near, far), 0.0, max(near, far), MELEE_HEIGHT
+
+    # ---- 막히거나 맞았을 때 ----
+    def on_parried(self):
+        self.attacker.get_parried()                   # 공격한 적이 휘청거린다
+        game_world.remove_object(self)
+
+    def hit_target(self):
+        game_world.remove_object(self)                # 분신이 대신 맞았다
+
+    def handle_collision(self, group, other):
+        if group == 'enemy_attack:player' and not self.hit_done:
+            if other.take_hit(self.damage, self.x):
+                self.hit_done = True
+                game_world.remove_object(self)
+
+    def draw(self):
+        pass                                          # 칼 휘두르는 모습은 적의 공격 그림이 보여준다
