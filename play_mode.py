@@ -46,7 +46,7 @@ def init():
     game_world.add_object(Background(), 0)
 
     character = Character()
-    dummies = [Dummy(500, character), Dummy(900, character)]   # 허수아비
+    dummies = [Dummy(camera.meters(16), character), Dummy(camera.meters(29), character)]   # 허수아비 (16m, 29m 지점)
     for dummy in dummies:
         game_world.add_object(dummy, 1)
         register_enemy(dummy)
