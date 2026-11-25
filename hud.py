@@ -66,12 +66,6 @@ class GameOverBanner:
         if GameOverBanner.shade is None:
             GameOverBanner.shade = load_image('Resources/ui/dark.png')
             GameOverBanner.font_big = load_font('Resources/font/ENCR10B.TTF', max(20, int(camera.canvas_h * 0.09)))
-            GameOverBanner.font_small = load_font('Resources/font/ENCR10B.TTF', max(12, int(camera.canvas_h * 0.035)))
-            # 한글 문구는 시스템에 한글 글꼴이 있을 때만 보여준다 (없으면 영어 문구만)
-            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
-                if os.path.exists(path):
-                    GameOverBanner.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.045)))
-                    break
         self.owner = owner
 
     def update(self):
@@ -82,10 +76,7 @@ class GameOverBanner:
             return
         w, h = camera.canvas_w, camera.canvas_h
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
-        GameOverBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 4, h * 0.58, 'DEFEATED', (230, 235, 255))
-        if GameOverBanner.font_ko is not None:
-            GameOverBanner.font_ko.draw(w / 2 - h * 0.045 * 4, h * 0.47, '그림자는 흩어졌다', (170, 190, 230))
-        GameOverBanner.font_small.draw(w / 2 - h * 0.035 * 0.6 * 8, h * 0.38, 'Press R to restart', (140, 200, 255))
+        GameOverBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 3, h * 0.5, 'Press R', (230, 235, 255))
 
 
 class SkillBar:
