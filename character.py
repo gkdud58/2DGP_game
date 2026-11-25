@@ -9,6 +9,7 @@ from transitions import Machine
 import camera
 import game_framework
 import game_world
+import level
 from blue_flame import BlueFlameSkill
 from clone import CloneSkill
 from magic_bolt import MagicBolt
@@ -50,6 +51,11 @@ FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
 BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
+MAX_HP = 3                # 체력(하트) 개수
+HIT_INVINCIBLE_TIME = 1.2   # 맞은 뒤 무적 시간 (초, 깜빡인다)
+KNOCKBACK_MPS = 7.0       # 맞았을 때 밀려나는 속도 (m/s)
+KNOCKBACK_TIME = 0.18     # 밀려나는 시간 (초)
+BLINK_HZ = 7.0            # 무적 동안 깜빡이는 속도 (초당 횟수)
 DASH_SPEED_MPS = 58.0      # 공중 대시 속도 (m/s). 6m 를 0.1초에 간다
 
 # 마법을 쏠 때의 몸통 프레임(hitmotion.png): 뒤로 젖혔다가 앞으로 내민다
@@ -145,6 +151,11 @@ class Character:
         self.cast_sequence = None   # 시전 동작의 몸통 프레임 순서. None 이면 몸은 가만히 있고 불꽃만 움직인다
         self.cast_dir = (1.0, 0.0)  # 지금 시전의 발사 방향 (불꽃 반동에 쓴다)
         self.parrying = False     # 패링 중인지
+        self.hp = MAX_HP          # 체력(하트)
+        self.dead = False         # 체력이 0이 되면 True: 조작할 수 없고 패배 화면이 나온다
+        self.hurt_timer = 0.0     # 맞은 뒤 무적 시간이 남은 만큼 (초)
+        self.knock_time = 0.0     # 넉백이 남은 시간
+        self.knock_dir = 0
         self.air_dash_used = False   # 이번 점프에서 공중 대시를 이미 썼는지 (착지하면 다시 쓸 수 있다)
         self.souls = 0            # 가지고 있는 혼 구슬
         # 이름 -> 스킬. 키 배치: Q 분신, E 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
@@ -198,7 +209,7 @@ class Character:
 
     @property
     def invincible(self):
-        return self.state == 'DASH'       # 혼 가르기 이동 중에는 무적
+        return self.state == 'DASH' or self.hurt_timer > 0.0     # 대시 중이거나 맞은 직후에는 무적
 
     # ---- 동작 ----
     def start_jump(self):
@@ -211,6 +222,27 @@ class Character:
         if target_x != self.x:
             self.face_dir = 1 if target_x > self.x else -1
         self.dash()
+
+    def take_hit(self, damage, from_x):
+        """적의 공격을 받는다. 피해를 입었으면 True. 무적 · 패링 중이거나 이미 쓰러졌으면 False.
+
+        from_x: 공격이 온 곳의 x (그 반대쪽으로 밀려난다)
+        """
+        if self.dead or self.invincible or self.parrying:
+            return False
+        self.hp = max(0, self.hp - damage)
+        self.hurt_timer = HIT_INVINCIBLE_TIME
+        self.knock_time = KNOCKBACK_TIME
+        self.knock_dir = 1 if self.x >= from_x else -1
+        if self.hp <= 0:
+            self.die()
+        return True
+
+    def die(self):
+        self.dead = True
+        self.attacking = False
+        self.pressed_keys.clear()         # 눌러 둔 이동 키도 놓은 것으로 한다
+        self.refresh_move()
 
     def add_soul(self, n=1):
         self.souls = max(0, min(MAX_SOULS, self.souls + n))
@@ -269,6 +301,8 @@ class Character:
         return dx / length, dy / length
 
     def handle_event(self, event):
+        if self.dead:
+            return                    # 쓰러지면 조작할 수 없다
         if event.type == SDL_MOUSEMOTION:
             self.mouse_screen = (event.x, event.y)       # 마우스 위치는 늘 기억해 둔다
             return
@@ -323,7 +357,12 @@ class Character:
                     self.face_dir = self.dir
         for skill in self.skills.values():
             skill.update()
+        self.hurt_timer = max(0.0, self.hurt_timer - dt)
+        if self.knock_time > 0.0:                 # 맞으면 뒤로 밀려난다 (점점 느려짐)
+            self.x += self.knock_dir * camera.meters(KNOCKBACK_MPS) * (self.knock_time / KNOCKBACK_TIME) * dt
+            self.knock_time = max(0.0, self.knock_time - dt)
         self.states[self.state].do(self)
+        self.x = level.clamp(self.x, BODY_HALF_WIDTH)      # 월드 끝 벽
 
     def get_bb(self):
         return (self.x - BODY_HALF_WIDTH, self.y,
@@ -378,8 +417,19 @@ class Character:
                                         camera.to_screen_x(x + wobble_x), camera.to_screen_y(y + wobble_y), w, h)
 
     def draw(self):
+        if self.dead:
+            alpha = 0.4                                   # 쓰러지면 흐려진다
+        elif self.hurt_timer > 0.0 and int(self.hurt_timer * BLINK_HZ * 2) % 2 == 0:
+            return                                        # 맞은 직후 무적 동안은 깜빡인다
+        else:
+            alpha = 1.0
+        images = (self.image, self.idle_image, self.cast_image, self.flame_image)
+        for image in images:
+            image.opacify(alpha)
         if self.attacking and self.cast_sequence is not None and self.state != 'DASH':
             self.draw_cast_body()
         else:
             self.states[self.state].draw(self)
         self.draw_flame()
+        for image in images:
+            image.opacify(1.0)
