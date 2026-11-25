@@ -8,26 +8,37 @@ from pico2d import get_canvas_width, get_canvas_height
 WORLD_VIEW_H = 520    # 월드(캐릭터 · 적)의 크기 기준 높이. 이 높이가 화면 세로에 꽉 찬다
 GROUND_Y = 68.0       # 바닥 높이 (배경 원본 픽셀). 풀밭 라인 바로 아래에 발이 오도록 맞춤
 
-VIEW_WIDTH_M = 30.0   # 카메라에 보이는 화면 가로 길이 = 30m (거리 · 속도는 이 기준으로 미터로 정한다)
+VIEW_WIDTH_M = 30.0   # 16:9 화면에서 카메라에 보이는 가로 길이 = 30m (거리 · 속도는 이 기준으로 미터로 정한다)
+ASPECT = 16 / 9       # 기준 화면 비율
+
+# 1m 가 월드 좌표(배경 원본 픽셀)로 몇 픽셀인가. 화면 비율과 상관없는 상수이다.
+# 16:9 에서 보이는 월드 가로(520 * 16/9 = 924.4 픽셀)가 30m 가 되도록 정했다.
+# 그래서 점프 높이 · 이동 속도처럼 미터로 정한 값은 어떤 모니터에서도 캐릭터 크기와의 비율이 같다.
+# (16:9 가 아닌 모니터는 보이는 가로 길이만 달라진다: 21:9 는 약 40m, 4:3 은 약 22m)
+PX_PER_M = WORLD_VIEW_H * ASPECT / VIEW_WIDTH_M
 
 x = 0.0               # 화면 가운데에 오는 월드 x
 scale = 1.0           # 월드 1픽셀이 화면에서 차지하는 픽셀 수
-px_per_m = 30.0       # 1m 가 월드 좌표로 몇 픽셀인가 (화면 가로가 30m 가 되도록 init 에서 계산)
+px_per_m = PX_PER_M   # 1m 가 월드 좌표로 몇 픽셀인가 (상수)
 canvas_w = 0
 canvas_h = 0
 
 
 def init():
-    global scale, canvas_w, canvas_h, px_per_m
+    global scale, canvas_w, canvas_h
     canvas_w = get_canvas_width()
     canvas_h = get_canvas_height()
     scale = canvas_h / WORLD_VIEW_H
-    px_per_m = (canvas_w / scale) / VIEW_WIDTH_M     # 화면 가로(월드 픽셀)를 30m 로 나눈다
 
 
 def meters(m):
     """미터 -> 월드 픽셀"""
     return m * px_per_m
+
+
+def view_width_m():
+    """지금 화면에 보이는 가로 길이 (미터). 16:9 에서 30m."""
+    return canvas_w / scale / px_per_m
 
 
 def to_world(screen_x, screen_y):
