@@ -29,8 +29,8 @@ RUN_SPEED_MPS = RUN_STEPS_PER_MIN / 60.0 * STEP_LENGTH_M        # 약 5.1 m/s: �
 # 달리기 애니메이션: 9프레임이 두 걸음(왼발+오른발)이므로 걸음 속도에 맞춰 재생한다 (약 12fps)
 RUN_FPS = RUN_FRAMES * (RUN_STEPS_PER_MIN / 60.0) / 2.0
 
-JUMP_SPEED = 700.0        # 점프 시작 속도 (초당)
-GRAVITY = 2400.0          # 중력 (초당 제곱)
+JUMP_SPEED_MPS = 22.7     # 점프 시작 속도 (m/s)  -> 최고 높이 3.3m, 체공 0.58초
+GRAVITY_MPS2 = 78.0       # 중력 (m/s^2)
 ATTACK_COOLDOWN = 0.25    # 마법 평타 재사용 대기 시간 (초)
 CAST_TIME = 0.15          # 마법을 쏘는 동작이 걸리는 시간 (초)
 # 머리 옆에 떠 있는 푸른 불꽃(물방울): 몸 그림과 따로 그려서 따로 움직인다.
@@ -50,7 +50,7 @@ FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
 BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
-DASH_SPEED = 1800.0       # 혼 가르기 대시 속도 (초당, 배경 원본 픽셀)
+DASH_SPEED_MPS = 58.0      # 공중 대시 속도 (m/s). 6m 를 0.1초에 간다
 
 # 마법을 쏠 때의 몸통 프레임(hitmotion.png): 뒤로 젖혔다가 앞으로 내민다
 CAST_FRAME_W = 40         # 한 프레임 가로 (도트)
@@ -87,7 +87,7 @@ class Jump:
     def do(self, c):
         dt = game_framework.frame_time
         c.x += c.dir * camera.meters(RUN_SPEED_MPS) * dt
-        c.vy -= GRAVITY * dt
+        c.vy -= camera.meters(GRAVITY_MPS2) * dt
         c.y += c.vy * dt
         if c.y <= 0.0:
             c.y = 0.0
@@ -109,7 +109,7 @@ class Dash:
         dx = c.dash_target_x - c.x
         dy = c.dash_target_y - c.y
         dist = math.hypot(dx, dy)
-        step = DASH_SPEED * game_framework.frame_time
+        step = camera.meters(DASH_SPEED_MPS) * game_framework.frame_time
         if dist <= step:
             c.x, c.y = c.dash_target_x, c.dash_target_y
             c.vy = 0.0                    # 공중에 도착하면 그 자리에서부터 떨어진다
@@ -202,7 +202,7 @@ class Character:
 
     # ---- 동작 ----
     def start_jump(self):
-        self.vy = JUMP_SPEED
+        self.vy = camera.meters(JUMP_SPEED_MPS)      # vy 는 월드 픽셀/초
         self.air_dash_used = False
         self.jump()
 
