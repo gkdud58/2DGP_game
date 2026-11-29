@@ -10,8 +10,8 @@ import sound
 from character import MAX_HP
 import hint_mode
 
-LAMP_W, LAMP_H = 32.0, 64.0   # 석등 그림 크기 (월드 픽셀)
-FLAME_HEIGHT = 58.0           # 불꽃이 떠 있는 높이 (월드 픽셀)
+LAMP_W, LAMP_H = 48.0, 108.0   # 석등 그림 크기 (월드 픽셀). 32x72 도트를 1.5배로 (처음엔 32x64 였다)
+FLAME_HEIGHT = 94.0           # 불꽃이 떠 있는 높이 (월드 픽셀): 화로 그릇 바로 위
 
 
 class Checkpoint:
@@ -60,13 +60,17 @@ class Checkpoint:
         scale = camera.scale
         Checkpoint.lamp.draw(sx, camera.to_screen_y(self.h + LAMP_H / 2), LAMP_W * scale, LAMP_H * scale)
         fy = camera.to_screen_y(self.h + FLAME_HEIGHT)
+        glow = Checkpoint.glow
         if self.lit:
-            pulse = 0.8 + 0.2 * math.sin(self.age * 7.0)
-            Checkpoint.glow.opacify(pulse)
-            size = 110 * scale * pulse
-            Checkpoint.glow.draw(sx, fy, size, size)
-            Checkpoint.glow.opacify(1.0)
+            pulse = 0.85 + 0.15 * math.sin(self.age * 7.0 + math.sin(self.age * 2.3) * 2.0)    # 불꽃이 일렁인다
+            # 겹쳐 그려서 중심은 눈부시게 하얗고 바깥은 넓게 번지는 밝은 불빛 (가산 합성)
+            for size, alpha in ((280, 0.42), (170, 0.62), (100, 0.75), (46, 0.85)):
+                glow.opacify(min(1.0, alpha * pulse))
+                glow.draw(sx, fy, size * scale * pulse, size * scale * pulse)
+            glow.opacify(0.45 * pulse)                       # 돌기둥도 불빛을 받아 푸르게 밝아진다
+            glow.draw(sx, camera.to_screen_y(self.h + LAMP_H * 0.55), 150 * scale, 190 * scale)
+            glow.opacify(1.0)
         else:
-            Checkpoint.glow.opacify(0.18)                     # 꺼진 석등은 희미한 빛
-            Checkpoint.glow.draw(sx, fy, 36 * scale, 36 * scale)
-            Checkpoint.glow.opacify(1.0)
+            glow.opacify(0.18)                               # 꺼진 석등은 희미한 빛
+            glow.draw(sx, fy, 36 * scale, 36 * scale)
+            glow.opacify(1.0)
