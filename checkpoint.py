@@ -6,6 +6,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 import camera
 import game_framework
 import level
+import sound
 from character import MAX_HP
 from hud import Notice
 
@@ -39,6 +40,7 @@ class Checkpoint:
                 level.set_checkpoint(self.x)
             self.player.hp = MAX_HP
             Notice.show('CHECKPOINT')
+            sound.play('checkpoint')
 
     def draw(self):
         sx = camera.to_screen_x(self.x)

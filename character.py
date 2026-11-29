@@ -10,6 +10,7 @@ import camera
 import game_framework
 import game_world
 import level
+import sound
 from blue_flame import BlueFlameSkill
 from clone import CloneSkill
 from magic_bolt import MagicBolt
@@ -246,6 +247,7 @@ class Character:
         self.knock_time = 0.0
         self.air_dash_used = False
         self.hp = max(0, self.hp - FALL_DAMAGE)
+        sound.play('hurt')
         self.hurt_timer = FALL_INVINCIBLE
         if self.state == 'JUMP':
             self.land()
@@ -259,6 +261,7 @@ class Character:
     # ---- 동작 ----
     def start_jump(self):
         self.vy = camera.meters(JUMP_SPEED_MPS)      # vy 는 월드 픽셀/초
+        sound.play('jump')
         self.air_dash_used = False
         self.jump()
 
@@ -276,6 +279,7 @@ class Character:
         if self.dead or self.invincible or self.parrying:
             return False
         self.hp = max(0, self.hp - damage)
+        sound.play('hurt')
         self.hurt_timer = HIT_INVINCIBLE_TIME
         self.knock_time = KNOCKBACK_TIME
         self.knock_dir = 1 if self.x >= from_x else -1
@@ -323,6 +327,7 @@ class Character:
         x, y = self.flame_position()
         dir_x, dir_y = self.aim_from(x, y, target)
         self.cast_dir = (dir_x, dir_y)
+        sound.play('bolt_cast')
         game_world.add_object(MagicBolt(x, y, dir_x, dir_y), 2)
 
     # ---- 입력 ----

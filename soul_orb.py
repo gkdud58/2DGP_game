@@ -6,6 +6,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 import camera
 import game_framework
 import game_world
+import sound
 
 POP_TIME = 0.35           # 튀어 오르는 시간 (초)
 POP_SPEED_MPS = 4.9       # 튀어 오르는 초기 속도 (m/s)
@@ -72,6 +73,7 @@ class SoulOrb:
     def handle_collision(self, group, other):
         if group == 'player:soul' and self.age >= POP_TIME:
             other.add_soul(1)
+            sound.play('soul')
             game_world.remove_object(self)
 
     def draw(self):
