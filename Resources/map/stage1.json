@@ -11,7 +11,7 @@
       "hint": "좌클릭으로 마법을 쏘세요. 쓰러뜨리면 혼 구슬이 나옵니다",
       "rooms": [
         {"id": "1-a", "enemies": [{"type": "soldier", "x": 36}]},
-        {"id": "1-b", "enemies": [{"type": "soldier", "x": 58}, {"type": "soldier", "x": 62}]}
+        {"id": "1-b", "enemies": [{"type": "soldier", "x": 58}, {"type": "soldier", "x": 62}, {"type": "soldier", "x": 67}]}
       ],
       "checkpoint": {"x": 70}
     },
@@ -30,7 +30,7 @@
       "hint": "Q 로 분신을 놓으면 적이 분신을 노립니다. 한 번 더 누르면 분신에게 돌아갑니다",
       "rooms": [
         {"id": "2-a", "enemies": [{"type": "soldier", "x": 134}]},
-        {"id": "2-b", "enemies": [{"type": "soldier", "x": 152}, {"type": "soldier", "x": 158}, {"type": "soldier", "x": 165}]}
+        {"id": "2-b", "enemies": [{"type": "soldier", "x": 152}, {"type": "soldier", "x": 158}, {"type": "soldier", "x": 165}, {"type": "soldier", "x": 172}]}
       ],
       "checkpoint": {"x": 180}
     },
@@ -39,12 +39,12 @@
       "hint": "틈이 넓으면 공중 대시로 건너세요. 떨어지면 체력이 깎입니다",
       "pits": [{"x": [186, 214]}],
       "platforms": [
-        {"x": [188, 192], "height": 1.0},
-        {"x": [194.5, 198.5], "height": 1.8},
-        {"x": [201, 205], "height": 1.0},
-        {"x": [211, 215], "height": 2.0}
+        {"x": [189, 193], "height": 1.0},
+        {"x": [196, 200], "height": 1.8},
+        {"x": [203, 207], "height": 1.0},
+        {"x": [214.5, 218.5], "height": 2.0}
       ],
-      "hazards": [{"type": "swinger", "x": 203, "range": 8, "speed": 2.0, "height": 1.9}],
+      "hazards": [{"type": "swinger", "x": 205, "range": 8, "speed": 2.6, "height": 1.9}],
       "checkpoint": {"x": 225}
     },
     {
@@ -53,15 +53,15 @@
       "rooms": [
         {"id": "3-a", "enemies": [{"type": "heavy", "x": 245}]},
         {"id": "3-b", "enemies": [{"type": "heavy", "x": 262}, {"type": "soldier", "x": 268}, {"type": "soldier", "x": 274}]},
-        {"id": "3-c", "enemies": [{"type": "vampire", "x": 282}, {"type": "soldier", "x": 286}]}
+        {"id": "3-c", "enemies": [{"type": "archer", "x": 278}, {"type": "vampire", "x": 282}, {"type": "soldier", "x": 286}]}
       ]
     },
     {
       "id": "4", "type": "combat", "name": "감시 구역", "x": [287, 337],
       "hint": "화살이 닿는 순간 우클릭으로 패링하면 혼이 차오릅니다",
       "rooms": [
-        {"id": "4-a", "enemies": [{"type": "archer", "x": 300, "shoot_interval": 3.0}]},
-        {"id": "4-b", "enemies": [{"type": "archer", "x": 318.5}, {"type": "archer", "x": 326.5}, {"type": "soldier", "x": 331}]}
+        {"id": "4-a", "enemies": [{"type": "archer", "x": 300, "shoot_interval": 2.4}]},
+        {"id": "4-b", "enemies": [{"type": "archer", "x": 318.5}, {"type": "archer", "x": 326.5}, {"type": "soldier", "x": 331}, {"type": "soldier", "x": 313}]}
       ],
       "platforms": [
         {"x": [316, 321], "height": 2.0},
@@ -72,26 +72,25 @@
     {
       "id": "C", "type": "jump", "name": "좁은 길", "x": [337, 392],
       "hint": "움직이는 발판 위에서는 같이 실려 갑니다",
-      "pits": [{"x": [340, 388]}],
+      "pits": [{"x": [340, 390]}],
       "platforms": [
         {"x": [343, 346], "height": 1.0},
-        {"x": [349.5, 352.5], "height": 2.0},
-        {"x": [366, 369], "height": 2.5},
-        {"x": [370.5, 373.5], "height": 2.0},
-        {"x": [380, 383], "height": 2.0}
+        {"x": [358, 361], "height": 2.5},
+        {"x": [373, 376], "height": 2.0},
+        {"x": [384, 387], "height": 2.0}
       ],
       "moving_platforms": [
-        {"x": [356, 360], "height": 1.5, "range": 4, "speed": 2.0},
-        {"x": [386, 390], "height": 1.0, "range": 4, "speed": 2.0}
+        {"x": [349, 353], "height": 1.5, "range": 4, "speed": 2.2},
+        {"x": [364, 368], "height": 2.0, "range": 4, "speed": 2.2}
       ],
-      "checkpoint": {"x": 390}
+      "checkpoint": {"x": 391}
     },
     {
       "id": "5", "type": "combat", "name": "네크로맨서의 영역", "x": [392, 472],
       "hint": "E 로 푸른 화염을 쏩니다 (혼 구슬 2개 소모)",
       "rooms": [
         {"id": "5-a", "enemies": [{"type": "soldier", "x": 410}]},
-        {"id": "5-b", "enemies": [{"type": "heavy", "x": 428}, {"type": "archer", "x": 436}, {"type": "soldier", "x": 444}]},
+        {"id": "5-b", "enemies": [{"type": "heavy", "x": 428}, {"type": "archer", "x": 436}, {"type": "soldier", "x": 444}, {"type": "heavy", "x": 450}]},
         {"id": "5-c", "enemies": [{"type": "vampire", "x": 454}, {"type": "archer", "x": 460}, {"type": "vampire", "x": 462}, {"type": "heavy", "x": 464}]}
       ],
       "pickups": [{"type": "soul", "x": 405, "count": 2}],
