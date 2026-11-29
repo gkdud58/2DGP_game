@@ -1,0 +1,59 @@
+import math
+
+from pico2d import load_image
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
+
+import camera
+import game_framework
+import level
+from character import MAX_HP
+from hud import Notice
+
+LAMP_W, LAMP_H = 32.0, 64.0   # 석등 그림 크기 (월드 픽셀)
+FLAME_HEIGHT = 58.0           # 불꽃이 떠 있는 높이 (월드 픽셀)
+
+
+class Checkpoint:
+    """체크포인트 석등. 주인공이 지나가면 불이 켜지고, 그 자리가 저장된다 (체력도 가득 찬다).
+
+    체력이 0이 되어 다시 시작하면 마지막으로 켠 석등에서 시작한다.
+    """
+    lamp = None
+    glow = None
+
+    def __init__(self, x, height, player):
+        if Checkpoint.lamp is None:
+            Checkpoint.lamp = load_image('Resources/field/checkpoint.png')
+            Checkpoint.glow = load_image('Resources/effect/soul_glow.png')
+            SDL_SetTextureBlendMode(Checkpoint.glow.texture, SDL_BLENDMODE_ADD)
+        self.x, self.h = x, height
+        self.player = player
+        self.age = 0.0
+        self.lit = level.checkpoint_x is not None and level.checkpoint_x >= x     # 이미 켠 석등은 켜진 채로 시작
+
+    def update(self):
+        self.age += game_framework.frame_time
+        if not self.lit and not self.player.dead and self.player.x >= self.x:
+            self.lit = True
+            if level.checkpoint_x is None or self.x > level.checkpoint_x:
+                level.set_checkpoint(self.x)
+            self.player.hp = MAX_HP
+            Notice.show('CHECKPOINT')
+
+    def draw(self):
+        sx = camera.to_screen_x(self.x)
+        if sx < -100 or sx > camera.canvas_w + 100:
+            return
+        scale = camera.scale
+        Checkpoint.lamp.draw(sx, camera.to_screen_y(self.h + LAMP_H / 2), LAMP_W * scale, LAMP_H * scale)
+        fy = camera.to_screen_y(self.h + FLAME_HEIGHT)
+        if self.lit:
+            pulse = 0.8 + 0.2 * math.sin(self.age * 7.0)
+            Checkpoint.glow.opacify(pulse)
+            size = 110 * scale * pulse
+            Checkpoint.glow.draw(sx, fy, size, size)
+            Checkpoint.glow.opacify(1.0)
+        else:
+            Checkpoint.glow.opacify(0.18)                     # 꺼진 석등은 희미한 빛
+            Checkpoint.glow.draw(sx, fy, 36 * scale, 36 * scale)
+            Checkpoint.glow.opacify(1.0)
