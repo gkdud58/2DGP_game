@@ -7,8 +7,8 @@ from mob import Mob
 KEEP_MIN_M = 8.0          # 목표와 이보다 가까우면 뒤로 물러난다
 KEEP_MAX_M = 12.0         # 이보다 멀면 다가간다. 그 사이에서 멈춰 서서 쏜다
 RELEASE_TIME = 0.55       # 시위를 당기기 시작해서 화살이 나가기까지 (7번째 프레임). 그 전에 패링하면 쏘지 못한다
-AIM_HEIGHT = 40.0         # 화살이 나가는 높이 (발에서, 월드 픽셀)
-TARGET_HEIGHT = 35.0      # 목표의 가슴 높이 (발에서)
+AIM_HEIGHT = 34.0         # 화살이 나가는 높이 (발에서, 월드 픽셀)
+TARGET_HEIGHT = 30.0      # 목표의 가슴 높이 (발에서)
 
 
 class Archer(Mob):
@@ -44,7 +44,7 @@ class Archer(Mob):
             if not self.released and self.timer >= RELEASE_TIME:
                 self.released = True
                 sound.play('arrow')
-                game_world.add_object(EnemyArrow(self.x + self.facing * 36.0, self.y + AIM_HEIGHT, *self.aim), 2)
+                game_world.add_object(EnemyArrow(self.x + self.facing * 31.0, self.y + AIM_HEIGHT, *self.aim), 2)
             if self.timer >= self.ATTACK_TIME:
                 self.set_state('IDLE')
                 self.cooldown = self.shoot_interval
@@ -67,6 +67,6 @@ class Archer(Mob):
             self.set_state('ATTACK')
             self.released = False
             ty = getattr(target, 'y', 0.0) + TARGET_HEIGHT
-            self.aim = (target.x - (self.x + self.facing * 36.0), ty - (self.y + AIM_HEIGHT))
+            self.aim = (target.x - (self.x + self.facing * 31.0), ty - (self.y + AIM_HEIGHT))
         else:
             self.set_state('IDLE')

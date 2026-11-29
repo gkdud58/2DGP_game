@@ -124,7 +124,7 @@ class EnemyArrow:
                                              camera.to_screen_x(self.x), camera.to_screen_y(self.y), w, w / 4)
 
 
-MELEE_HEIGHT = 70.0       # 근접 공격 판정 높이 (배경 원본 픽셀, 바닥에서). 병사 키와 같아서 높이 뛰면 피할 수 있다
+MELEE_HEIGHT = 56.0       # 근접 공격 판정 높이 (배경 원본 픽셀, 바닥에서). 병사 키와 같아서 높이 뛰면 피할 수 있다
 
 
 class MeleeHit:
