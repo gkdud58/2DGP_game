@@ -23,13 +23,14 @@ class Mob:
     SHEETS = {}               # 상태 이름 -> (파일 경로, 프레임 수). 'IDLE' 'WALK' 'ATTACK' 'HURT' 'DEAD' 는 꼭 있어야 한다
     FRAME_W = 100             # 스프라이트 한 프레임 크기 (도트)
     FRAME_H = 100
-    SCALE = 3                 # 도트 1개를 월드 픽셀 몇 개로 그리는가
+    SCALE = 2.7               # 도트 1개를 월드 픽셀 몇 개로 그리는가 (병사는 몸이 작게 그려져 있어 키운다)
     FOOT_OFFSET = 40          # 프레임 아래쪽 빈 공간 (도트). 발이 프레임 바닥에서 떠 있는 높이
-    HALF_WIDTH = 24.0         # 피격 판정 반너비 (월드 픽셀)
-    HEIGHT = 70.0             # 피격 판정 높이
+    HALF_WIDTH = 22.0         # 피격 판정 반너비 (월드 픽셀)
+    HEIGHT = 63.0             # 피격 판정 높이
     MAX_HP = 3
     WALK_SPEED_MPS = 2.6
-    DETECT_M = 14.0           # 이 거리 안에 분신이나 주인공이 있으면 움직이기 시작한다
+    DETECT_M = 14.0           # 이 거리 안에 분신이나 주인공이 있으면 눈치채고 움직이기 시작한다
+    LEASH_M = 80.0            # 한 번 눈치챈 뒤에는 이 거리까지 쫓아간다 (화면 밖으로 멀어져도 따라온다)
     SEPARATION_M = 1.5        # 다른 몹과 이보다 가까워지면 서로 밀어낸다
     HURT_TIME = 0.30
     STUN_TIME = 0.90          # 패링당했을 때 멍해지는 시간
@@ -57,6 +58,7 @@ class Mob:
         self.timer = 0.0
         self.cooldown = 0.0
         self.hit_sources = deque(maxlen=20)       # 이미 맞은 공격들 (한 공격에 한 번만 맞기)
+        self.aggro = False                # 한 번이라도 눈치챘는가
 
     # ---- 충돌 ----
     def is_alive(self):
@@ -116,11 +118,13 @@ class Mob:
         """쫓아갈 대상: 감지 거리 안의 분신이 먼저, 없으면 주인공. 없으면 None."""
         if level.sealed and self.x < level.min_x():
             return None                   # 보스방 문이 닫혔다: 문 밖의 적은 안을 겨누지 못한다
-        detect = camera.meters(self.DETECT_M)
+        detect = camera.meters(self.LEASH_M if self.aggro else self.DETECT_M)
         clone = Clone.current
         if clone is not None and abs(clone.x - self.x) <= detect:
+            self.aggro = True
             return clone
         if not self.player.dead and abs(self.player.x - self.x) <= detect:
+            self.aggro = True
             return self.player
         return None
 

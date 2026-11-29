@@ -24,10 +24,10 @@ class HeavySoldier(Mob):
               'ATTACK': (_base + 'attack.png', 9), 'HURT': (_base + 'idle.png', 6),
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 17)}
     FRAME_W = FRAME_H = 32
-    SCALE = 3.5
+    SCALE = 3.2
     FOOT_OFFSET = 3
-    HALF_WIDTH = 24.0
-    HEIGHT = 58.0
+    HALF_WIDTH = 22.0
+    HEIGHT = 53.0
     MAX_HP = 5
     WALK_SPEED_MPS = 2.3
     ATTACK_TIME = 1.10

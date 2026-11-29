@@ -25,10 +25,10 @@ class Vampire(Mob):
               'ATTACK': (_base + 'attack.png', 16), 'HURT': (_base + 'idle.png', 6),
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 14)}
     FRAME_W = FRAME_H = 32
-    SCALE = 3.6
+    SCALE = 3.3
     FOOT_OFFSET = 3
-    HALF_WIDTH = 22.0
-    HEIGHT = 60.0
+    HALF_WIDTH = 20.0
+    HEIGHT = 55.0
     MAX_HP = 3
     WALK_SPEED_MPS = 3.8
     DETECT_M = 14.0
