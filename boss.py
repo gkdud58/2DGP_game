@@ -24,7 +24,7 @@ from clone import Clone
 from enemy import HIT_GROUPS, register_enemy
 from enemy_attack import ORB_HALF
 from magic_bolt import MagicHit
-from soldier import Soldier
+from bat import Bat
 from soul_orb import SoulOrb
 
 M = camera.meters
@@ -162,10 +162,10 @@ class Fireball:
         image.composite_draw(self.angle, '', camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
 
 
-class ChainSoldier(Soldier):
-    """보스가 포탈에서 불러내는 병사. 처치하면 보스의 사슬이 1개 끊어진다."""
+class ChainBat(Bat):
+    """보스가 포탈에서 불러내는 박쥐 (Bat 리소스). 공중을 날아다니고, 쓰러뜨리면 보호막 조각이 하나 깨진다."""
 
-    def __init__(self, x, player, boss, facing=-1, y=0.0, bounds=None):
+    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None):
         super().__init__(x, player, facing, y, bounds)
         self.boss = boss
 
@@ -174,9 +174,9 @@ class ChainSoldier(Soldier):
 
     def draw(self):
         super().draw()
-        if self.is_alive() and ChainSoldier.chain_icon is not None:       # 머리 위의 사슬 표시: 이 병사가 사슬을 쥐고 있다
-            ChainSoldier.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 105.0),
-                                         16 * camera.scale, 32 * camera.scale)
+        if self.is_alive() and ChainBat.chain_icon is not None:           # 머리 위의 표시: 이 박쥐가 보호막을 쥐고 있다
+            ChainBat.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 70.0),
+                                     14 * camera.scale, 28 * camera.scale)
 
     chain_icon = None
 
@@ -282,7 +282,7 @@ class Necromancer:
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
-            ChainSoldier.chain_icon = Necromancer.chain_image
+            ChainBat.chain_icon = Necromancer.chain_image
         self.room = room
         self.player = player
         self.x = M(495.0)
@@ -389,10 +389,10 @@ class Necromancer:
 
     def spawn_minion(self, x):
         side_bounds = (M(ROOM_MIN_M), M(ROOM_MAX_M))
-        soldier = ChainSoldier(x, self.player, self, facing=-1 if x > self.player.x else 1, bounds=side_bounds)
-        game_world.add_object(soldier, 1)
-        register_enemy(soldier)
-        self.minions.append(soldier)
+        bat = ChainBat(x, self.player, self, facing=-1 if x > self.player.x else 1, bounds=side_bounds)
+        game_world.add_object(bat, 1)
+        register_enemy(bat)
+        self.minions.append(bat)
 
     # ---- 행동 선택 ----
     def target(self):
