@@ -87,6 +87,7 @@ class Mob:
             self.state = 'DEAD'
             sound.play('enemy_die')
             game_world.remove_collision_object(self)      # 쓰러진 몸은 맞지도 막지도 않는다 (판정이 바로 사라진다)
+            self.on_death()
             if self.DROPS_SOUL:
                 game_world.add_object(SoulOrb(self.x, self.y + 35.0, self.player), 2)    # 쓰러지면 혼 구슬
         else:
@@ -94,6 +95,10 @@ class Mob:
         if slowmo > 0.0:
             game_framework.slow_motion(slowmo, 0.1)
         return True
+
+    def on_death(self):
+        """쓰러졌을 때 할 일 (보스의 사슬 병사가 덮어쓴다)."""
+        pass
 
     def on_blocked(self, source):
         sound.play('block')
