@@ -55,7 +55,7 @@ def init():
     camera.init()
     bgm.play()                        # 배경음악 (이미 재생 중이면 그대로 둔다)
 
-    game_world.add_object(Background(), 0)
+    game_world.add_object(Background(skip_front=True), 0)      # 맨 앞 바닥 층은 FrontGround 가 따로 그린다 (체크포인트보다 앞)
 
     character = Character()
     stage = Stage(STAGE_PATH, character)

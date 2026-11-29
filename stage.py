@@ -10,6 +10,7 @@ import game_world
 import level
 from archer import Archer
 from boss import BossRoom
+from background import FrontGround
 from checkpoint import Checkpoint
 from enemy import register_enemy
 from hazard import Thorn
@@ -47,7 +48,17 @@ class Stage:
                 level.add_pit(a, b, depth)
                 covers.append(PitCover(a, b, depth))
         level.build_ground()
-        for cover in covers:                                  # 구멍 덮개를 먼저 그리고, 그 위에 발판
+        # 그리는 순서(같은 층 안에서 먼저 추가한 것이 뒤): 체크포인트 -> 맨 앞 바닥 층 -> 구멍 덮개 -> 발판 ...
+        # 그래서 석등은 바닥 풀 뒤에 서 있는 것처럼 보이고, 구멍은 바닥 위를 어둡게 덮는다.
+        for sec in self.sections:
+            cp = sec.get('checkpoint')
+            if cp:
+                x = M(cp['x'])
+                lamp = Checkpoint(x, level.top_at(x).h, self.player)
+                self.checkpoints[sec['id']] = lamp
+                game_world.add_object(lamp, 1)
+        game_world.add_object(FrontGround(), 1)
+        for cover in covers:
             game_world.add_object(cover, 1)
         for sec in self.sections:
             for p in sec.get('platforms', []):
@@ -59,13 +70,6 @@ class Stage:
                 game_world.add_object(Thorn(M(h['x']), h['range'], h['speed'], M(h['height'])), 1)
             for pk in sec.get('pickups', []):
                 self.pickups.append([M(pk['x']), pk.get('count', 1)])
-        for sec in self.sections:
-            cp = sec.get('checkpoint')
-            if cp:
-                x = M(cp['x'])
-                lamp = Checkpoint(x, level.top_at(x).h, self.player)
-                self.checkpoints[sec['id']] = lamp
-                game_world.add_object(lamp, 1)
 
     # ---- 적 ----
     def spawn_enemies(self):
