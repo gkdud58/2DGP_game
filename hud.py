@@ -121,7 +121,6 @@ class Notice:
             Notice.current.lines = [[text, seconds, seconds]]
 
     def update(self):
-        import game_framework
         for line in self.lines:
             line[1] -= game_framework.frame_time
         self.lines = [line for line in self.lines if line[1] > 0.0]
@@ -139,3 +138,83 @@ class Notice:
             x = max(camera.canvas_w * 0.19, camera.canvas_w / 2 - width / 2)      # 왼쪽 위 물병과 하트를 가리지 않게
             font.draw(x, camera.canvas_h * 0.86, text,
                       (shade, shade, min(255, shade + 10)))
+
+
+def boss_max_hp():
+    from boss import MAX_HP as BOSS_MAX_HP        # boss.py 가 hud.py 를 불러오므로 쓸 때 불러온다 (순환 방지)
+    return float(BOSS_MAX_HP)
+
+
+class BossBar:
+    """보스 체력바 (화면 아래 가운데). 이름 옆에 남은 사슬 개수가 붙는다. 보스전이 시작된 뒤에만 보인다."""
+    pixels = None
+    font = None
+
+    def __init__(self, room):
+        if BossBar.pixels is None:
+            BossBar.pixels = {name: load_image(f'Resources/ui/{name}.png') for name in ('dark', 'red', 'gray', 'blue')}
+            BossBar.font = load_font('Resources/font/ENCR10B.TTF', max(14, int(camera.canvas_h * 0.035)))
+        self.room = room
+
+    def update(self):
+        pass
+
+    def draw(self):
+        room = self.room
+        if room.state != 'FIGHT':
+            return
+        boss = room.boss
+        w, h = camera.canvas_w, camera.canvas_h
+        bar_w, bar_h = w * 0.42, h * 0.022
+        cx, cy = w / 2, h * 0.065
+        BossBar.pixels['dark'].draw(cx, cy, bar_w + 6, bar_h + 6)
+        ratio = max(0.0, boss.hp / boss_max_hp())
+        if ratio > 0.0:
+            BossBar.pixels['red'].draw(cx - bar_w / 2 + bar_w * ratio / 2, cy, bar_w * ratio, bar_h)
+        if not boss.vulnerable() and boss.is_alive():
+            BossBar.pixels['gray'].draw(cx, cy, bar_w, bar_h * 0.35)      # 사슬 보호 중: 막대 위에 회색 줄
+        BossBar.font.draw(cx - bar_w / 2, cy + bar_h + h * 0.012, 'NECROMANCER', (235, 205, 215))
+        pip = h * 0.02
+        for i in range(3):                                               # 사슬 개수
+            image = BossBar.pixels['red'] if i < boss.chains else BossBar.pixels['dark']
+            image.draw(cx + bar_w / 2 - (2 - i) * pip * 1.5 - pip / 2, cy + bar_h + h * 0.024, pip, pip)
+
+
+class EndingBanner:
+    """보스를 쓰러뜨리면 나오는 엔딩 문구."""
+    shade = None
+    font_big = None
+    font_small = None
+    font_ko = None
+
+    def __init__(self, room):
+        if EndingBanner.shade is None:
+            EndingBanner.shade = load_image('Resources/ui/dark.png')
+            EndingBanner.font_big = load_font('Resources/font/ENCR10B.TTF', max(20, int(camera.canvas_h * 0.09)))
+            EndingBanner.font_small = load_font('Resources/font/ENCR10B.TTF', max(12, int(camera.canvas_h * 0.035)))
+            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
+                if os.path.exists(path):
+                    EndingBanner.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.045)))
+                    break
+        self.room = room
+        self.age = 0.0
+
+    def update(self):
+        if self.room.won:
+            self.age += game_framework.real_frame_time
+
+    def draw(self):
+        if not self.room.won:
+            return
+        w, h = camera.canvas_w, camera.canvas_h
+        fade = min(1.0, self.age / 1.2)
+        EndingBanner.shade.opacify(fade)
+        EndingBanner.shade.draw(w / 2, h / 2, w, h)
+        EndingBanner.shade.opacify(1.0)
+        shade = int(255 * fade)
+        EndingBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 3.5, h * 0.58, 'VICTORY', (shade, shade, int(shade * 0.85)))
+        if EndingBanner.font_ko is not None:
+            EndingBanner.font_ko.draw(w / 2 - h * 0.045 * 6.0, h * 0.47, '그림자는 숲의 끝에 닿았다',
+                                      (int(190 * fade), int(205 * fade), int(240 * fade)))
+        EndingBanner.font_small.draw(w / 2 - h * 0.035 * 0.6 * 10.5, h * 0.37, 'Press R to play again',
+                                     (int(140 * fade), int(200 * fade), int(255 * fade)))
