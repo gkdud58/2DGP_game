@@ -95,38 +95,6 @@ class GameOverBanner:
         font.draw(w / 2 - fonts.text_width('Press R', size) / 2, h * 0.5, 'Press R', (230, 235, 255))
 
 
-class Notice:
-    """화면 위쪽 가운데에 잠깐 뜨는 안내 문구 (구간 이름 · 조작 힌트 · 체크포인트).
-
-    Notice.show('문구') 로 띄운다.
-    """
-    current = None            # 지금 떠 있는 Notice 객체 (한 개만 쓴다)
-
-    def __init__(self):
-        self.lines = []           # [문구, 남은 시간, 전체 시간]
-        Notice.current = self
-
-    @staticmethod
-    def show(text, seconds=3.0):
-        if Notice.current is not None and text:
-            Notice.current.lines = [[text, seconds, seconds]]
-
-    def update(self):
-        for line in self.lines:
-            line[1] -= game_framework.frame_time
-        self.lines = [line for line in self.lines if line[1] > 0.0]
-
-    def draw(self):
-        for text, left, total in self.lines:
-            font, size = fonts.get(camera.canvas_h * 0.030)
-            fade = min(1.0, left / 0.6, (total - left) / 0.3 + 0.2)       # 나타날 때와 사라질 때 부드럽게
-            width = fonts.text_width(text, size)
-            shade = int(255 * max(0.0, min(1.0, fade)))
-            x = max(camera.canvas_w * 0.19, camera.canvas_w / 2 - width / 2)      # 왼쪽 위 물병과 하트를 가리지 않게
-            font.draw(x + 2, camera.canvas_h * 0.86 - 2, text, (4, 8, 18))            # 그림자
-            font.draw(x, camera.canvas_h * 0.86, text, (shade, shade, min(255, shade + 10)))
-
-
 def boss_max_hp():
     from boss import MAX_HP as BOSS_MAX_HP        # boss.py 가 hud.py 를 불러오므로 쓸 때 불러온다 (순환 방지)
     return float(BOSS_MAX_HP)

@@ -3,12 +3,10 @@
   "world": {"min_m": -4, "max_m": 502},
   "sections": [
     {
-      "id": "start", "type": "safe", "name": "그림자의 시작", "x": [0, 12],
-      "hint": "A·D 이동   Space 점프   좌클릭 마법"
+      "id": "start", "type": "safe", "name": "그림자의 시작", "x": [0, 12]
     },
     {
       "id": "1", "type": "combat", "name": "숲 입구", "x": [12, 72],
-      "hint": "좌클릭으로 마법을 쏘세요. 쓰러뜨리면 혼 구슬이 나옵니다",
       "rooms": [
         {"id": "1-a", "enemies": [{"type": "soldier", "x": 36}]},
         {"id": "1-b", "enemies": [{"type": "soldier", "x": 52}, {"type": "soldier", "x": 58}, {"type": "soldier", "x": 62}, {"type": "soldier", "x": 67}]}
@@ -17,7 +15,6 @@
     },
     {
       "id": "A", "type": "jump", "name": "낮은 발판", "x": [72, 112],
-      "hint": "점프 중 Space 를 한 번 더 누르면 공중 대시",
       "pits": [{"x": [78, 82], "depth": 0.5}, {"x": [100, 104], "depth": 0.5}],
       "platforms": [
         {"x": [85, 90], "height": 1.5},
@@ -27,7 +24,6 @@
     },
     {
       "id": "2", "type": "combat", "name": "숲길", "x": [112, 182],
-      "hint": "Q 로 분신을 놓으면 적이 분신을 노립니다. 한 번 더 누르면 분신에게 돌아갑니다",
       "rooms": [
         {"id": "2-a", "enemies": [{"type": "soldier", "x": 134}]},
         {"id": "2-b", "enemies": [{"type": "soldier", "x": 152}, {"type": "soldier", "x": 158}, {"type": "soldier", "x": 165}, {"type": "soldier", "x": 172}]}
@@ -36,7 +32,6 @@
     },
     {
       "id": "B", "type": "jump", "name": "끊어진 길", "x": [182, 227],
-      "hint": "발판 위의 적과 싸우며 건너세요. 틈이 넓으면 공중 대시를 쓰세요",
       "rooms": [
         {"id": "B-a", "enemies": [{"type": "soldier", "x": 191}, {"type": "archer", "x": 198}, {"type": "soldier", "x": 216}, {"type": "vampire", "x": 222}]}
       ],
@@ -52,7 +47,6 @@
     },
     {
       "id": "3", "type": "combat", "name": "숲길 후반", "x": [227, 287],
-      "hint": "중갑병은 정면 마법이 통하지 않습니다. 분신으로 시선을 끌고 뒤를 노리세요",
       "rooms": [
         {"id": "3-a", "enemies": [{"type": "heavy", "x": 245}]},
         {"id": "3-b", "enemies": [{"type": "heavy", "x": 262}, {"type": "vampire", "x": 270}, {"type": "soldier", "x": 268}, {"type": "soldier", "x": 274}]},
@@ -61,7 +55,6 @@
     },
     {
       "id": "4", "type": "combat", "name": "감시 구역", "x": [287, 337],
-      "hint": "화살이 닿는 순간 우클릭으로 패링하면 혼이 차오릅니다",
       "rooms": [
         {"id": "4-a", "enemies": [{"type": "archer", "x": 300, "shoot_interval": 2.0}]},
         {"id": "4-b", "enemies": [{"type": "archer", "x": 318.5}, {"type": "archer", "x": 326.5}, {"type": "soldier", "x": 331}, {"type": "soldier", "x": 313}, {"type": "soldier", "x": 308}]}
@@ -74,7 +67,6 @@
     },
     {
       "id": "C", "type": "jump", "name": "좁은 길", "x": [337, 392],
-      "hint": "움직이는 발판 위에서는 같이 실려 갑니다",
       "pits": [{"x": [340, 390]}],
       "platforms": [
         {"x": [343, 346], "height": 1.5},
@@ -90,7 +82,6 @@
     },
     {
       "id": "5", "type": "combat", "name": "네크로맨서의 영역", "x": [392, 472],
-      "hint": "E 로 푸른 화염을 쏩니다 (혼 구슬 2개 소모)",
       "rooms": [
         {"id": "5-a", "enemies": [{"type": "soldier", "x": 410}]},
         {"id": "5-b", "enemies": [{"type": "heavy", "x": 428}, {"type": "archer", "x": 436}, {"type": "soldier", "x": 444}, {"type": "heavy", "x": 450}, {"type": "vampire", "x": 440}]},
@@ -101,7 +92,6 @@
     },
     {
       "id": "boss", "type": "boss", "name": "네크로맨서의 방", "x": [472, 502],
-      "hint": "문이 닫히면 보스전이 시작됩니다",
       "boss": {"type": "necromancer", "x": 495, "move_range": 10, "hp": 18},
       "portals": [477, 497],
       "camera_lock": {"center": 487},
