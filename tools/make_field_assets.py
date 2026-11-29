@@ -86,16 +86,111 @@ def thorn():
 
 
 def checkpoint():
-    """체크포인트 석등: 16x32. 아래 기둥 + 위쪽 그릇 (불꽃은 게임에서 따로 그린다)."""
-    W, H = 16, 32
+    """체크포인트 석등: 32x72. 이끼 낀 낡은 돌기둥 위에 큰 화로 그릇. 계단식 받침, 갈라진 금, 깨진 모서리.
+    (불꽃은 게임에서 따로 그린다)"""
+    W, H = 32, 72
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rectangle((5, 10, 10, 29), fill=(52, 60, 84, 255), outline=(26, 30, 46, 255))
-    d.rectangle((2, 28, 13, 31), fill=(40, 46, 68, 255), outline=(20, 24, 38, 255))
-    d.polygon([(1, 5), (14, 5), (11, 11), (4, 11)], fill=(70, 80, 108, 255), outline=(26, 30, 46, 255))
-    d.line((2, 5, 13, 5), fill=(150, 170, 210, 255))
-    for y in (14, 18, 22):
-        d.line((6, y, 9, y), fill=(76, 88, 120, 255))
+    px = img.load()
+    rnd = random.Random(21)
+    mask = [[False] * H for _ in range(W)]
+
+    def fill(x0, y0, x1, y1):
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                if 0 <= x < W and 0 <= y < H:
+                    mask[x][y] = True
+
+    # 받침: 3단 계단 (아래가 넓다)
+    fill(1, 66, 30, 71)
+    fill(4, 61, 27, 65)
+    fill(7, 57, 24, 60)
+    # 기둥: 아래로 갈수록 살짝 굵다
+    for y in range(32, 57):
+        half = 5 + (y - 32) // 12
+        fill(16 - half, y, 15 + half, y)
+    # 기둥 중간의 띠 장식
+    fill(9, 43, 22, 44)
+    fill(9, 50, 22, 51)
+    # 기둥 머리: 넓은 판
+    fill(5, 28, 26, 31)
+    # 화로 그릇: 위가 넓은 사발
+    for y in range(17, 28):
+        half = 7 + (27 - y) * 4 // 9 + (1 if y < 20 else 0)
+        fill(16 - half - 1, y, 15 + half + 1, y)
+    # 그릇 테두리 (위쪽 두꺼운 줄)
+    fill(2, 16, 29, 18)
+    # 깨진 곳: 가장자리를 무작위로 깎는다
+    for _ in range(26):
+        x, y = rnd.randrange(W), rnd.randrange(14, H)
+        if mask[x][y] and (x < 8 or x > 23 or y > 56 or y < 20):
+            for dx in range(rnd.randint(1, 2)):
+                for dy in range(rnd.randint(1, 2)):
+                    if 0 <= x + dx < W and 0 <= y + dy < H:
+                        mask[x + dx][y + dy] = False
+    # 색 칠하기
+    base, light, dark, edge = (66, 72, 98), (104, 114, 148), (38, 42, 62), (16, 18, 30)
+    for x in range(W):
+        for y in range(H):
+            if not mask[x][y]:
+                continue
+            n = rnd.random()
+            shade = (x - 16) / 16.0                         # 왼쪽은 밝고 오른쪽은 어둡다
+            t = 0.5 - shade * 0.45 + (n - 0.5) * 0.35
+            c = tuple(int(dark[i] + (light[i] - dark[i]) * max(0.0, min(1.0, t))) for i in range(3))
+            if y < 71 and not mask[x][y - 1] if y > 0 else True:
+                c = tuple(min(255, v + 34) for v in c)       # 위쪽 면은 밝게
+            px[x, y] = c + (255,)
+    # 윤곽선
+    out = [[False] * H for _ in range(W)]
+    for x in range(W):
+        for y in range(H):
+            if mask[x][y]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < W and 0 <= ny < H and mask[nx][ny]:
+                    out[x][y] = True
+    for x in range(W):
+        for y in range(H):
+            if out[x][y]:
+                px[x, y] = edge + (255,)
+    # 갈라진 금
+    for start_x in (13, 19, 11):
+        x, y = start_x, rnd.randint(33, 46)
+        for _ in range(rnd.randint(7, 12)):
+            if 0 <= x < W and 0 <= y < H and mask[x][y]:
+                px[x, y] = (22, 24, 38, 255)
+            y += 1
+            x += rnd.choice((-1, 0, 0, 1))
+    # 이끼: 위쪽 면과 아래쪽에 낀다
+    moss = [(52, 98, 66), (70, 124, 78), (86, 146, 90)]
+    for x in range(W):
+        for y in range(H):
+            if not mask[x][y]:
+                continue
+            top_face = y == 0 or not mask[x][y - 1]
+            chance = 0.0
+            if top_face:
+                chance = 0.55
+            if y > 52:
+                chance = max(chance, 0.30 + (y - 52) * 0.015)         # 바닥에 가까울수록 많이
+            if 16 <= y <= 20 and top_face:
+                chance = 0.15                                          # 그릇 테두리는 조금만
+            if rnd.random() < chance:
+                px[x, y] = rnd.choice(moss) + (255,)
+    # 늘어진 덩굴
+    for x in (6, 8, 23, 25):
+        length = rnd.randint(5, 11)
+        for k in range(length):
+            y = 31 + k
+            if 0 <= y < H and not mask[x][y] and x not in (13, 14):
+                px[x, y] = rnd.choice(moss[:2]) + (255,)
+    # 그릇 안쪽: 어둡게 파이고 숯불이 깔림
+    for x in range(8, 24):
+        px[x, 17] = (24, 26, 40, 255)
+    for x in range(10, 22):
+        if rnd.random() < 0.6:
+            px[x, 16] = (90, 150, 230, 255) if rnd.random() < 0.5 else (170, 210, 255, 255)
     img.save(OUT + 'checkpoint.png')
 
 
