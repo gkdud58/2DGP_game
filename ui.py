@@ -3,19 +3,17 @@
 버튼은 마우스를 올리면 눌린 모양 그림으로 바뀌고 소리가 난다.
 글자는 윈도우 한글 글꼴(맑은 고딕)이 있으면 한글, 없으면 영어로 나온다.
 """
-import os
-
-from pico2d import load_image, load_font
+from pico2d import load_image
 from sdl2 import SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP, SDL_BUTTON_LEFT
 
 import bgm
 import camera
+import fonts
 import settings
 import sound
 
 BUTTON_RATIO = 320 / 72   # 버튼 그림 가로세로 비
-KO_FONT_PATHS = ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf')
-KO_PATH = next((p for p in KO_FONT_PATHS if os.path.exists(p)), None)     # 없으면 None -> 영어
+KO_PATH = fonts.PATH      # 게임에 넣은 도트 한글 글꼴이라 어느 컴퓨터에서나 한글이 나온다
 
 # 글자: (한글, 영어)
 TEXT = {
@@ -25,7 +23,6 @@ TEXT = {
     'paused': ('일시정지', 'PAUSED'),
 }
 
-_fonts = {}
 images = {}
 
 
@@ -45,17 +42,13 @@ def label(key):
     return (ko, True) if KO_PATH else (en, False)
 
 
-def font_for(frac, korean):
+def font_for(frac, korean=True):
     """frac: 화면 높이에 대한 글자 크기 비율. (글꼴, 픽셀 크기)"""
-    size = max(10, int(camera.canvas_h * frac))
-    path = KO_PATH if (korean and KO_PATH) else 'Resources/font/ENCR10B.TTF'
-    if (path, size) not in _fonts:
-        _fonts[(path, size)] = load_font(path, size)
-    return _fonts[(path, size)], size
+    return fonts.get(camera.canvas_h * frac)
 
 
 def text_width(text, size):
-    return sum(size * (0.58 if ord(c) < 128 else 1.0) for c in text)
+    return fonts.text_width(text, size)
 
 
 def draw_text(text, korean, cx, cy, frac, color, shadow=True):

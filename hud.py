@@ -1,8 +1,7 @@
-import os
-
-from pico2d import load_image, load_font
+from pico2d import load_image
 
 import camera
+import fonts
 import game_framework
 from character import MAX_SOULS, MAX_HP
 
@@ -77,12 +76,11 @@ class GameOverBanner:
     shade = None
     font_big = None
     font_small = None
-    font_ko = None
 
     def __init__(self, owner):
         if GameOverBanner.shade is None:
             GameOverBanner.shade = load_image('Resources/ui/dark.png')
-            GameOverBanner.font_big = load_font('Resources/font/ENCR10B.TTF', max(20, int(camera.canvas_h * 0.09)))
+            GameOverBanner.font_big, _ = fonts.get(camera.canvas_h * 0.09)
         self.owner = owner
 
     def update(self):
@@ -93,25 +91,18 @@ class GameOverBanner:
             return
         w, h = camera.canvas_w, camera.canvas_h
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
-        GameOverBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 3, h * 0.5, 'Press R', (230, 235, 255))
+        font, size = fonts.get(h * 0.09)
+        font.draw(w / 2 - fonts.text_width('Press R', size) / 2, h * 0.5, 'Press R', (230, 235, 255))
 
 
 class Notice:
     """화면 위쪽 가운데에 잠깐 뜨는 안내 문구 (구간 이름 · 조작 힌트 · 체크포인트).
 
-    Notice.show('문구') 로 띄운다. 한글은 시스템에 한글 글꼴이 있을 때만 보인다 (영어 문구는 늘 보인다).
+    Notice.show('문구') 로 띄운다.
     """
     current = None            # 지금 떠 있는 Notice 객체 (한 개만 쓴다)
-    font = None
-    font_ko = None
 
     def __init__(self):
-        if Notice.font is None:
-            Notice.font = load_font('Resources/font/ENCR10B.TTF', max(14, int(camera.canvas_h * 0.045)))
-            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
-                if os.path.exists(path):
-                    Notice.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.04)))
-                    break
         self.lines = []           # [문구, 남은 시간, 전체 시간]
         Notice.current = self
 
@@ -127,17 +118,13 @@ class Notice:
 
     def draw(self):
         for text, left, total in self.lines:
-            ascii_only = all(ord(c) < 128 for c in text)
-            font = Notice.font if ascii_only else Notice.font_ko
-            if font is None:
-                continue
+            font, size = fonts.get(camera.canvas_h * 0.036)
             fade = min(1.0, left / 0.6, (total - left) / 0.3 + 0.2)       # 나타날 때와 사라질 때 부드럽게
-            point = camera.canvas_h * (0.045 if ascii_only else 0.04)
-            width = len(text) * point * (0.6 if ascii_only else 0.95)
+            width = fonts.text_width(text, size)
             shade = int(255 * max(0.0, min(1.0, fade)))
             x = max(camera.canvas_w * 0.19, camera.canvas_w / 2 - width / 2)      # 왼쪽 위 물병과 하트를 가리지 않게
-            font.draw(x, camera.canvas_h * 0.86, text,
-                      (shade, shade, min(255, shade + 10)))
+            font.draw(x + 2, camera.canvas_h * 0.86 - 2, text, (4, 8, 18))            # 그림자
+            font.draw(x, camera.canvas_h * 0.86, text, (shade, shade, min(255, shade + 10)))
 
 
 def boss_max_hp():
@@ -148,12 +135,10 @@ def boss_max_hp():
 class BossBar:
     """보스 체력바 (화면 아래 가운데). 이름 옆에 남은 사슬 개수가 붙는다. 보스전이 시작된 뒤에만 보인다."""
     pixels = None
-    font = None
 
     def __init__(self, room):
         if BossBar.pixels is None:
             BossBar.pixels = {name: load_image(f'Resources/ui/{name}.png') for name in ('dark', 'red', 'gray', 'blue')}
-            BossBar.font = load_font('Resources/font/ENCR10B.TTF', max(14, int(camera.canvas_h * 0.035)))
         self.room = room
 
     def update(self):
@@ -173,7 +158,8 @@ class BossBar:
             BossBar.pixels['red'].draw(cx - bar_w / 2 + bar_w * ratio / 2, cy, bar_w * ratio, bar_h)
         if not boss.vulnerable() and boss.is_alive():
             BossBar.pixels['gray'].draw(cx, cy, bar_w, bar_h * 0.35)      # 사슬 보호 중: 막대 위에 회색 줄
-        BossBar.font.draw(cx - bar_w / 2, cy + bar_h + h * 0.012, 'NECROMANCER', (235, 205, 215))
+        font, _ = fonts.get(h * 0.03)
+        font.draw(cx - bar_w / 2, cy + bar_h + h * 0.022, 'NECROMANCER', (235, 205, 215))
         pip = h * 0.02
         for i in range(3):                                               # 사슬 개수
             image = BossBar.pixels['red'] if i < boss.chains else BossBar.pixels['dark']
@@ -183,25 +169,23 @@ class BossBar:
 class EndingBanner:
     """보스를 쓰러뜨리면 나오는 엔딩 문구."""
     shade = None
-    font_big = None
-    font_small = None
-    font_ko = None
 
     def __init__(self, room):
         if EndingBanner.shade is None:
             EndingBanner.shade = load_image('Resources/ui/dark.png')
-            EndingBanner.font_big = load_font('Resources/font/ENCR10B.TTF', max(20, int(camera.canvas_h * 0.09)))
-            EndingBanner.font_small = load_font('Resources/font/ENCR10B.TTF', max(12, int(camera.canvas_h * 0.035)))
-            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
-                if os.path.exists(path):
-                    EndingBanner.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.045)))
-                    break
         self.room = room
         self.age = 0.0
 
     def update(self):
         if self.room.won:
             self.age += game_framework.real_frame_time
+
+    @staticmethod
+    def centered(text, y_frac, size_frac, color):
+        font, size = fonts.get(camera.canvas_h * size_frac)
+        x = camera.canvas_w / 2 - fonts.text_width(text, size) / 2
+        font.draw(x + max(2, size // 12), camera.canvas_h * y_frac - max(2, size // 12), text, (4, 8, 18))
+        font.draw(x, camera.canvas_h * y_frac, text, color)
 
     def draw(self):
         if not self.room.won:
@@ -212,9 +196,6 @@ class EndingBanner:
         EndingBanner.shade.draw(w / 2, h / 2, w, h)
         EndingBanner.shade.opacify(1.0)
         shade = int(255 * fade)
-        EndingBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 3.5, h * 0.58, 'VICTORY', (shade, shade, int(shade * 0.85)))
-        if EndingBanner.font_ko is not None:
-            EndingBanner.font_ko.draw(w / 2 - h * 0.045 * 6.0, h * 0.47, '그림자는 숲의 끝에 닿았다',
-                                      (int(190 * fade), int(205 * fade), int(240 * fade)))
-        EndingBanner.font_small.draw(w / 2 - h * 0.035 * 0.6 * 10.5, h * 0.37, 'Press R to play again',
-                                     (int(140 * fade), int(200 * fade), int(255 * fade)))
+        self.centered('VICTORY', 0.58, 0.11, (shade, shade, int(shade * 0.85)))
+        self.centered('그림자는 숲의 끝에 닿았다', 0.46, 0.045, (int(190 * fade), int(205 * fade), int(240 * fade)))
+        self.centered('Press R to play again', 0.36, 0.035, (int(140 * fade), int(200 * fade), int(255 * fade)))
