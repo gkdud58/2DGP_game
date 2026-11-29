@@ -64,7 +64,8 @@ SECOND_SHOT_DELAY = 0.4   # 2페이즈 두 번째 불덩이
 SUMMON_TIME = 1.5
 SUMMON_AT = 0.7           # 포탈이 열리는 순간
 SUMMON_COOLDOWN = {1: 5.5, 2: 3.2}
-MAX_MINIONS = 2           # 동시에 있을 수 있는 사슬 병사
+BATS_PER_WAVE = 4         # 한 번 소환할 때 나오는 박쥐 수
+KEY_EVERY = 3             # 소환 세 번에 한 번만 열쇠를 쥔 박쥐가 섞여 나온다 (첫 번째 소환부터 세어서 1, 4, 7 번째)
 THUNDER_COOLDOWN = 4.5    # 2페이즈에서만
 CHAINS = 3
 FIREBALL_LOW, FIREBALL_HIGH = 46.0, 90.0
@@ -163,22 +164,30 @@ class Fireball:
 
 
 class ChainBat(Bat):
-    """보스가 포탈에서 불러내는 박쥐 (Bat 리소스). 공중을 날아다니고, 쓰러뜨리면 보호막 조각이 하나 깨진다."""
+    """보스가 포탈에서 불러내는 박쥐 (Bat 리소스). 공중을 날아다닌다.
 
-    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None):
+    has_key=True 인 박쥐(열쇠를 쥔 박쥐)만 쓰러뜨렸을 때 보호막 조각이 하나 깨진다. 머리 위에 금빛 열쇠가 떠 있다.
+    """
+
+    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None, has_key=False):
         super().__init__(x, player, facing, y, bounds)
         self.boss = boss
+        self.has_key = has_key
 
     def on_death(self):
-        self.boss.chain_soldier_died(self)
+        if self.has_key:
+            self.boss.chain_soldier_died(self)        # 열쇠를 쥔 박쥐: 보호막 조각이 깨진다
+        else:
+            self.boss.minion_gone(self)               # 보통 박쥐: 목록에서만 빠진다
 
     def draw(self):
         super().draw()
-        if self.is_alive() and ChainBat.chain_icon is not None:           # 머리 위의 표시: 이 박쥐가 보호막을 쥐고 있다
-            ChainBat.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 70.0),
-                                     14 * camera.scale, 28 * camera.scale)
+        if self.has_key and self.is_alive() and ChainBat.key_icon is not None:       # 머리 위에 떠 있는 금빛 열쇠
+            bob = math.sin(self.age * 5.0) * 3.0
+            ChainBat.key_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 66.0 + bob),
+                                   16 * camera.scale, 30 * camera.scale)
 
-    chain_icon = None
+    key_icon = None
 
 
 class SummonPortal:
@@ -282,7 +291,7 @@ class Necromancer:
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
-            ChainBat.chain_icon = Necromancer.chain_image
+            ChainBat.key_icon = load_image('Resources/boss/key.png')
         self.room = room
         self.player = player
         self.x = M(495.0)
@@ -296,6 +305,8 @@ class Necromancer:
         self.prev_chains = CHAINS
         self.shards = []                     # 깨지는 중인 보호막 조각 [번호, 지난 시간]
         self.minions = []
+        self.wave = 0                        # 지금까지 소환한 횟수 (열쇠 박쥐를 정하는 데 쓴다)
+        self.spawn_plan = []                 # 이번 소환에서 앞으로 나올 박쥐들이 열쇠를 쥐었는지
         self.hit_sources = deque(maxlen=30)
         self.flash = 0.0                     # 맞았을 때 흰색으로 번쩍이는 남은 시간
         self.fire_cd = 2.0
@@ -343,6 +354,7 @@ class Necromancer:
         """2페이즈: 기절을 즉시 끝내고 사슬을 다시 만들어 보호막 상태로 돌아간다 (포효하며 소환 준비)."""
         self.phase = 2
         self.chains = CHAINS
+        self.wave = 0
         self.clear_minions()
         self.shots.clear()
         self.start_summon(spawn=False)
@@ -371,6 +383,10 @@ class Necromancer:
                 game_world.remove_object(m)
         self.minions = []
 
+    def minion_gone(self, bat):
+        if bat in self.minions:
+            self.minions.remove(bat)
+
     def chain_soldier_died(self, soldier):
         if soldier in self.minions:
             self.minions.remove(soldier)
@@ -387,19 +403,33 @@ class Necromancer:
         self.state, self.timer = 'STUN', 0.0
         sound.play('boss_roar')
 
+    def plan_wave(self):
+        """이번 소환의 박쥐 네 마리를 정한다. KEY_EVERY 번에 한 번만 그중 한 마리가 열쇠를 쥔다."""
+        self.wave += 1
+        plan = [False] * BATS_PER_WAVE
+        if (self.wave - 1) % KEY_EVERY == 0:
+            plan[random.randrange(BATS_PER_WAVE)] = True
+        random.shuffle(plan)
+        self.spawn_plan = plan
+
     def spawn_minion(self, x):
+        """포탈이 열렸다: 이 포탈에서 박쥐 두 마리가 나온다 (양쪽 포탈 합쳐 네 마리)."""
         side_bounds = (M(ROOM_MIN_M), M(ROOM_MAX_M))
-        bat = ChainBat(x, self.player, self, facing=-1 if x > self.player.x else 1, bounds=side_bounds)
-        game_world.add_object(bat, 1)
-        register_enemy(bat)
-        self.minions.append(bat)
+        for i in range(BATS_PER_WAVE // 2):
+            has_key = self.spawn_plan.pop() if self.spawn_plan else False
+            bx = x + (i - 0.5) * M(1.2)
+            bat = ChainBat(bx, self.player, self, facing=-1 if bx > self.player.x else 1,
+                           bounds=side_bounds, has_key=has_key)
+            game_world.add_object(bat, 1)
+            register_enemy(bat)
+            self.minions.append(bat)
 
     # ---- 행동 선택 ----
     def target(self):
         return Clone.current or self.player           # 분신을 먼저 노린다
 
     def choose_action(self):
-        need_minions = self.chains > 0 and len(self.minions) < min(MAX_MINIONS, self.chains)
+        need_minions = self.chains > 0 and len(self.minions) == 0         # 박쥐를 모두 처치하면 다음 소환
         if need_minions and self.summon_cd <= 0.0:
             self.start_summon(spawn=True)
         elif self.fire_cd <= 0.0:
@@ -474,6 +504,7 @@ class Necromancer:
         if self.state == 'STUN':
             if self.timer >= STUN_TIME:
                 self.chains = CHAINS                          # 기절이 끝나면 사슬이 다시 생긴다
+                self.wave = 0                                 # 다시 처음 소환부터 (열쇠 박쥐가 나오는 소환부터)
                 self.summon_cd = 1.5
                 self.state, self.timer = 'IDLE', 0.0
             return
@@ -505,8 +536,8 @@ class Necromancer:
             if not self.summon_done and self.timer >= SUMMON_AT:
                 self.summon_done = True
                 self.summon_cd = SUMMON_COOLDOWN[self.phase]
-                both = len(self.minions) == 0 and self.chains >= 2          # 처음엔 양쪽에서 두 마리 (2+1 소환)
-                for side in ((-1, 1) if both else (self.pick_side(),)):
+                self.plan_wave()
+                for side in (-1, 1):                                         # 양쪽 포탈에서 두 마리씩, 모두 네 마리
                     self.open_portal(side)
             if self.timer >= SUMMON_TIME:
                 self.state, self.timer = 'IDLE', 0.0
