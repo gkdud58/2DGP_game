@@ -5,7 +5,7 @@ from mob import Mob
 
 ATTACK_RANGE_M = 2.6      # 이 거리 안이면 휘두른다
 STOP_M = 2.2              # 이 거리까지만 다가간다
-HIT_START = 0.70          # 낫이 닿는 순간 (7번째 프레임). 그 전의 멈칫하는 동작이 패링 기회
+HIT_START = 0.60          # 낫이 닿는 순간 (7번째 프레임). 그 전의 멈칫하는 동작이 패링 기회
 HIT_LIFE = 0.18
 REACH_M = 3.0
 DAMAGE = 1
@@ -24,14 +24,14 @@ class HeavySoldier(Mob):
               'ATTACK': (_base + 'attack.png', 9), 'HURT': (_base + 'idle.png', 6),
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 17)}
     FRAME_W = FRAME_H = 32
-    SCALE = 4.0
+    SCALE = 3.5
     FOOT_OFFSET = 3
     HALF_WIDTH = 24.0
-    HEIGHT = 66.0
+    HEIGHT = 58.0
     MAX_HP = 5
-    WALK_SPEED_MPS = 1.9
+    WALK_SPEED_MPS = 2.3
     ATTACK_TIME = 1.10
-    ATTACK_COOLDOWN = 1.2
+    ATTACK_COOLDOWN = 1.0
     DEATH_TIME = 1.0
     images = None
 
