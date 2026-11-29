@@ -12,7 +12,7 @@ from clone import Clone
 from enemy import Dummy, register_enemy
 from enemy_attack import EnemyOrb
 from soldier import Soldier
-from hud import SoulGauge, SkillBar, HeartBar, GameOverBanner
+from hud import SoulGauge, HeartBar, GameOverBanner
 
 character = None
 dummies = []                # 허수아비 (공격하지 않는 연습용)
@@ -82,7 +82,6 @@ def init():
     game_world.add_collision_pair('enemy_attack:player', None, character)
 
     game_world.add_object(SoulGauge(character), 3)
-    game_world.add_object(SkillBar(character), 3)
     game_world.add_object(HeartBar(character), 3)
     game_world.add_object(GameOverBanner(character), 3)
 
