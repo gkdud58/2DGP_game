@@ -1,3 +1,5 @@
+import math
+
 from pico2d import load_image
 
 import camera
@@ -64,6 +66,61 @@ class EnemyOrb:
         # 원본 그림은 오른쪽으로 날아간다
         image.composite_draw(0, 'h' if self.dir < 0 else '',
                              camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
+
+
+ARROW_SPEED_MPS = 14.0    # 화살 속도 (m/s)
+ARROW_RANGE_M = 20.0      # 사거리 (m). 넘으면 사라진다
+ARROW_HALF = 8.0          # 판정 반크기
+ARROW_LENGTH = 52.0       # 그림 길이 (월드 픽셀)
+
+
+class EnemyArrow:
+    """궁수가 쏘는 화살. 쏜 순간 목표가 있던 곳을 향해 곧게 날아간다.
+
+    패링으로 막을 수 있고(혼 +1), 분신에 맞으면 분신이 대신 맞는다. 땅에 닿으면 사라진다.
+    """
+    image = None
+
+    def __init__(self, x, y, dir_x, dir_y, damage=ORB_DAMAGE):
+        if EnemyArrow.image is None:
+            EnemyArrow.image = load_image('Resources/effect/arrow.png')
+        self.x, self.y = x, y             # y는 바닥에서의 높이(중심)
+        length = math.hypot(dir_x, dir_y) or 1.0
+        self.dir_x, self.dir_y = dir_x / length, dir_y / length
+        self.dir = 1 if self.dir_x >= 0 else -1
+        self.angle = math.atan2(self.dir_y, self.dir_x)
+        self.damage = damage
+        self.travelled = 0.0
+        game_world.add_collision_pair('parry:enemy_attack', None, self)
+        game_world.add_collision_pair('enemy_attack:clone', self, None)
+        game_world.add_collision_pair('enemy_attack:player', self, None)
+
+    def update(self):
+        step = camera.meters(ARROW_SPEED_MPS) * game_framework.frame_time
+        self.x += self.dir_x * step
+        self.y += self.dir_y * step
+        self.travelled += step
+        if self.travelled >= camera.meters(ARROW_RANGE_M) or self.y < -camera.meters(8.0):
+            game_world.remove_object(self)
+
+    def get_bb(self):
+        return (self.x - ARROW_HALF, self.y - ARROW_HALF, self.x + ARROW_HALF, self.y + ARROW_HALF)
+
+    def on_parried(self):
+        game_world.remove_object(self)
+
+    def hit_target(self):
+        game_world.remove_object(self)
+
+    def handle_collision(self, group, other):
+        if group == 'enemy_attack:player':
+            if other.take_hit(self.damage, self.x):
+                game_world.remove_object(self)
+
+    def draw(self):
+        w = ARROW_LENGTH * camera.scale
+        EnemyArrow.image.clip_composite_draw(0, 0, 32, 8, self.angle, '',
+                                             camera.to_screen_x(self.x), camera.to_screen_y(self.y), w, w / 4)
 
 
 MELEE_HEIGHT = 70.0       # 근접 공격 판정 높이 (배경 원본 픽셀, 바닥에서). 병사 키와 같아서 높이 뛰면 피할 수 있다
