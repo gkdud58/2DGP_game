@@ -114,6 +114,8 @@ class Mob:
     # ---- 행동 ----
     def pick_target(self):
         """쫓아갈 대상: 감지 거리 안의 분신이 먼저, 없으면 주인공. 없으면 None."""
+        if level.sealed and self.x < level.min_x():
+            return None                   # 보스방 문이 닫혔다: 문 밖의 적은 안을 겨누지 못한다
         detect = camera.meters(self.DETECT_M)
         clone = Clone.current
         if clone is not None and abs(clone.x - self.x) <= detect:
@@ -137,6 +139,9 @@ class Mob:
             self.state, self.timer = state, 0.0
 
     def clamp_position(self):
+        if level.sealed and self.x < level.min_x():       # 문 밖에 있던 적은 문을 넘지 못한다
+            self.x = min(self.x, level.min_x() - self.HALF_WIDTH)
+            return
         low, high = level.min_x() + self.HALF_WIDTH, level.max_x() - self.HALF_WIDTH
         if self.bounds is not None:
             low, high = max(low, self.bounds[0] + self.HALF_WIDTH), min(high, self.bounds[1] - self.HALF_WIDTH)

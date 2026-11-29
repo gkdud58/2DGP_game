@@ -12,6 +12,7 @@ WORLD_MAX_M = 60.0        # 오른쪽 벽
 LAND_EPS = 2.0            # 발 높이가 면보다 이만큼 낮아도 올라선 것으로 본다 (월드 픽셀)
 FALL_DEPTH_M = 4.0        # 바닥보다 이만큼 아래로 떨어지면 구멍에 빠진 것
 
+sealed = False            # True 면 보스방 문이 닫힌 것: 방 밖의 적은 들어오지도 방 안을 겨누지도 못한다
 checkpoint_x = None       # 마지막으로 닿은 체크포인트의 x (월드 픽셀). 재시작해도 유지된다. None 이면 처음 시작 지점
 surfaces = []             # 서 있을 수 있는 면들
 pits = []                 # 구멍: (왼쪽 x, 오른쪽 x, 깊이 월드 픽셀 또는 None=낙사)
@@ -42,16 +43,23 @@ def clamp(x, margin=0.0):
     return max(min_x() + margin, min(max_x() - margin, x))
 
 
-def lock_walls(min_m, max_m):
-    """벽을 좁힌다 (보스방 문이 닫힌다)."""
+def lock_walls(min_m, max_m, sealed=True):
+    """벽을 좁힌다 (보스방 문이 닫힌다). sealed=False 로 부르면 문이 열린 것."""
     global WORLD_MIN_M, WORLD_MAX_M
     WORLD_MIN_M, WORLD_MAX_M = min_m, max_m
+    set_sealed(sealed)
+
+
+def set_sealed(value):
+    global sealed
+    sealed = value
 
 
 def reset(min_m=-4.0, max_m=60.0):
     """스테이지를 새로 시작한다: 벽을 정하고 면 목록을 비운다."""
     global WORLD_MIN_M, WORLD_MAX_M
     WORLD_MIN_M, WORLD_MAX_M = min_m, max_m
+    set_sealed(False)
     surfaces.clear()
     pits.clear()
 
