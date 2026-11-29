@@ -10,8 +10,8 @@ import sound
 from character import MAX_HP
 import hint_mode
 
-LAMP_W, LAMP_H = 48.0, 108.0   # 석등 그림 크기 (월드 픽셀). 32x72 도트를 1.5배로 (처음엔 32x64 였다)
-FLAME_HEIGHT = 94.0           # 불꽃이 떠 있는 높이 (월드 픽셀): 화로 그릇 바로 위
+LAMP_W, LAMP_H = 38.0, 86.0   # 가로등 그림 크기 (월드 픽셀). 짧은 가로등
+FLAME_HEIGHT = 60.0           # 불빛이 있는 높이 (월드 픽셀): 유리 등롱 한가운데
 
 
 class Checkpoint:
@@ -65,11 +65,11 @@ class Checkpoint:
         if self.lit:
             pulse = 0.85 + 0.15 * math.sin(self.age * 7.0 + math.sin(self.age * 2.3) * 2.0)    # 불꽃이 일렁인다
             # 겹쳐 그려서 중심은 눈부시게 하얗고 바깥은 넓게 번지는 밝은 불빛 (가산 합성)
-            for size, alpha in ((260, 0.22), (150, 0.34), (86, 0.42), (40, 0.50)):
+            for size, alpha in ((210, 0.22), (125, 0.34), (70, 0.44), (32, 0.55)):
                 glow.opacify(min(1.0, alpha * pulse))
                 glow.draw(sx, fy, size * scale * pulse, size * scale * pulse)
             glow.opacify(0.22 * pulse)                       # 돌기둥도 불빛을 받아 푸르게 밝아진다
-            glow.draw(sx, camera.to_screen_y(self.h + LAMP_H * 0.55), 150 * scale, 190 * scale)
+            glow.draw(sx, camera.to_screen_y(self.h + LAMP_H * 0.45), 110 * scale, 150 * scale)
             glow.opacify(1.0)
         else:
             glow.opacify(0.18)                               # 꺼진 석등은 희미한 빛
