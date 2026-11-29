@@ -31,8 +31,9 @@ def resume_game():
 
 def to_lobby():
     import title_mode
-    game_framework.pop_mode()                 # 일시정지 메뉴를 닫고
-    game_framework.change_mode(title_mode)    # 게임 장면을 끝내고 타이틀로
+    while len(game_framework.stack) > 1:      # 일시정지 메뉴와 그 아래 쌓인 모드를 모두 끝내고
+        game_framework.stack.pop().finish()
+    game_framework.change_mode(title_mode)    # 마지막 게임 장면도 끝내고 타이틀로
 
 
 def quit_game():
