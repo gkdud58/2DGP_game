@@ -139,7 +139,19 @@ def key_icon():
     img.save(OUT + 'key.png')
 
 
+def ground_shadow():
+    """공중에 뜬 보스 아래 바닥에 비치는 그림자: 납작한 타원 64x16, 가운데가 진하고 가장자리가 흐리다."""
+    img = Image.new('RGBA', (64, 16), (0, 0, 0, 0))
+    px = img.load()
+    for x in range(64):
+        for y in range(16):
+            d = math.hypot((x - 31.5) / 32.0, (y - 7.5) / 8.0)
+            if d <= 1.0:
+                px[x, y] = (4, 6, 14, int(210 * (1 - d) ** 0.8))
+    img.save(OUT + 'ground_shadow.png')
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    shield(); chain(); door(); thunder_mark(); shield_arc(); key_icon()
+    shield(); chain(); door(); thunder_mark(); shield_arc(); key_icon(); ground_shadow()
     print('ok')
