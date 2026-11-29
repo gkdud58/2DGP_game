@@ -48,8 +48,8 @@ class Stage:
                 level.add_pit(a, b, depth)
                 covers.append(PitCover(a, b, depth))
         level.build_ground()
-        # 그리는 순서(같은 층 안에서 먼저 추가한 것이 뒤): 체크포인트 -> 맨 앞 바닥 층 -> 구멍 덮개 -> 발판 ...
-        # 그래서 석등은 바닥 풀 뒤에 서 있는 것처럼 보이고, 구멍은 바닥 위를 어둡게 덮는다.
+        # 맨 앞 바닥 층은 모든 그림보다 앞에 그린다 (가장 윗층(3)에 제일 먼저 추가해서 HUD 보다는 뒤). 구멍 자리는 비워 둔다.
+        game_world.add_object(FrontGround(), 3)
         for sec in self.sections:
             cp = sec.get('checkpoint')
             if cp:
@@ -57,7 +57,6 @@ class Stage:
                 lamp = Checkpoint(x, level.top_at(x).h, self.player)
                 self.checkpoints[sec['id']] = lamp
                 game_world.add_object(lamp, 1)
-        game_world.add_object(FrontGround(), 1)
         for cover in covers:
             game_world.add_object(cover, 1)
         for sec in self.sections:

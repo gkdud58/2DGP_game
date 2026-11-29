@@ -1,3 +1,5 @@
+import math
+
 from pico2d import load_image
 
 import camera
@@ -47,9 +49,10 @@ class Background:
 
 
 class FrontGround:
-    """배경 맨 앞의 바닥 층(Layer_0000). 체크포인트 석등보다 앞에 그려서 석등 아랫부분이 바닥 풀 뒤에 가리게 한다.
+    """배경 맨 앞의 바닥 층(Layer_0000). 모든 그림(캐릭터, 적, 체크포인트, 발판, 효과)보다 앞에 그린다.
 
-    게임 세계의 같은 층(1) 안에서 체크포인트 다음, 구멍 덮개 · 주인공 · 적보다 먼저 그려지도록 추가한다.
+    구멍 · 홈 자리는 그리지 않는다 (구멍 덮개가 어둡게 가리고 있어야 해서, 그 위로 바닥이 다시 보이면 안 된다).
+    게임 세계의 가장 윗층(3)에 제일 먼저 추가해서 효과 등 다른 것보다 뒤, HUD 보다는 앞에 둘 필요 없이 HUD 가 그 뒤에 추가된다.
     """
     def __init__(self):
         name, self.speed = LAYERS[-1]
@@ -58,12 +61,31 @@ class FrontGround:
     def update(self):
         pass
 
+    def allowed_ranges(self):
+        """화면 가로 중 바닥을 그려도 되는 구간들 (구멍을 뺀 나머지)."""
+        import level
+        holes = sorted((camera.to_screen_x(a), camera.to_screen_x(b)) for a, b, _ in level.pits)
+        result, cursor = [], 0.0
+        for a, b in holes:
+            if b <= 0 or a >= camera.canvas_w:
+                continue
+            if a > cursor:
+                result.append((cursor, a))
+            cursor = max(cursor, b)
+        if cursor < camera.canvas_w:
+            result.append((cursor, float(camera.canvas_w)))
+        return result
+
     def draw(self):
         bg_scale = camera.canvas_h / VISIBLE_H
         tile_w = round(SRC_W * bg_scale)
         shift = int(camera.x * self.speed * camera.scale) % tile_w
-        x = -shift
-        while x < camera.canvas_w:
-            self.image.clip_draw_to_origin(0, 0, SRC_W, VISIBLE_H, x, 0, tile_w, camera.canvas_h)
-            x += tile_w
-
+        for lo, hi in self.allowed_ranges():
+            t0 = -shift + math.floor((lo + shift) / tile_w) * tile_w          # lo 를 덮는 첫 타일의 왼쪽
+            while t0 < hi:
+                a, b = max(lo, t0), min(hi, t0 + tile_w)
+                if b - a >= 1.0:
+                    src_x = int((a - t0) / tile_w * SRC_W)
+                    src_w = max(1, int(round((b - a) / tile_w * SRC_W)))
+                    self.image.clip_draw_to_origin(src_x, 0, src_w, VISIBLE_H, a, 0, b - a, camera.canvas_h)
+                t0 += tile_w
