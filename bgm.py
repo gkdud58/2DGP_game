@@ -22,8 +22,9 @@ def play(path=FOREST, volume=None):
         music.set_volume(int(VOLUME * settings.bgm_scale()) if volume is None else volume)
         music.repeat_play()
         current = path
-    except Exception:
+    except Exception as error:
         current = None
+        print('배경음악을 재생하지 못했습니다:', error)        # 조용히 넘어가지 않고 알려 준다
 
 
 def apply_settings():

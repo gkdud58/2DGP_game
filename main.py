@@ -2,7 +2,9 @@ import ctypes
 
 from pico2d import open_canvas, close_canvas
 
+import bgm
 import game_framework
+import settings
 
 import title_mode as start_mode        # 게임은 타이틀 화면에서 시작한다
 
@@ -20,5 +22,7 @@ def get_screen_size():
 
 screen_w, screen_h = get_screen_size()
 open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부드럽게
+settings.load()
+bgm.play()                                              # 창이 뜨자마자 배경음악부터 틀고 시작한다
 game_framework.run(start_mode)
 close_canvas()
