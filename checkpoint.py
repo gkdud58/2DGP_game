@@ -10,8 +10,9 @@ import sound
 from character import MAX_HP
 import hint_mode
 
-LAMP_W, LAMP_H = 32.0, 64.0   # 석등 그림 크기 (월드 픽셀). 처음 만든 조형물 크기
-FLAME_HEIGHT = 58.0           # 불꽃이 떠 있는 높이 (월드 픽셀)
+DOT = 520 / 380               # 도트 한 칸의 월드 픽셀 수: 배경 그림과 같은 도트 크기로 보이게 한다
+LAMP_W, LAMP_H = 24 * DOT, 42 * DOT    # 석등 그림 크기 (24x42 도트)
+FLAME_HEIGHT = LAMP_H + 4.0   # 불꽃이 떠 있는 높이 (월드 픽셀): 화로 위
 
 
 class Checkpoint:

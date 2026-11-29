@@ -86,16 +86,98 @@ def thorn():
 
 
 def checkpoint():
-    """체크포인트 석등: 16x32. 아래 기둥 + 위쪽 그릇 (불꽃은 게임에서 따로 그린다)."""
-    W, H = 16, 32
+    """체크포인트 석등: 24x42 도트. 배경 그림과 같은 도트 크기(게임에서 1도트 = 배경 도트 한 칸)와 비슷한 색(어두운 남색 돌,
+    이끼 초록)으로 그린 낡은 돌 화로. 빛은 왼쪽 위에서 오고, 이끼는 배경의 수풀처럼 성긴 점무늬로 낀다.
+    (불꽃은 게임에서 따로 그린다)"""
+    W, H = 24, 42
+    rnd = random.Random(8)
+    piece = [[None] * W for _ in range(H)]          # 칸마다 어느 부분인지
+
+    def fill(name, x0, y0, x1, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                piece[y][x] = name
+
+    # 화로 테두리와 사발
+    fill('rim', 1, 0, 22, 1)
+    for y, (x0, x1) in zip(range(2, 7), ((2, 21), (3, 20), (4, 19), (5, 18), (7, 16))):
+        fill('bowl', x0, y, x1, y)
+    fill('neck', 8, 7, 15, 7)
+    fill('collar', 6, 8, 17, 9)
+    # 기둥: 아래로 갈수록 굵다 + 띠
+    for y in range(10, 33):
+        half = 3 if y < 24 else 4
+        fill('pillar', 12 - half, y, 11 + half, y)
+    fill('band', 8, 17, 15, 18)
+    fill('band', 8, 26, 15, 27)
+    # 받침 두 단
+    fill('base1', 5, 33, 18, 35)
+    fill('base2', 2, 36, 21, 41)
+    # 깨진 곳 (모서리 한두 칸)
+    for x, y in ((1, 0), (22, 1), (6, 8), (17, 9), (2, 36), (21, 41), (5, 33), (3, 41), (19, 36), (9, 10)):
+        piece[y][x] = None
+    # 색
+    stone = [(18, 23, 38), (30, 38, 60), (48, 60, 88), (76, 92, 124), (112, 130, 164)]   # 가장 어둠 ~ 하이라이트
+    outline = (8, 11, 22)
+    moss = [(26, 58, 44), (42, 92, 58), (76, 142, 84)]
+    ember = [(70, 120, 210), (130, 180, 255), (210, 235, 255)]
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rectangle((5, 10, 10, 29), fill=(52, 60, 84, 255), outline=(26, 30, 46, 255))
-    d.rectangle((2, 28, 13, 31), fill=(40, 46, 68, 255), outline=(20, 24, 38, 255))
-    d.polygon([(1, 5), (14, 5), (11, 11), (4, 11)], fill=(70, 80, 108, 255), outline=(26, 30, 46, 255))
-    d.line((2, 5, 13, 5), fill=(150, 170, 210, 255))
-    for y in (14, 18, 22):
-        d.line((6, y, 9, y), fill=(76, 88, 120, 255))
+    px = img.load()
+
+    def solid(x, y):
+        return 0 <= x < W and 0 <= y < H and piece[y][x] is not None
+
+    for y in range(H):
+        for x in range(W):
+            # 윤곽: 비어 있는 칸 중 몸 옆에 붙은 칸
+            if not solid(x, y):
+                if solid(x - 1, y) or solid(x + 1, y) or solid(x, y - 1) or solid(x, y + 1):
+                    px[x, y] = outline + (255,)
+                continue
+            name = piece[y][x]
+            # 부분마다 폭의 어디쯤인지 (0 왼쪽 ~ 1 오른쪽)
+            xs = [xx for xx in range(W) if piece[y][xx] == name]
+            f = (x - xs[0]) / max(1, xs[-1] - xs[0])
+            level = 3 if f < 0.25 else (2 if f < 0.6 else 1)           # 왼쪽이 밝고 오른쪽이 어둡다
+            if not solid(x, y - 1):
+                level = min(4, level + 1)                    # 위쪽 면은 밝다
+            if not solid(x, y + 1):
+                level = max(1, level - 1)                    # 아래쪽 가장자리는 어둡다
+            if rnd.random() < 0.12:
+                level = max(0, min(4, level + rnd.choice((-1, 1))))      # 돌 질감 점
+            px[x, y] = stone[level] + (255,)
+    # 갈라진 금
+    for sx in (11, 13):
+        x, y = sx, rnd.randint(11, 16)
+        for _ in range(rnd.randint(5, 8)):
+            if solid(x, y):
+                px[x, y] = outline + (255,)
+            y += 1
+            x += rnd.choice((-1, 0, 0, 1))
+    # 돌 이음매 (받침의 세로 줄)
+    for x, y0, y1 in ((9, 36, 41), (15, 36, 41), (12, 33, 35)):
+        for y in range(y0, y1 + 1):
+            if solid(x, y):
+                px[x, y] = stone[0] + (255,)
+    # 이끼: 위쪽 면 / 아래쪽에 성긴 점무늬로
+    for y in range(H):
+        for x in range(W):
+            if not solid(x, y):
+                continue
+            top = not solid(x, y - 1)
+            chance = 0.0
+            if top:
+                chance = 0.55
+            if y >= 30:
+                chance = max(chance, 0.25 + (y - 30) * 0.045)
+            if y <= 1:
+                chance = 0.12
+            if rnd.random() < chance and (x + y) % 2 == 0 or (rnd.random() < chance * 0.35):
+                px[x, y] = rnd.choice(moss[:2] if y < 30 else moss) + (255,)
+    # 화로 위의 불씨 (불꽃의 뿌리)
+    for x in range(5, 19):
+        if rnd.random() < 0.8:
+            px[x, 0] = rnd.choice(ember) + (255,)
     img.save(OUT + 'checkpoint.png')
 
 
