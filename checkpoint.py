@@ -18,6 +18,7 @@ class Checkpoint:
     """체크포인트 석등. 주인공이 지나가면 불이 켜지고, 그 자리가 저장된다 (체력도 가득 찬다).
 
     체력이 0이 되어 다시 시작하면 마지막으로 켠 석등에서 시작한다.
+    석등이 있는 구간의 적(guards)을 모두 쓰러뜨려야 불이 켜진다.
     """
     lamp = None
     glow = None
@@ -30,11 +31,22 @@ class Checkpoint:
         self.x, self.h = x, height
         self.player = player
         self.age = 0.0
+        self.guards = []                  # 이 구간의 적들. 모두 쓰러져야 켜진다
+        self.warn_cd = 0.0
         self.lit = level.checkpoint_x is not None and level.checkpoint_x >= x     # 이미 켠 석등은 켜진 채로 시작
+
+    def enemies_left(self):
+        return sum(1 for e in self.guards if e.is_alive())
 
     def update(self):
         self.age += game_framework.frame_time
+        self.warn_cd = max(0.0, self.warn_cd - game_framework.frame_time)
         if not self.lit and not self.player.dead and self.player.x >= self.x:
+            if self.enemies_left() > 0:
+                if self.warn_cd <= 0.0:                   # 아직 못 켠다: 남은 적이 있다고 알려 준다
+                    self.warn_cd = 4.0
+                    Notice.show(f'이 구간의 적을 모두 쓰러뜨리세요 (남은 적 {self.enemies_left()})', 3.0)
+                return
             self.lit = True
             if level.checkpoint_x is None or self.x > level.checkpoint_x:
                 level.set_checkpoint(self.x)

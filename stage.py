@@ -32,6 +32,7 @@ class Stage:
         self.sections = self.data['sections']
         self.current = None               # 지금 주인공이 있는 구간
         self.pickups = []                 # 아직 주지 않은 혼 구슬 [x, 개수]
+        self.checkpoints = {}             # 구간 id -> 그 구간의 체크포인트
         self.boss_room = None             # 보스방 진행 (보스가 있는 스테이지만)
 
     # ---- 바닥과 발판 ----
@@ -62,7 +63,9 @@ class Stage:
             cp = sec.get('checkpoint')
             if cp:
                 x = M(cp['x'])
-                game_world.add_object(Checkpoint(x, level.top_at(x).h, self.player), 1)
+                lamp = Checkpoint(x, level.top_at(x).h, self.player)
+                self.checkpoints[sec['id']] = lamp
+                game_world.add_object(lamp, 1)
 
     # ---- 적 ----
     def spawn_enemies(self):
@@ -81,6 +84,8 @@ class Stage:
                     game_world.add_object(enemy, 1)
                     register_enemy(enemy)
                     spawned.append(enemy)
+                    if sec['id'] in self.checkpoints:
+                        self.checkpoints[sec['id']].guards.append(enemy)      # 이 구간의 적을 다 잡아야 석등이 켜진다
         if any('boss' in sec for sec in self.sections):
             self.boss_room = BossRoom(self.player)
             game_world.add_object(self.boss_room, 1)
