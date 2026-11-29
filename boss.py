@@ -1,0 +1,579 @@
+"""보스방: 네크로맨서(체력 18)와 사슬, 사슬 병사 소환, 번개, 문, 승리 처리.
+
+흐름
+1. 주인공이 보스방 입구를 2m 넘으면 문이 닫히고(왼쪽 벽), 카메라가 방 가운데에 고정된다. 보스는 등장하는 동안 무적.
+2. 사슬 3개가 보스를 보호한다(무적). 보스가 포탈에서 사슬 병사를 소환하고, 병사를 처치할 때마다 사슬이 1개씩 끊어진다.
+3. 사슬이 모두 끊어지면 보스가 4초 기절한다. 이때만 피해를 입는다. 기절이 끝나면 사슬이 다시 생긴다.
+4. 체력 9 이하의 2페이즈: 사슬이 재생성되고, 불덩이가 2연발이 되며, 소환이 빨라지고, 번개가 떨어진다.
+5. 보스를 쓰러뜨리면 문이 열리고 엔딩 문구가 나온다.
+"""
+import math
+import random
+from collections import deque
+
+from pico2d import load_image
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
+
+import bgm
+import camera
+import game_framework
+import game_world
+import level
+import sound
+from clone import Clone
+from enemy import HIT_GROUPS, register_enemy
+from enemy_attack import EnemyOrb
+from hud import Notice
+from magic_bolt import MagicHit
+from soldier import Soldier
+from soul_orb import SoulOrb
+
+M = camera.meters
+
+# ---- 방 ----
+ROOM_MIN_M, ROOM_MAX_M = 472.0, 502.0
+CENTER_M = 487.0
+TRIGGER_M = 474.0         # 입구를 이만큼 넘으면 문이 닫히고 시작
+DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
+
+# ---- 보스 ----
+MAX_HP = 30               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다
+PHASE2_HP = 15            # 체력이 절반 이하가 되면 2페이즈
+SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
+FRAME_W, FRAME_H = 160, 128
+ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
+SHEET_ROWS = 7
+SCALE = 2.2               # 그림 확대 (도트 1개 = 월드 픽셀 2.2개). 키 약 4m
+FOOT_OFFSET = 13          # 프레임 아래쪽 빈 공간 (도트)
+HALF_WIDTH = 46.0
+HEIGHT = 130.0
+BODY_CENTER = 70.0        # 보호막과 사슬이 붙는 몸 중심 높이
+
+INTRO_TIME = 2.8
+STUN_TIME = 4.0
+DYING_TIME = 1.6
+WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
+MOVE_SPEED_MPS = 3.0
+MOVE_MIN_M, MOVE_MAX_M = 485.0, 499.0
+KEEP_AWAY_M = 7.0         # 주인공이 이만큼 가까워지면 멀어지려 한다
+
+CAST_TIME = {'CAST': 0.95, 'CAST2': 0.95}
+FIRE_AT = 0.55            # 시전 시작 후 불덩이가 나가는 순간 (초)
+FIRE_ROW = {1: 'CAST', 2: 'CAST2'}
+FIRE_COOLDOWN = {1: 3.0, 2: 2.0}
+SECOND_SHOT_DELAY = 0.4   # 2페이즈 두 번째 불덩이
+SUMMON_TIME = 1.5
+SUMMON_AT = 0.7           # 포탈이 열리는 순간
+SUMMON_COOLDOWN = {1: 5.5, 2: 3.2}
+MAX_MINIONS = 2           # 동시에 있을 수 있는 사슬 병사
+THUNDER_COOLDOWN = 4.5    # 2페이즈에서만
+CHAINS = 3
+FIREBALL_LOW, FIREBALL_HIGH = 55.0, 105.0
+
+# ---- 포탈 / 번개 ----
+PORTAL_OFFSET_M = 10.0    # 방 가운데에서 좌우로
+PORTAL_TIME = 1.1
+THUNDER_WARN = 0.9
+THUNDER_TIME = 0.5
+THUNDER_HIT = (0.1, 0.32)  # 번개가 해를 입히는 시간대 (시작 후 초)
+THUNDER_HALF = 40.0
+THUNDER_DAMAGE = 1
+THUNDER_CAST_AT = 0.45    # 번개를 부르는 시전 시작 후 시간
+
+
+class ChainSoldier(Soldier):
+    """보스가 포탈에서 불러내는 병사. 처치하면 보스의 사슬이 1개 끊어진다."""
+
+    def __init__(self, x, player, boss, facing=-1, y=0.0, bounds=None):
+        super().__init__(x, player, facing, y, bounds)
+        self.boss = boss
+
+    def on_death(self):
+        self.boss.chain_soldier_died(self)
+
+    def draw(self):
+        super().draw()
+        if self.is_alive() and ChainSoldier.chain_icon is not None:       # 머리 위의 사슬 표시: 이 병사가 사슬을 쥐고 있다
+            ChainSoldier.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 105.0),
+                                         16 * camera.scale, 32 * camera.scale)
+
+    chain_icon = None
+
+
+class SummonPortal:
+    """사슬 병사가 나오는 포탈. 열리는 동안 돌다가, 끝에 병사를 내보내고 닫힌다."""
+    frames = None
+
+    def __init__(self, x, on_open):
+        if SummonPortal.frames is None:
+            SummonPortal.frames = [load_image(f'Resources/portal/{i:02d}.png') for i in range(1, 9)]
+        self.x = x
+        self.on_open = on_open
+        self.age = 0.0
+        self.opened = False
+        sound.play('portal')
+
+    def update(self):
+        self.age += game_framework.frame_time
+        if not self.opened and self.age >= PORTAL_TIME * 0.7:
+            self.opened = True
+            self.on_open(self.x)
+        if self.age >= PORTAL_TIME:
+            game_world.remove_object(self)
+
+    def draw(self):
+        p = self.age / PORTAL_TIME
+        grow = min(1.0, p / 0.3, (1.0 - p) / 0.25 + 0.0)       # 열릴 때 커지고 닫힐 때 줄어든다
+        size = 64 * 1.9 * camera.scale * max(0.05, grow)
+        frame = SummonPortal.frames[int(self.age * 12) % len(SummonPortal.frames)]
+        frame.draw(camera.to_screen_x(self.x), camera.to_screen_y(60.0), size * 0.8, size)
+
+
+class ThunderStrike:
+    """2페이즈 번개. 먼저 바닥에 표시가 나타나고(피할 시간), 곧 번개가 떨어진다. 패링할 수 없고 이동이나 대시로 피한다."""
+    frames = None
+    mark = None
+    damage = THUNDER_DAMAGE
+
+    def __init__(self, x):
+        if ThunderStrike.frames is None:
+            ThunderStrike.frames = [load_image(f'Resources/thunder/{i:02d}.png') for i in range(1, 10)]
+            ThunderStrike.mark = load_image('Resources/boss/thunder_mark.png')
+            SDL_SetTextureBlendMode(ThunderStrike.mark.texture, SDL_BLENDMODE_ADD)
+        self.x = x
+        self.age = 0.0
+        self.struck = False
+        self.hit_done = False
+        game_world.add_collision_pair('enemy_attack:clone', self, None)
+        game_world.add_collision_pair('enemy_attack:player', self, None)
+
+    def striking(self):
+        t = self.age - THUNDER_WARN
+        return THUNDER_HIT[0] <= t <= THUNDER_HIT[1]
+
+    def update(self):
+        self.age += game_framework.frame_time
+        if not self.struck and self.age >= THUNDER_WARN:
+            self.struck = True
+            sound.play('thunder')
+        if self.age >= THUNDER_WARN + THUNDER_TIME:
+            game_world.remove_object(self)
+
+    def get_bb(self):
+        if not self.striking():
+            return 0.0, -9999.0, 0.0, -9999.0                    # 아직 맞지 않는다
+        return self.x - THUNDER_HALF, 0.0, self.x + THUNDER_HALF, 520.0
+
+    def hit_target(self):
+        pass                                                      # 분신이 대신 맞아도 번개는 계속 친다
+
+    def handle_collision(self, group, other):
+        if group == 'enemy_attack:player' and not self.hit_done:
+            if other.take_hit(self.damage, self.x):
+                self.hit_done = True
+
+    def draw(self):
+        sx = camera.to_screen_x(self.x)
+        if self.age < THUNDER_WARN:                              # 예고: 바닥의 표시가 점점 진해진다
+            p = self.age / THUNDER_WARN
+            ThunderStrike.mark.opacify(0.3 + 0.7 * p)
+            w = (70 + 30 * math.sin(self.age * 18)) * camera.scale
+            ThunderStrike.mark.draw(sx, camera.to_screen_y(8.0), w, w * 0.25)
+            ThunderStrike.mark.opacify(1.0)
+            return
+        t = self.age - THUNDER_WARN
+        frame = ThunderStrike.frames[min(int(t / THUNDER_TIME * len(ThunderStrike.frames)), len(ThunderStrike.frames) - 1)]
+        top = camera.to_screen_y(520.0)
+        bottom = camera.to_screen_y(0.0)
+        frame.draw(sx, (top + bottom) / 2, 150 * camera.scale, top - bottom)
+
+
+class Necromancer:
+    """보스 네크로맨서. 사슬이 있는 동안 무적이고, 기절했을 때만 피해를 입는다."""
+    image = None
+    shield = None
+    chain_image = None
+
+    def __init__(self, room, player):
+        if Necromancer.image is None:
+            Necromancer.image = load_image(SHEET)
+            Necromancer.shield = load_image('Resources/boss/shield_red.png')
+            Necromancer.chain_image = load_image('Resources/boss/chain.png')
+            ChainSoldier.chain_icon = Necromancer.chain_image
+        self.room = room
+        self.player = player
+        self.x = M(495.0)
+        self.facing = -1
+        self.hp = MAX_HP
+        self.phase = 1
+        self.phase2_pending = False
+        self.state = 'SLEEP'                 # SLEEP(방에 들어오기 전) INTRO IDLE MOVE CAST SUMMON STUN DYING DEAD
+        self.timer = 0.0
+        self.age = 0.0
+        self.chains = CHAINS
+        self.minions = []
+        self.hit_sources = deque(maxlen=30)
+        self.flash = 0.0                     # 맞았을 때 흰색으로 번쩍이는 남은 시간
+        self.fire_cd = 2.0
+        self.summon_cd = 0.8
+        self.thunder_cd = 3.0
+        self.idle_time = 1.0
+        self.dest = self.x
+        self.shots = []                      # 예약된 불덩이 [남은 시간, 높이]
+        self.fire_done = False
+        self.summon_done = False
+        self.summon_side = 0
+        self.thunder_done = False
+        self.casting_thunder = False
+
+    # ---- 충돌 ----
+    def is_alive(self):
+        return self.state not in ('DYING', 'DEAD')
+
+    def vulnerable(self):
+        return self.state == 'STUN'
+
+    def get_bb(self):
+        return self.x - HALF_WIDTH, 0.0, self.x + HALF_WIDTH, HEIGHT
+
+    def handle_collision(self, group, other):
+        if group in HIT_GROUPS:
+            self.take_hit(other.damage, other, other.slowmo, group)
+
+    def take_hit(self, damage, source, slowmo=0.0, group=None):
+        if not self.is_alive() or source in self.hit_sources:
+            return False
+        self.hit_sources.append(source)
+        if not self.vulnerable():
+            sound.play('block')              # 사슬 보호 중: 통하지 않는다
+            return False
+        self.hp = max(0, self.hp - damage)
+        self.flash = 0.12
+        if self.hp <= 0:
+            self.begin_dying()
+        elif self.hp <= PHASE2_HP and self.phase == 1:
+            self.phase2_pending = True       # 기절이 끝나면 2페이즈
+        return True
+
+    # ---- 시작과 끝 ----
+    def begin_intro(self):
+        self.state, self.timer = 'INTRO', 0.0
+        sound.play('boss_roar')
+
+    def begin_dying(self):
+        self.state, self.timer = 'DYING', 0.0
+        self.clear_minions()
+        self.shots.clear()
+        sound.play('explosion')
+        game_world.remove_collision_object(self)
+        for i in range(3):
+            game_world.add_object(SoulOrb(self.x + (i - 1) * 40.0, 70.0, self.player), 2)
+
+    # ---- 사슬과 병사 ----
+    def clear_minions(self):
+        for m in self.minions:
+            if m.state != 'DEAD':
+                game_world.remove_collision_object(m)
+                game_world.remove_object(m)
+        self.minions = []
+
+    def chain_soldier_died(self, soldier):
+        if soldier in self.minions:
+            self.minions.remove(soldier)
+        if self.chains > 0 and self.state not in ('STUN', 'DYING', 'DEAD'):
+            self.chains -= 1
+            sound.play('chain_break')
+            game_world.add_object(MagicHit(self.x + (self.chains - 1) * 60.0, BODY_CENTER + 40.0), 2)
+            if self.chains == 0:
+                self.begin_stun()
+
+    def begin_stun(self):
+        self.clear_minions()
+        self.shots.clear()
+        self.state, self.timer = 'STUN', 0.0
+        sound.play('boss_roar')
+
+    def spawn_minion(self, x):
+        side_bounds = (M(ROOM_MIN_M), M(ROOM_MAX_M))
+        soldier = ChainSoldier(x, self.player, self, facing=-1 if x > self.player.x else 1, bounds=side_bounds)
+        game_world.add_object(soldier, 1)
+        register_enemy(soldier)
+        self.minions.append(soldier)
+
+    # ---- 행동 선택 ----
+    def target(self):
+        return Clone.current or self.player           # 분신을 먼저 노린다
+
+    def choose_action(self):
+        if self.phase2_pending:
+            self.phase2_pending = False
+            self.phase = 2
+            self.chains = CHAINS                      # 2페이즈: 사슬 재생성
+            self.start_summon(spawn=False)            # 포효만 하고 사슬 병사는 이어서
+            self.summon_cd = 1.0
+            return
+        need_minions = self.chains > 0 and len(self.minions) < min(MAX_MINIONS, self.chains)
+        if need_minions and self.summon_cd <= 0.0:
+            self.start_summon(spawn=True)
+        elif self.fire_cd <= 0.0:
+            self.start_cast()
+        elif self.phase == 2 and self.thunder_cd <= 0.0:
+            self.start_thunder()
+        else:
+            self.start_move()
+
+    def start_summon(self, spawn):
+        self.state, self.timer = 'SUMMON', 0.0
+        self.summon_done = not spawn
+        sound.play('boss_roar')
+
+    def start_cast(self):
+        self.state, self.timer = 'CAST', 0.0
+        self.fire_done = False
+        self.casting_thunder = False
+        self.facing = 1 if self.target().x > self.x else -1
+
+    def thunder_targets(self):
+        """번개가 떨어질 자리: 주인공 위치와, 도망칠 곳을 막는 근처 한 곳."""
+        px = self.player.x
+        other = px + random.choice((-1, 1)) * M(random.uniform(4.0, 7.0))
+        other = max(M(ROOM_MIN_M + 2.0), min(M(ROOM_MAX_M - 2.0), other))
+        return [px, other]
+
+    def start_thunder(self):
+        self.state, self.timer = 'CAST', 0.0
+        self.fire_done = True                         # 불덩이는 쏘지 않는다
+        self.casting_thunder = True
+        self.thunder_done = False
+        self.facing = 1 if self.player.x > self.x else -1
+        self.thunder_cd = THUNDER_COOLDOWN
+
+    def start_move(self):
+        self.state, self.timer = 'MOVE', 0.0
+        if abs(self.player.x - self.x) < M(KEEP_AWAY_M):          # 가까이 오면 반대쪽으로 물러난다
+            self.dest = M(MOVE_MAX_M if self.player.x < self.x else MOVE_MIN_M)
+        else:
+            self.dest = M(random.uniform(MOVE_MIN_M, MOVE_MAX_M))
+        self.idle_time = random.uniform(0.5, 1.0)
+
+    def shoot(self, height):
+        target = self.target()
+        direction = 1 if target.x > self.x else -1
+        self.facing = direction
+        game_world.add_object(EnemyOrb(self.x + direction * 55.0, height, direction), 2)
+        sound.play('flame_fire')
+
+    # ---- 갱신 ----
+    def update(self):
+        dt = game_framework.frame_time
+        self.age += dt
+        self.timer += dt
+        self.flash = max(0.0, self.flash - dt)
+        if self.state == 'SLEEP' or self.state == 'DEAD':
+            return
+        if self.state == 'DYING':
+            if self.timer >= DYING_TIME:
+                self.state = 'DEAD'
+                self.room.on_boss_dead()
+                game_world.remove_object(self)
+            return
+        if self.state == 'INTRO':
+            if self.timer >= INTRO_TIME:
+                self.state, self.timer = 'IDLE', 0.0
+            return
+        if self.state == 'STUN':
+            if self.timer >= STUN_TIME:
+                self.chains = CHAINS                          # 기절이 끝나면 사슬이 다시 생긴다
+                self.summon_cd = 1.5
+                self.state, self.timer = 'IDLE', 0.0
+                if self.hp <= PHASE2_HP and self.phase == 1:
+                    self.phase2_pending = True
+            return
+
+        self.fire_cd -= dt
+        self.summon_cd -= dt
+        self.thunder_cd -= dt
+        for shot in self.shots:
+            shot[0] -= dt
+        for shot in [s for s in self.shots if s[0] <= 0.0]:
+            self.shots.remove(shot)
+            self.shoot(shot[1])
+
+        if self.state == 'CAST':
+            if not self.fire_done and self.timer >= FIRE_AT:
+                self.fire_done = True
+                self.shoot(FIREBALL_LOW)
+                if self.phase == 2:
+                    self.shots.append([SECOND_SHOT_DELAY, FIREBALL_HIGH])     # 2연발
+                self.fire_cd = FIRE_COOLDOWN[self.phase]
+            if self.casting_thunder and not self.thunder_done and self.timer >= THUNDER_CAST_AT:
+                self.thunder_done = True
+                for x in self.thunder_targets():
+                    game_world.add_object(ThunderStrike(x), 2)
+            if self.timer >= CAST_TIME[FIRE_ROW[self.phase]]:
+                self.state, self.timer = 'IDLE', 0.0
+                self.idle_time = 0.5
+        elif self.state == 'SUMMON':
+            if not self.summon_done and self.timer >= SUMMON_AT:
+                self.summon_done = True
+                self.summon_cd = SUMMON_COOLDOWN[self.phase]
+                both = len(self.minions) == 0 and self.chains >= 2          # 처음엔 양쪽에서 두 마리 (2+1 소환)
+                for side in ((-1, 1) if both else (self.pick_side(),)):
+                    self.open_portal(side)
+            if self.timer >= SUMMON_TIME:
+                self.state, self.timer = 'IDLE', 0.0
+                self.idle_time = 0.6
+        elif self.state == 'MOVE':
+            direction = 1 if self.dest > self.x else -1
+            step = M(MOVE_SPEED_MPS) * dt
+            if abs(self.dest - self.x) <= step:
+                self.x = self.dest
+                self.state, self.timer = 'IDLE', 0.0
+            else:
+                self.x += direction * step
+                self.facing = 1 if self.target().x > self.x else -1
+            if self.timer >= 3.0:
+                self.state, self.timer = 'IDLE', 0.0
+        elif self.state == 'IDLE':
+            self.facing = 1 if self.target().x > self.x else -1
+            if self.timer >= self.idle_time:
+                self.choose_action()
+        self.x = max(M(ROOM_MIN_M) + HALF_WIDTH, min(M(ROOM_MAX_M) - HALF_WIDTH, self.x))
+
+    def pick_side(self):
+        """포탈을 열 쪽: 주인공에서 먼 쪽 (등 뒤를 노린다)."""
+        return -1 if self.player.x > M(CENTER_M) else 1
+
+    def open_portal(self, side):
+        x = M(CENTER_M + side * PORTAL_OFFSET_M)
+        game_world.add_object(SummonPortal(x, self.spawn_minion), 2)
+
+    # ---- 그리기 ----
+    def frame_for(self):
+        """(행 이름, 프레임 번호)"""
+        s = self.state
+        if s in ('SLEEP', 'IDLE'):
+            return 'IDLE', int(self.age * 8) % ROWS['IDLE'][1]
+        if s == 'MOVE':
+            return 'MOVE', int(self.age * 10) % ROWS['MOVE'][1]
+        if s == 'CAST':
+            row = FIRE_ROW[self.phase]
+            frames = ROWS[row][1]
+            return row, min(int(self.timer / CAST_TIME[row] * frames), frames - 1)
+        if s in ('SUMMON', 'INTRO'):
+            duration = SUMMON_TIME if s == 'SUMMON' else INTRO_TIME
+            frames = ROWS['SUMMON'][1]
+            return 'SUMMON', min(int(self.timer / duration * frames), frames - 1)
+        if s == 'STUN':
+            return 'HURT', 0 if self.flash <= 0.0 else 1
+        if s in ('DYING', 'DEAD'):
+            frames = ROWS['DEAD'][1]
+            return 'DEAD', min(int(self.timer / DYING_TIME * frames), frames - 1)
+        return 'IDLE', 0
+
+    def draw_chains(self):
+        if self.chains <= 0 or self.state in ('DYING', 'DEAD', 'SLEEP'):
+            return
+        scale = camera.scale
+        for i in range(self.chains):
+            dx = (i - 1) * 60.0 + 10.0 * math.sin(self.age * 2 + i)            # 약간 흔들린다
+            sx = camera.to_screen_x(self.x + dx)
+            top = camera.canvas_h
+            bottom = camera.to_screen_y(BODY_CENTER + 55.0)
+            link_h = 32 * 1.4 * scale
+            y = bottom
+            while y < top + link_h:
+                Necromancer.chain_image.draw(sx, y + link_h / 2, 16 * 1.4 * scale, link_h)
+                y += link_h * 0.82
+
+    def draw(self):
+        if self.state == 'DEAD':
+            return
+        row, frame = self.frame_for()
+        r, count = ROWS[row]
+        src_y = (SHEET_ROWS - 1 - r) * FRAME_H
+        w, h = FRAME_W * SCALE * camera.scale, FRAME_H * SCALE * camera.scale
+        sy = camera.to_screen_y((FRAME_H / 2 - FOOT_OFFSET) * SCALE)
+        flip = 'h' if self.facing < 0 else ''
+        if self.state == 'STUN':
+            wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
+            Necromancer.image.opacify(0.7 + 0.3 * math.sin(self.age * 20))
+        else:
+            wobble = 0.0
+        sx = camera.to_screen_x(self.x + wobble)
+        Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, 0, flip, sx, sy, w, h)
+        Necromancer.image.opacify(1.0)
+        if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
+            alpha = 0.55 + 0.25 * math.sin(self.age * 4)
+            Necromancer.shield.opacify(alpha)
+            f = int(self.age * 6) % 3
+            size = 165 * camera.scale
+            Necromancer.shield.clip_draw(f * 64, 0, 64, 64, sx, camera.to_screen_y(BODY_CENTER), size, size)
+            Necromancer.shield.opacify(1.0)
+        self.draw_chains()
+
+
+class BossRoom:
+    """보스방 진행을 맡는다: 입구 감지 -> 문 닫기와 카메라 고정 -> 전투 -> 승리."""
+    door = None
+
+    def __init__(self, player):
+        if BossRoom.door is None:
+            BossRoom.door = load_image('Resources/boss/door.png')
+            SDL_SetTextureBlendMode(BossRoom.door.texture, SDL_BLENDMODE_ADD)
+        self.player = player
+        self.state = 'WAIT'                  # WAIT -> FIGHT -> WON
+        self.age = 0.0
+        self.door_progress = 0.0             # 0 열림 ~ 1 닫힘
+        self.won = False
+        self.win_timer = -1.0
+        self.boss = Necromancer(self, player)
+        game_world.add_object(self.boss, 1)
+        register_enemy(self.boss)
+
+    def active(self):
+        return self.state == 'FIGHT'
+
+    def update(self):
+        dt = game_framework.frame_time
+        self.age += dt
+        if self.state == 'WAIT':
+            if not self.player.dead and self.player.x >= M(TRIGGER_M):
+                self.begin_fight()
+        elif self.state == 'FIGHT':
+            self.door_progress = min(1.0, self.door_progress + dt / DOOR_FADE)
+        elif self.state == 'WON':
+            self.door_progress = max(0.0, self.door_progress - dt / DOOR_FADE)
+            if self.win_timer >= 0.0:
+                self.win_timer += dt
+                if self.win_timer >= WIN_DELAY and not self.won:
+                    self.won = True
+                    sound.play('victory')
+                    level.checkpoint_x = None            # 엔딩 뒤 R 은 처음부터 다시 시작
+
+    def begin_fight(self):
+        self.state = 'FIGHT'
+        level.lock_walls(ROOM_MIN_M, ROOM_MAX_M)
+        camera.lock(M(CENTER_M))
+        self.boss.begin_intro()
+        Notice.show('네크로맨서: 사슬을 쥔 병사를 쓰러뜨려 사슬을 끊으세요', 5.0)
+
+    def on_boss_dead(self):
+        self.state = 'WON'
+        self.win_timer = 0.0
+        level.lock_walls(-4.0, ROOM_MAX_M, sealed=False)      # 문이 열린다
+        camera.unlock()
+
+    def draw(self):
+        if self.door_progress <= 0.0:
+            return
+        x = camera.to_screen_x(M(ROOM_MIN_M))
+        alpha = self.door_progress * (0.75 + 0.25 * math.sin(self.age * 5))
+        BossRoom.door.opacify(alpha)
+        h = camera.canvas_h
+        tile = 64 * 1.6 * camera.scale
+        y = 0.0
+        while y < h:
+            BossRoom.door.draw(x + 14 * camera.scale, y + tile / 2, 32 * 1.6 * camera.scale, tile)
+            y += tile
+        BossRoom.door.opacify(1.0)
