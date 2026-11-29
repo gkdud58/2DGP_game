@@ -5,6 +5,7 @@ from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r
 
 import camera
 import game_framework
+import bgm
 import game_world
 import level
 from background import Background
@@ -40,6 +41,7 @@ def restart():
 def init():
     global character, stage
     camera.init()
+    bgm.play()                        # 배경음악 (이미 재생 중이면 그대로 둔다)
 
     game_world.add_object(Background(), 0)
 
