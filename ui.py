@@ -230,42 +230,73 @@ class SettingsPanel:
             button.draw()
 
 
-INFO_LINES = (
-    (('조작', 'CONTROLS'), True),
-    (('A · D  이동      Space  점프 (공중에서 한 번 더 = 대시)', 'A D move    Space jump (again in air = dash)'), False),
-    (('좌클릭  마법 공격        우클릭  패링', 'Left click magic    Right click parry'), False),
-    (('Q  분신 놓기 (다시 누르면 돌아가기)', 'Q clone (press again to return)'), False),
-    (('E  푸른 화염 (혼 2개)      R  재시작      ESC  메뉴', 'E blue flame (2 souls)    R restart    ESC menu'), False),
-    (('', ''), False),
-    (('게임', 'GAME'), True),
-    (('혼을 모아 숲의 끝 네크로맨서를 쓰러뜨리세요', 'Collect souls and defeat the Necromancer'), False),
-    (('', ''), False),
-    (('음악  Nordic Exploration - Forgotten Forest', 'Music  Nordic Exploration - Forgotten Forest'), False),
-    (('Shadow  |  Python + pico2d', 'Shadow  |  Python + pico2d'), False),
+# 정보 창 내용: 조작 (키, 설명)
+CONTROLS = (
+    ('A  /  D', '이동'),
+    ('Space', '점프  (공중에서 한 번 더 누르면 대시)'),
+    ('좌클릭', '마법 공격  (마우스 방향)'),
+    ('우클릭', '패링  (적의 공격을 막고 혼을 얻는다)'),
+    ('Q', '분신 놓기  (다시 누르면 돌아간다)'),
+    ('E', '푸른 화염  (혼 구슬 2개)'),
+    ('R', '다시 시작  (쓰러졌을 때)'),
+    ('ESC', '메뉴'),
 )
+GOAL = ('적을 쓰러뜨려 혼을 모으고,', '숲의 끝에 있는 네크로맨서를 쓰러뜨리세요.')
+CREDITS = ('음악  Nordic Exploration - Forgotten Forest', '글꼴  Galmuri11  |  Python + pico2d')
+
+
+def draw_text_left(text, korean, x, cy, frac, color, shadow=True):
+    """글자를 x 에서부터 왼쪽 맞춤으로 그린다."""
+    font, size = font_for(frac, korean)
+    if shadow:
+        font.draw(x + max(1, size // 14), cy - max(1, size // 14), text, (4, 8, 18))
+    font.draw(x, cy, text, color)
 
 
 class InfoPanel:
-    """조작법과 게임 설명 창 (타이틀과 일시정지 메뉴가 같이 쓴다)."""
+    """조작법과 게임 설명 창 (타이틀과 일시정지 메뉴가 같이 쓴다).
+
+    위에서부터 [조작] 키와 설명을 두 줄 칸으로 나란히, [목표], 맨 아래에 만든 이야기를 작게 보여 준다.
+    """
 
     def __init__(self, on_back):
-        self.buttons = [back_button(on_back)]
+        w, h = camera.canvas_w, camera.canvas_h
+        self.buttons = [Button('back', w / 2, h * 0.12, h * 0.30, on_back)]
 
     def handle_event(self, event):
         handle_buttons(event, self.buttons)
 
+    def heading(self, text, y):
+        w, h = camera.canvas_w, camera.canvas_h
+        pw = h * 0.96
+        draw_text(text, True, w / 2, y, 0.034, (150, 200, 255), shadow=False)
+        line = h * 0.0035
+        for side in (-1, 1):                                   # 제목 양옆의 가는 줄
+            width = pw * 0.30
+            images['gray'].draw(w / 2 + side * (pw * 0.075 + fonts.text_width(text, fonts.snap(h * 0.034)) / 2 + width / 2),
+                                y + h * 0.012, width, max(1, line))
+
     def draw(self):
         w, h = camera.canvas_w, camera.canvas_h
-        pw, ph = draw_panel('info')
-        y = h / 2 + ph * 0.27
-        step = h * 0.036
-        for (ko, en), heading in INFO_LINES:
-            text, korean = (ko, True) if KO_PATH else (en, False)
-            if text:
-                color = (150, 200, 255) if heading else (215, 225, 245)
-                draw_text(text, korean, w / 2, y, 0.029 if not heading else 0.032, color, shadow=False)
-                y -= step
-            else:
-                y -= step * 0.5                           # 빈 줄은 반만
+        pw = h * 0.96
+        images['panel'].draw(w / 2, h / 2, pw, h * 0.88)
+        draw_text(label('info')[0], True, w / 2, h * 0.885, 0.055, (225, 235, 255))
+        key_x = w / 2 - pw * 0.40
+        desc_x = w / 2 - pw * 0.17
+        self.heading('조작', h * 0.805)
+        y = h * 0.745
+        for keys, desc in CONTROLS:
+            draw_text_left(keys, True, key_x, y, 0.031, (255, 222, 140), shadow=False)
+            draw_text_left(desc, True, desc_x, y, 0.029, (222, 232, 248), shadow=False)
+            y -= h * 0.043
+        self.heading('목표', h * 0.385)
+        y = h * 0.335
+        for line in GOAL:
+            draw_text(line, True, w / 2, y, 0.029, (222, 232, 248), shadow=False)
+            y -= h * 0.040
+        y = h * 0.245
+        for line in CREDITS:
+            draw_text(line, True, w / 2, y, 0.024, (130, 150, 185), shadow=False)
+            y -= h * 0.042
         for button in self.buttons:
             button.draw()
