@@ -85,6 +85,11 @@ FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클�
 FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
 
 
+SHIELD_SIZE = 165.0       # 붉은 보호막 지름 (월드 픽셀). 사슬이 이 가장자리에 붙는다
+LINK_STEP = 8.0           # 사슬 고리 사이 간격 (월드 픽셀). 고리보다 작아서 서로 겹쳐 이어진다
+LINK_W, LINK_H = 13.0, 13.0   # 고리 하나의 그림 크기
+
+
 class Fireball:
     """보스의 불덩이. 목표(분신이 있으면 분신, 없으면 주인공)를 향해 위아래 좌우 모두 방향을 틀며 쫓아간다.
 
@@ -549,20 +554,48 @@ class Necromancer:
             return 'DEAD', min(int(self.timer / DYING_TIME * frames), frames - 1)
         return 'IDLE', 0
 
+    def chain_points(self, slot):
+        """사슬 하나가 지나는 곡선(월드 좌표 점 목록): 화면 위쪽 높은 곳에서 보호막 가장자리까지 완만하게 늘어진다.
+
+        두 점 사이를 2차 곡선으로 이어서 꺾이지 않고 부드럽고, 약간 늘어져 처지며 천천히 흔들린다.
+        """
+        radius = SHIELD_SIZE / 2.0
+        angle = math.radians(90 - (slot - 1) * 38)                      # 보호막 윗부분의 서로 다른 세 지점
+        end = (self.x + math.cos(angle) * radius, BODY_CENTER + math.sin(angle) * radius)
+        start = (self.x + (slot - 1) * 190.0, BODY_CENTER + 560.0)       # 화면 밖 위쪽에 매달린 곳
+        sway = math.sin(self.age * 1.3 + slot * 1.7) * 14.0
+        mid = ((start[0] + end[0]) / 2 + sway, (start[1] + end[1]) / 2 - 70.0)     # 가운데가 아래로 처진다
+        points = []
+        for k in range(61):
+            t = k / 60.0
+            u = 1.0 - t
+            points.append((u * u * start[0] + 2 * u * t * mid[0] + t * t * end[0],
+                           u * u * start[1] + 2 * u * t * mid[1] + t * t * end[1]))
+        return points
+
     def draw_chains(self):
+        """사슬: 곡선을 따라 고리를 일정한 간격으로 겹쳐 놓는다 (앞을 보는 고리와 옆을 보는 고리를 번갈아)."""
         if self.chains <= 0 or self.state in ('DYING', 'DEAD', 'SLEEP'):
             return
-        scale = camera.scale
-        for i in range(self.chains):
-            dx = (i - 1) * 60.0 + 10.0 * math.sin(self.age * 2 + i)            # 약간 흔들린다
-            sx = camera.to_screen_x(self.x + dx)
-            top = camera.canvas_h
-            bottom = camera.to_screen_y(BODY_CENTER + 55.0)
-            link_h = 32 * 1.4 * scale
-            y = bottom
-            while y < top + link_h:
-                Necromancer.chain_image.draw(sx, y + link_h / 2, 16 * 1.4 * scale, link_h)
-                y += link_h * 0.82
+        image = Necromancer.chain_image
+        for slot in range(self.chains):
+            points = self.chain_points(slot)
+            carried = 0.0                                                # 지난 고리 이후로 이동한 길이
+            link = 0
+            for (x0, y0), (x1, y1) in zip(points, points[1:]):
+                seg = math.hypot(x1 - x0, y1 - y0)
+                walked = 0.0
+                while carried + (seg - walked) >= LINK_STEP:
+                    walked += LINK_STEP - carried
+                    carried = 0.0
+                    t = walked / seg if seg else 0.0
+                    px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                    angle = math.atan2(y1 - y0, x1 - x0) - math.pi / 2         # 그림은 세로로 서 있다
+                    sy_src = 16 if link % 2 == 0 else 0                          # 위쪽 절반: 앞을 보는 고리 / 아래 절반: 옆 고리
+                    image.clip_composite_draw(0, sy_src, 16, 16, angle, '', camera.to_screen_x(px),
+                                              camera.to_screen_y(py), LINK_W * camera.scale, LINK_H * camera.scale)
+                    link += 1
+                carried += seg - walked
 
     def draw(self):
         if self.state == 'DEAD':
@@ -585,7 +618,7 @@ class Necromancer:
             alpha = 0.55 + 0.25 * math.sin(self.age * 4)
             Necromancer.shield.opacify(alpha)
             f = int(self.age * 6) % 3
-            size = 165 * camera.scale
+            size = SHIELD_SIZE * camera.scale
             Necromancer.shield.clip_draw(f * 64, 0, 64, 64, sx, camera.to_screen_y(BODY_CENTER), size, size)
             Necromancer.shield.opacify(1.0)
         self.draw_chains()
