@@ -36,7 +36,10 @@
     },
     {
       "id": "B", "type": "jump", "name": "끊어진 길", "x": [182, 227],
-      "hint": "틈이 넓으면 공중 대시로 건너세요. 떨어지면 체력이 깎입니다",
+      "hint": "발판 위의 적과 싸우며 건너세요. 틈이 넓으면 공중 대시를 쓰세요",
+      "rooms": [
+        {"id": "B-a", "enemies": [{"type": "soldier", "x": 191}, {"type": "archer", "x": 198}, {"type": "soldier", "x": 216}, {"type": "vampire", "x": 222}]}
+      ],
       "pits": [{"x": [186, 214]}],
       "platforms": [
         {"x": [189, 193], "height": 1.5},
