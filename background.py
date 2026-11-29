@@ -48,6 +48,9 @@ class Background:
                 x += tile_w
 
 
+FRONT_DROP = 10.0           # 맨 앞 바닥 층을 이만큼(월드 픽셀) 아래로 내려 그린다
+
+
 class FrontGround:
     """배경 맨 앞의 바닥 층(Layer_0000). 모든 그림(캐릭터, 적, 체크포인트, 발판, 효과)보다 앞에 그린다.
 
@@ -87,5 +90,5 @@ class FrontGround:
                 if b - a >= 1.0:
                     src_x = int((a - t0) / tile_w * SRC_W)
                     src_w = max(1, int(round((b - a) / tile_w * SRC_W)))
-                    self.image.clip_draw_to_origin(src_x, 0, src_w, VISIBLE_H, a, 0, b - a, camera.canvas_h)
+                    self.image.clip_draw_to_origin(src_x, 0, src_w, VISIBLE_H, a, -FRONT_DROP * camera.scale, b - a, camera.canvas_h)
                 t0 += tile_w
