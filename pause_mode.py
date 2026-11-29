@@ -99,7 +99,6 @@ def render():
     ui.dim(0.6)
     w, h = camera.canvas_w, camera.canvas_h
     if screen == 'MENU':
-        ui.draw_text(*ui.label('paused'), w / 2, h * 0.77, 0.065, (214, 228, 255))
         for button in menu_buttons:
             button.draw()
     elif screen == 'SETTINGS':
