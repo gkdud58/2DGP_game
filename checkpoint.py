@@ -1,7 +1,7 @@
 import math
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD, SDL_SetTextureScaleMode, SDL_ScaleModeLinear
 
 import camera
 import game_framework
@@ -26,6 +26,7 @@ class Checkpoint:
     def __init__(self, x, height, player):
         if Checkpoint.lamp is None:
             Checkpoint.lamp = load_image('Resources/field/checkpoint.png')
+            SDL_SetTextureScaleMode(Checkpoint.lamp.texture, SDL_ScaleModeLinear)    # 도트처럼 각지지 않고 부드럽게 보이도록
             Checkpoint.glow = load_image('Resources/effect/soul_glow.png')
             SDL_SetTextureBlendMode(Checkpoint.glow.texture, SDL_BLENDMODE_ADD)
         self.x, self.h = x, height
@@ -64,10 +65,10 @@ class Checkpoint:
         if self.lit:
             pulse = 0.85 + 0.15 * math.sin(self.age * 7.0 + math.sin(self.age * 2.3) * 2.0)    # 불꽃이 일렁인다
             # 겹쳐 그려서 중심은 눈부시게 하얗고 바깥은 넓게 번지는 밝은 불빛 (가산 합성)
-            for size, alpha in ((280, 0.42), (170, 0.62), (100, 0.75), (46, 0.85)):
+            for size, alpha in ((260, 0.22), (150, 0.34), (86, 0.42), (40, 0.50)):
                 glow.opacify(min(1.0, alpha * pulse))
                 glow.draw(sx, fy, size * scale * pulse, size * scale * pulse)
-            glow.opacify(0.45 * pulse)                       # 돌기둥도 불빛을 받아 푸르게 밝아진다
+            glow.opacify(0.22 * pulse)                       # 돌기둥도 불빛을 받아 푸르게 밝아진다
             glow.draw(sx, camera.to_screen_y(self.h + LAMP_H * 0.55), 150 * scale, 190 * scale)
             glow.opacify(1.0)
         else:
