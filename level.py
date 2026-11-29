@@ -39,8 +39,16 @@ def max_x():
 
 
 def clamp(x, margin=0.0):
-    """x 를 벽 안으로 되돌린다. margin 은 몸 반너비(월드 픽셀) - 몸이 벽을 파고들지 않게 한다."""
-    return max(min_x() + margin, min(max_x() - margin, x))
+    """x 를 벽 안으로 되돌린다. margin 은 몸 반너비(월드 픽셀) - 몸이 벽을 파고들지 않게 한다.
+
+    카메라가 고정된 보스방에서는 화면 가로 끝도 벽이 된다 (화면 비율이 달라 화면이 방보다 좁아도 화면 밖으로 못 나간다).
+    """
+    low, high = min_x(), max_x()
+    if camera.locked:
+        half_view = camera.canvas_w / 2.0 / camera.scale          # 화면 가로의 절반 (월드 픽셀)
+        low = max(low, camera.lock_x - half_view)
+        high = min(high, camera.lock_x + half_view)
+    return max(low + margin, min(high - margin, x))
 
 
 def lock_walls(min_m, max_m, sealed=True):
