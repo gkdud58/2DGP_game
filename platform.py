@@ -86,6 +86,6 @@ class MovingPlatform(Platform):
         self.age += game_framework.frame_time
         s = self.surface
         width = s.x1 - s.x0
-        new_x0 = self.start0 + self.amplitude * (1 + math.sin(self.age * self.omega - math.pi / 2)) - self.amplitude
+        new_x0 = self.start0 + self.amplitude * math.sin(self.age * self.omega)
         s.dx = new_x0 - s.x0
         s.x0, s.x1 = new_x0, new_x0 + width
