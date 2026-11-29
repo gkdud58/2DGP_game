@@ -179,6 +179,59 @@ class ChainBat(Bat):
         self.boss.minion_gone(self)                   # 목록에서만 빠진다
 
 
+class BatRam:
+    """보라색 박쥐가 쓰러질 때 보스에게 박치기하러 날아가는 모습. 닿는 순간 보호막 조각이 하나 깨진다."""
+    START_SPEED_M = 6.0
+    ACCEL_MPS2 = 90.0
+    ARRIVE_PX = 55.0
+    MAX_TIME = 1.5
+
+    def __init__(self, boss, bat):
+        self.boss = boss
+        self.bat = bat
+        self.x, self.y = bat.x, bat.y + bat.HEIGHT / 2
+        self.speed = camera.meters(self.START_SPEED_M)
+        self.age = 0.0
+        self.facing = bat.facing
+        self.trail = []                                  # 지나온 자리 [x, y, 밝기]
+        sound.play('swing')
+
+    def update(self):
+        dt = game_framework.frame_time
+        self.age += dt
+        tx, ty = self.boss.x, self.boss.y + BODY_CENTER
+        dx, dy = tx - self.x, ty - self.y
+        dist = math.hypot(dx, dy) or 1.0
+        self.speed += camera.meters(self.ACCEL_MPS2) * dt
+        step = min(self.speed * dt, dist)
+        self.x += dx / dist * step
+        self.y += dy / dist * step
+        self.facing = 1 if dx >= 0 else -1
+        self.trail.append([self.x, self.y, 1.0])
+        for t in self.trail:
+            t[2] -= dt * 4.0
+        self.trail = [t for t in self.trail if t[2] > 0.0]
+        if dist <= self.ARRIVE_PX or self.age >= self.MAX_TIME:
+            self.boss.chain_soldier_died(self.bat)      # 부딪히는 순간 보호막 조각이 깨진다
+            for k in range(3):                           # 부딪힌 자리에 파편
+                a = random.uniform(0, math.tau)
+                game_world.add_object(MagicHit(self.x + math.cos(a) * 30, self.y + math.sin(a) * 30), 2)
+            game_world.remove_object(self)
+
+    def draw(self):
+        image = type(self.bat).images['ATTACK']
+        size = Bat.FRAME_W * Bat.SCALE * camera.scale
+        flip = 'h' if self.facing < 0 else ''
+        frame = 3 + int(self.age * 18) % 5                  # 날개를 접고 덮치는 프레임들
+        for x, y, life in self.trail:                       # 꼬리 잔상
+            image.opacify(0.35 * life)
+            image.clip_composite_draw(frame * Bat.FRAME_W, 0, Bat.FRAME_W, Bat.FRAME_H, 0, flip,
+                                      camera.to_screen_x(x), camera.to_screen_y(y), size, size)
+        image.opacify(1.0)
+        image.clip_composite_draw(frame * Bat.FRAME_W, 0, Bat.FRAME_W, Bat.FRAME_H, 0, flip,
+                                  camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
+
+
 class KeyBat(ChainBat):
     """보호막을 풀 수 있는 박쥐: 보라색 박쥐. 이 박쥐를 쓰러뜨리면 보호막 조각이 하나 깨진다."""
     _base = 'Resources/Bat_purple/'
@@ -192,7 +245,10 @@ class KeyBat(ChainBat):
         self.has_key = True
 
     def on_death(self):
-        self.boss.chain_soldier_died(self)            # 보호막 조각이 깨진다
+        """쓰러지면 그 자리에서 보스에게 박치기하러 날아간다 (닿으면 보호막 조각이 깨진다)."""
+        self.boss.minion_gone(self)
+        game_world.add_object(BatRam(self.boss, self), 2)
+        game_world.remove_object(self)                # 쓰러진 몸은 사라지고 날아가는 모습으로 이어진다
 
 
 class SummonPortal:
@@ -288,7 +344,7 @@ class Necromancer:
     image = None
     shield = None
     chain_image = None
-    arc_image = None
+    arc_images = None
     ground_shadow = None
 
     def __init__(self, room, player):
@@ -296,7 +352,8 @@ class Necromancer:
             Necromancer.image = load_image(SHEET)
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
-            Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
+            Necromancer.arc_images = [load_image('Resources/boss/shield_arc.png'), load_image('Resources/boss/shield_arc_1.png'),
+                                      load_image('Resources/boss/shield_arc_2.png')]       # 온전함 -> 금이 감 -> 많이 부서짐
             Necromancer.ground_shadow = load_image('Resources/boss/ground_shadow.png')
         self.room = room
         self.player = player
@@ -631,8 +688,12 @@ class Necromancer:
         """보호막 조각 하나가 지금 가리키는 방향(라디안, 위가 90도). 천천히 같이 돌고 있다."""
         return math.pi / 2 + self.age * ARC_SPIN + slot * math.tau / 3
 
-    def draw_arc(self, slot, scale_k=1.0, alpha=1.0, extra=0.0):
-        image = Necromancer.arc_image
+    def arc_stage(self):
+        """보호막이 얼마나 부서졌는가: 0 온전, 1 금이 감(조각 하나 깨짐), 2 많이 부서짐(조각 둘 깨짐)."""
+        return max(0, min(2, CHAINS - self.chains))
+
+    def draw_arc(self, slot, scale_k=1.0, alpha=1.0, extra=0.0, stage=None):
+        image = Necromancer.arc_images[self.arc_stage() if stage is None else stage]
         size = SHIELD_SIZE * camera.scale * scale_k
         image.opacify(alpha)
         image.composite_draw(self.arc_angle(slot) - math.pi / 2, '', camera.to_screen_x(self.x),
@@ -643,12 +704,15 @@ class Necromancer:
         """보호막 조각: 사슬이 남은 개수만큼 호가 남아 있고, 깨진 조각은 커지며 흩어진다."""
         if self.state in ('DYING', 'DEAD', 'SLEEP'):
             return
+        stage = self.arc_stage()
         pulse = 0.85 + 0.15 * math.sin(self.age * 5.0)
+        if stage > 0:                                                    # 부서질수록 깜빡이며 불안정해 보인다
+            pulse *= 0.7 + 0.3 * (0.5 + 0.5 * math.sin(self.age * (14.0 + 8.0 * stage)))
         for slot in range(self.chains):
             self.draw_arc(slot, 1.0, pulse)
-        for slot, t in self.shards:                                      # 깨지는 조각
+        for slot, t in self.shards:                                      # 깨지는 조각 (깨지기 직전 단계의 그림으로)
             p = t / ARC_BREAK_TIME
-            self.draw_arc(slot, 1.0 + 0.5 * p, 1.0 - p, extra=30.0 * p)
+            self.draw_arc(slot, 1.0 + 0.5 * p, 1.0 - p, extra=30.0 * p, stage=max(0, stage - 1))
 
     def draw(self):
         if self.state == 'DEAD':
@@ -675,7 +739,7 @@ class Necromancer:
         Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
-            alpha = 0.22 + 0.10 * math.sin(self.age * 4)            # 얇은 막: 앞의 붉은 조각이 눈에 띄게
+            alpha = (0.15 + 0.06 * math.sin(self.age * 4)) * (1.0 - 0.3 * self.arc_stage())     # 얇은 막. 부서질수록 더 옅어진다
             Necromancer.shield.opacify(alpha)
             f = int(self.age * 6) % 3
             size = SHIELD_SIZE * camera.scale
