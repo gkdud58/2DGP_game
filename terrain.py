@@ -40,7 +40,7 @@ class PitCover:
         x = left
         while x < right:
             width = min(tile, right - x)
-            image.clip_draw_to_origin(0, 0, int(PIT_TILE * width / tile) or 1, 48, x, 0, width, top)
+            image.clip_draw_to_origin(0, 1, max(1, int(PIT_TILE * width / tile) - 1), 46, x, 0, width + 1, top)   # 안쪽 칸만 써서 이음매의 가는 줄이 안 생기게
             x += tile
         image.opacify(1.0)
 
