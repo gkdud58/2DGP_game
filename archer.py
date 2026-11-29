@@ -1,5 +1,6 @@
 import camera
 import game_world
+import sound
 from enemy_attack import EnemyArrow
 from mob import Mob
 
@@ -42,6 +43,7 @@ class Archer(Mob):
         if self.state == 'ATTACK':
             if not self.released and self.timer >= RELEASE_TIME:
                 self.released = True
+                sound.play('arrow')
                 game_world.add_object(EnemyArrow(self.x + self.facing * 36.0, self.y + AIM_HEIGHT, *self.aim), 2)
             if self.timer >= self.ATTACK_TIME:
                 self.set_state('IDLE')

@@ -12,6 +12,7 @@ import camera
 import game_framework
 import game_world
 import level
+import sound
 from clone import Clone
 from enemy import HIT_GROUPS
 from soul_orb import SoulOrb
@@ -84,6 +85,7 @@ class Mob:
         self.timer = 0.0
         if self.hp <= 0:
             self.state = 'DEAD'
+            sound.play('enemy_die')
             if self.DROPS_SOUL:
                 game_world.add_object(SoulOrb(self.x, self.y + 35.0, self.player), 2)    # 쓰러지면 혼 구슬
         else:
@@ -93,7 +95,7 @@ class Mob:
         return True
 
     def on_blocked(self, source):
-        pass
+        sound.play('block')
 
     def get_parried(self):
         """공격이 패링당했다: 멍해져서 한동안 아무것도 못 한다."""

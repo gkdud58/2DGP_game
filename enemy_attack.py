@@ -5,6 +5,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+import sound
 
 ORB_SPEED_MPS = 12.0      # 날아가는 속도 (m/s)
 ORB_RANGE_M = 29.0        # 이 거리까지 가면 사라진다 (m)
@@ -144,6 +145,7 @@ class MeleeHit:
         self.age = 0.0
         self.x = attacker.x
         self.hit_done = False
+        sound.play('swing')
         game_world.add_collision_pair('parry:enemy_attack', None, self)
         game_world.add_collision_pair('enemy_attack:clone', self, None)
         game_world.add_collision_pair('enemy_attack:player', self, None)
