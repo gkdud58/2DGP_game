@@ -85,9 +85,9 @@ FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클�
 FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
 
 
-SHIELD_SIZE = 165.0       # 붉은 보호막 지름 (월드 픽셀). 사슬이 이 가장자리에 붙는다
-LINK_STEP = 7.0           # 사슬 고리 사이 간격 (월드 픽셀). 고리보다 작아서 서로 겹쳐 이어진다
-LINK_W, LINK_H = 11.0, 11.0   # 고리 하나의 그림 크기
+SHIELD_SIZE = 165.0       # 붉은 보호막 지름 (월드 픽셀)
+ARC_SPIN = 0.9            # 보호막 조각이 도는 속도 (rad/s)
+ARC_BREAK_TIME = 0.5      # 조각이 깨져 흩어지는 시간 (초)
 
 
 class Fireball:
@@ -274,12 +274,14 @@ class Necromancer:
     image = None
     shield = None
     chain_image = None
+    arc_image = None
 
     def __init__(self, room, player):
         if Necromancer.image is None:
             Necromancer.image = load_image(SHEET)
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
-            Necromancer.chain_image = load_image('Resources/boss/chain.png')
+            Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
+            Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
             ChainSoldier.chain_icon = Necromancer.chain_image
         self.room = room
         self.player = player
@@ -291,6 +293,8 @@ class Necromancer:
         self.timer = 0.0
         self.age = 0.0
         self.chains = CHAINS
+        self.prev_chains = CHAINS
+        self.shards = []                     # 깨지는 중인 보호막 조각 [번호, 지난 시간]
         self.minions = []
         self.hit_sources = deque(maxlen=30)
         self.flash = 0.0                     # 맞았을 때 흰색으로 번쩍이는 남은 시간
@@ -454,6 +458,7 @@ class Necromancer:
         self.age += dt
         self.timer += dt
         self.flash = max(0.0, self.flash - dt)
+        self.update_arcs()
         if self.state == 'SLEEP' or self.state == 'DEAD':
             return
         if self.state == 'DYING':
@@ -554,57 +559,40 @@ class Necromancer:
             return 'DEAD', min(int(self.timer / DYING_TIME * frames), frames - 1)
         return 'IDLE', 0
 
-    STRANDS = (-20, 0, 20)                 # 사슬 하나를 이루는 가닥들이 붙는 각도 차이 (도)
-    SLOT_ANGLES = (155, 90, 25)            # 사슬 세 개가 붙는 기준 각도 (도): 왼쪽, 위, 오른쪽
+    def update_arcs(self):
+        """보호막 조각이 깨진 것을 알아채서 깨지는 연출을 시작한다 (사슬이 줄어든 만큼)."""
+        if self.chains < self.prev_chains:
+            for slot in range(self.chains, self.prev_chains):
+                self.shards.append([slot, 0.0])
+                game_world.add_object(MagicHit(self.x + math.cos(self.arc_angle(slot)) * SHIELD_SIZE / 2,
+                                               BODY_CENTER + math.sin(self.arc_angle(slot)) * SHIELD_SIZE / 2), 2)
+        self.prev_chains = self.chains
+        for shard in self.shards:
+            shard[1] += game_framework.frame_time
+        self.shards = [sh for sh in self.shards if sh[1] < ARC_BREAK_TIME]
 
-    def chain_points(self, slot, strand):
-        """사슬 가닥 하나가 지나는 곡선(월드 좌표 점 목록).
+    def arc_angle(self, slot):
+        """보호막 조각 하나가 지금 가리키는 방향(라디안, 위가 90도). 천천히 같이 돌고 있다."""
+        return math.pi / 2 + self.age * ARC_SPIN + slot * math.tau / 3
 
-        보호막 가장자리의 한 점에서 바깥쪽으로 나가다가 한쪽으로 크게 휘어, 화면 밖까지 감아 도는 긴 호를 그린다.
-        (거미줄 · 새장처럼 보호막을 여러 가닥이 감싸는 모양). 사슬 하나가 세 가닥이고, 사슬이 끊어지면 그 가닥들이 한꺼번에 사라진다.
-        """
-        radius = SHIELD_SIZE / 2.0
-        a = math.radians(self.SLOT_ANGLES[slot] + self.STRANDS[strand])
-        swirl = math.radians(62 + 8 * math.sin(self.age * 0.9 + slot * 2.1 + strand))     # 휘어 도는 정도 (천천히 일렁인다)
-        cx, cy = self.x, BODY_CENTER
-        start = (cx + math.cos(a) * radius, cy + math.sin(a) * radius)
-        ctrl = (cx + math.cos(a) * 190.0, cy + math.sin(a) * 190.0)                        # 처음엔 곧게 뻗다가
-        end = (cx + math.cos(a + swirl) * 360.0, cy + math.sin(a + swirl) * 360.0)         # 멀리서 휘어 도는 끝
-        points = []
-        for k in range(71):
-            t = k / 70.0
-            u = 1.0 - t
-            points.append((u * u * start[0] + 2 * u * t * ctrl[0] + t * t * end[0],
-                           u * u * start[1] + 2 * u * t * ctrl[1] + t * t * end[1]))
-        return points
+    def draw_arc(self, slot, scale_k=1.0, alpha=1.0, extra=0.0):
+        image = Necromancer.arc_image
+        size = SHIELD_SIZE * camera.scale * scale_k
+        image.opacify(alpha)
+        image.composite_draw(self.arc_angle(slot) - math.pi / 2, '', camera.to_screen_x(self.x),
+                             camera.to_screen_y(BODY_CENTER + extra), size, size)
+        image.opacify(1.0)
 
     def draw_chains(self):
-        """사슬: 각 가닥의 곡선을 따라 고리를 일정한 간격으로 겹쳐 놓는다 (앞을 보는 고리와 옆을 보는 고리를 번갈아)."""
-        if self.chains <= 0 or self.state in ('DYING', 'DEAD', 'SLEEP'):
+        """보호막 조각: 사슬이 남은 개수만큼 호가 남아 있고, 깨진 조각은 커지며 흩어진다."""
+        if self.state in ('DYING', 'DEAD', 'SLEEP'):
             return
-        image = Necromancer.chain_image
+        pulse = 0.85 + 0.15 * math.sin(self.age * 5.0)
         for slot in range(self.chains):
-            for strand in range(len(self.STRANDS)):
-                points = self.chain_points(slot, strand)
-                carried = 0.0                                            # 지난 고리 이후로 이동한 길이
-                link = 0
-                for (x0, y0), (x1, y1) in zip(points, points[1:]):
-                    seg = math.hypot(x1 - x0, y1 - y0)
-                    walked = 0.0
-                    while carried + (seg - walked) >= LINK_STEP:
-                        walked += LINK_STEP - carried
-                        carried = 0.0
-                        t = walked / seg if seg else 0.0
-                        px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                        if py < 6.0:                                     # 땅 아래로는 그리지 않는다
-                            link += 1
-                            continue
-                        angle = math.atan2(y1 - y0, x1 - x0) - math.pi / 2     # 그림은 세로로 서 있다
-                        sy_src = 16 if link % 2 == 0 else 0                      # 위쪽 절반: 앞을 보는 고리 / 아래 절반: 옆 고리
-                        image.clip_composite_draw(0, sy_src, 16, 16, angle, '', camera.to_screen_x(px),
-                                                  camera.to_screen_y(py), LINK_W * camera.scale, LINK_H * camera.scale)
-                        link += 1
-                    carried += seg - walked
+            self.draw_arc(slot, 1.0, pulse)
+        for slot, t in self.shards:                                      # 깨지는 조각
+            p = t / ARC_BREAK_TIME
+            self.draw_arc(slot, 1.0 + 0.5 * p, 1.0 - p, extra=30.0 * p)
 
     def draw(self):
         if self.state == 'DEAD':
@@ -624,7 +612,7 @@ class Necromancer:
         Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, 0, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
-            alpha = 0.55 + 0.25 * math.sin(self.age * 4)
+            alpha = 0.22 + 0.10 * math.sin(self.age * 4)            # 얇은 막: 앞의 붉은 조각이 눈에 띄게
             Necromancer.shield.opacify(alpha)
             f = int(self.age * 6) % 3
             size = SHIELD_SIZE * camera.scale
