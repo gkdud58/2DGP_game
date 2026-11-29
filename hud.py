@@ -80,7 +80,7 @@ class GameOverBanner:
     def __init__(self, owner):
         if GameOverBanner.shade is None:
             GameOverBanner.shade = load_image('Resources/ui/dark.png')
-            GameOverBanner.font_big, _ = fonts.get(camera.canvas_h * 0.09)
+            GameOverBanner.font_big, _ = fonts.get(camera.canvas_h * 0.07)
         self.owner = owner
 
     def update(self):
@@ -91,7 +91,7 @@ class GameOverBanner:
             return
         w, h = camera.canvas_w, camera.canvas_h
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
-        font, size = fonts.get(h * 0.09)
+        font, size = fonts.get(h * 0.07)
         font.draw(w / 2 - fonts.text_width('Press R', size) / 2, h * 0.5, 'Press R', (230, 235, 255))
 
 
@@ -118,7 +118,7 @@ class Notice:
 
     def draw(self):
         for text, left, total in self.lines:
-            font, size = fonts.get(camera.canvas_h * 0.036)
+            font, size = fonts.get(camera.canvas_h * 0.030)
             fade = min(1.0, left / 0.6, (total - left) / 0.3 + 0.2)       # 나타날 때와 사라질 때 부드럽게
             width = fonts.text_width(text, size)
             shade = int(255 * max(0.0, min(1.0, fade)))
@@ -158,7 +158,7 @@ class BossBar:
             BossBar.pixels['red'].draw(cx - bar_w / 2 + bar_w * ratio / 2, cy, bar_w * ratio, bar_h)
         if not boss.vulnerable() and boss.is_alive():
             BossBar.pixels['gray'].draw(cx, cy, bar_w, bar_h * 0.35)      # 사슬 보호 중: 막대 위에 회색 줄
-        font, _ = fonts.get(h * 0.03)
+        font, _ = fonts.get(h * 0.026)
         font.draw(cx - bar_w / 2, cy + bar_h + h * 0.022, 'NECROMANCER', (235, 205, 215))
         pip = h * 0.02
         for i in range(3):                                               # 사슬 개수

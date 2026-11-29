@@ -92,7 +92,7 @@ class Button:
         text, korean = label(self.key)
         drop = self.h * 0.05 if self.hovered else 0.0           # 눌린 모양: 글자도 조금 내려간다
         color = (255, 255, 255) if self.hovered else (205, 220, 245)
-        draw_text(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.040, color)
+        draw_text(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.032, color)
 
 
 MOUSE_EVENTS = (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP)
@@ -162,7 +162,7 @@ def draw_panel(title_key):
     pw, ph = panel_size()
     images['panel'].draw(w / 2, h / 2, pw, ph)
     text, korean = label(title_key)
-    draw_text(text, korean, w / 2, h / 2 + ph * 0.36, 0.055, (225, 235, 255))
+    draw_text(text, korean, w / 2, h / 2 + ph * 0.36, 0.045, (225, 235, 255))
     return pw, ph
 
 
@@ -223,9 +223,9 @@ class SettingsPanel:
         for slider in self.sliders:
             slider.draw(k)
             text, korean = label(slider.key)
-            draw_text(text, korean, w / 2 - pw * 0.30, slider.cy - h * 0.012, 0.036, (205, 220, 245), shadow=False)
+            draw_text(text, korean, w / 2 - pw * 0.30, slider.cy - h * 0.012, 0.029, (205, 220, 245), shadow=False)
             draw_text(f'{round(slider.get() * 100)}%', False, slider.x1 + pw * 0.075, slider.cy - h * 0.012,
-                      0.034, (170, 200, 245), shadow=False)
+                      0.027, (170, 200, 245), shadow=False)
         for button in self.buttons:
             button.draw()
 
@@ -269,34 +269,34 @@ class InfoPanel:
     def heading(self, text, y):
         w, h = camera.canvas_w, camera.canvas_h
         pw = h * 0.96
-        draw_text(text, True, w / 2, y, 0.034, (150, 200, 255), shadow=False)
+        draw_text(text, True, w / 2, y, 0.028, (150, 200, 255), shadow=False)
         line = h * 0.0035
         for side in (-1, 1):                                   # 제목 양옆의 가는 줄
             width = pw * 0.30
-            images['gray'].draw(w / 2 + side * (pw * 0.075 + fonts.text_width(text, fonts.snap(h * 0.034)) / 2 + width / 2),
+            images['gray'].draw(w / 2 + side * (pw * 0.075 + fonts.text_width(text, fonts.get(h * 0.028)[1]) / 2 + width / 2),
                                 y + h * 0.012, width, max(1, line))
 
     def draw(self):
         w, h = camera.canvas_w, camera.canvas_h
         pw = h * 0.96
         images['panel'].draw(w / 2, h / 2, pw, h * 0.88)
-        draw_text(label('info')[0], True, w / 2, h * 0.885, 0.055, (225, 235, 255))
+        draw_text(label('info')[0], True, w / 2, h * 0.885, 0.045, (225, 235, 255))
         key_x = w / 2 - pw * 0.40
         desc_x = w / 2 - pw * 0.17
         self.heading('조작', h * 0.805)
         y = h * 0.745
         for keys, desc in CONTROLS:
-            draw_text_left(keys, True, key_x, y, 0.031, (255, 222, 140), shadow=False)
-            draw_text_left(desc, True, desc_x, y, 0.029, (222, 232, 248), shadow=False)
+            draw_text_left(keys, True, key_x, y, 0.025, (255, 222, 140), shadow=False)
+            draw_text_left(desc, True, desc_x, y, 0.024, (222, 232, 248), shadow=False)
             y -= h * 0.043
         self.heading('목표', h * 0.385)
         y = h * 0.335
         for line in GOAL:
-            draw_text(line, True, w / 2, y, 0.029, (222, 232, 248), shadow=False)
+            draw_text(line, True, w / 2, y, 0.024, (222, 232, 248), shadow=False)
             y -= h * 0.040
         y = h * 0.245
         for line in CREDITS:
-            draw_text(line, True, w / 2, y, 0.024, (130, 150, 185), shadow=False)
+            draw_text(line, True, w / 2, y, 0.022, (130, 150, 185), shadow=False)
             y -= h * 0.042
         for button in self.buttons:
             button.draw()
