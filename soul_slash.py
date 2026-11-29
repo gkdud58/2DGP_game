@@ -1,4 +1,5 @@
 import camera
+import sound
 import game_world
 from dash_trail import SoulSlashTrail
 from skill import Skill
@@ -25,5 +26,6 @@ class SoulSlashSkill(Skill):
         target_x = owner.x + direction * camera.meters(PLAIN_DASH_M)
         target_y = owner.y                    # 높이는 그대로 (공중에서 쓰면 공중에서 옆으로 날아간다)
         owner.air_dash_used = True
+        sound.play('dash')
         owner.start_dash(target_x, target_y)
         game_world.add_object(SoulSlashTrail(owner, None), 2)

@@ -7,6 +7,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 import camera
 import game_framework
 import game_world
+import sound
 
 BOLT_SPEED_MPS = 18.0     # 마법탄 속도 (초당 미터)
 BOLT_RANGE_M = 10.0       # 사거리 (미터). 이만큼 날아가면 사라진다
@@ -99,6 +100,7 @@ class MagicBolt:
     def pop(self, show_effect):
         if show_effect:
             game_world.add_object(MagicHit(self.x, self.y), 2)
+            sound.play('bolt_hit')
         game_world.remove_object(self)
 
     def get_bb(self):

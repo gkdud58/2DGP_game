@@ -3,6 +3,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+import sound
 from dash_trail import SoulSlashTrail
 from skill import Skill
 
@@ -82,9 +83,11 @@ class CloneSkill(Skill):
     def activate(self, owner):
         clone = Clone.current
         if clone is not None:                 # 분신이 있다: 분신에게 돌아간다
+            sound.play('dash')
             owner.start_dash(clone.x, clone.y)
             game_world.add_object(SoulSlashTrail(owner, clone), 2)
             return
         clone = Clone(owner)                  # 분신이 없다: 현재 위치에 설치한다
+        sound.play('clone_place')
         Clone.current = clone
         game_world.add_object(clone, 1)

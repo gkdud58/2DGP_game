@@ -5,6 +5,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+import sound
 from clone import Clone
 from skill import Skill
 
@@ -40,6 +41,7 @@ class Explosion:
             Explosion.image = load_image('Resources/effect/explosion.png')
         self.x, self.y = x, y             # y는 바닥에서의 높이(중심)
         self.age = 0.0
+        sound.play('explosion')
         game_world.add_collision_pair('explosion:enemy', self, None)
 
     def update(self):
@@ -142,6 +144,7 @@ class BlueFlameCharge:
             self.fire()
 
     def fire(self):
+        sound.play('flame_fire')
         for x, y, dx, dy in self.muzzles():
             game_world.add_object(BlueFlame(x, y, dx, dy), 2)
         game_world.remove_object(self)
@@ -169,5 +172,6 @@ class BlueFlameSkill(Skill):
             owner.face_dir = 1 if mouse_x > owner.x else -1     # 마우스 쪽을 바라본다
         # 바로 쏘지 않고 짧게 힘을 모은 뒤 쏜다 (모으는 동안 구슬이 커지고 시간이 살짝 느려진다)
         owner.start_cast(CHARGE_TIME, CHARGE_SEQUENCE)
+        sound.play('flame_charge')
         game_world.add_object(BlueFlameCharge(owner, Clone.current, target), 2)
         game_framework.slow_motion(CHARGE_SLOWMO, CHARGE_SLOWMO_SCALE)

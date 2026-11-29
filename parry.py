@@ -3,6 +3,7 @@ from pico2d import load_image
 import camera
 import game_framework
 import game_world
+import sound
 from clone import Clone
 from skill import Skill
 
@@ -83,6 +84,7 @@ class Parry:
         if group != 'parry:enemy_attack':
             return
         other.on_parried()                # 공격이 막힌다
+        sound.play('parry')
         self.success = True
         self.owner.add_soul(1)            # 혼 +1
         center = self.owner.BODY_HEIGHT / 2
