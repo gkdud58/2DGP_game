@@ -136,8 +136,10 @@ class MeleeHit:
     """
     damage = ORB_DAMAGE
 
-    def __init__(self, attacker, reach_m, damage, lifetime):
+    def __init__(self, attacker, reach_m, damage, lifetime, around=False):
+        """around=True 면 앞쪽이 아니라 공격하는 적 몸 둘레(공중에서 덮치는 박쥐용)에 판정이 생긴다."""
         self.attacker = attacker
+        self.around = around
         self.dir = attacker.facing
         self.reach = camera.meters(reach_m)
         self.damage = damage
@@ -157,6 +159,9 @@ class MeleeHit:
             game_world.remove_object(self)
 
     def get_bb(self):
+        if self.around:
+            r = self.reach
+            return self.x - r, self.attacker.y - 10.0, self.x + r, self.attacker.y + 46.0
         near = self.x + self.dir * camera.meters(0.2)
         far = self.x + self.dir * self.reach
         base = self.attacker.y                        # 발판 위에 서 있는 적이면 그 높이부터
