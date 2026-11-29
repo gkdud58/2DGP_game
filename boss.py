@@ -37,8 +37,8 @@ TRIGGER_M = 474.0         # 입구를 이만큼 넘으면 문이 닫히고 시�
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
-MAX_HP = 30               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다
-PHASE2_HP = 15            # 체력이 절반 이하가 되면 2페이즈
+MAX_HP = 45               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다 (30 -> 45)
+PHASE2_HP = 22            # 체력이 절반쯤 남으면 2페이즈
 SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
