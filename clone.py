@@ -10,7 +10,7 @@ from skill import Skill
 CLONE_DURATION = 6.0      # 분신이 유지되는 시간 (초)
 CLONE_ALPHA = 0.55        # 분신의 투명도
 CLONE_BLINK_TIME = 1.5    # 사라지기 전에 깜빡이기 시작하는 남은 시간 (초)
-CLONE_HALF_WIDTH = 20.0   # 분신 판정 반너비 (배경 원본 픽셀)
+CLONE_HALF_WIDTH = 18.0   # 분신 판정 반너비 (배경 원본 픽셀)
 FLAME_OFFSET = (8.0, 7.0)   # 분신 불꽃 위치: 몸 중심에서 (앞쪽, 위쪽) 도트 (걷기 첫 프레임과 같다)
 
 
@@ -37,8 +37,9 @@ class Clone:
     def flame_position(self):
         """분신 머리 옆 불꽃의 월드 위치 (x, 바닥에서의 높이). 분신은 걷기 시트의 첫 프레임으로 서 있다."""
         forward, up = FLAME_OFFSET
-        return (self.x + self.face_dir * forward * 2.0,
-                self.y + self.owner.BODY_HEIGHT / 2 + up * 2.0)
+        k = self.owner.BODY_HEIGHT / 32.0               # 도트 하나가 월드 픽셀 몇 개인가
+        return (self.x + self.face_dir * forward * k,
+                self.y + self.owner.BODY_HEIGHT / 2 + up * k)
 
     def get_bb(self):
         return (self.x - CLONE_HALF_WIDTH, self.y,
@@ -59,12 +60,12 @@ class Clone:
         alpha = CLONE_ALPHA
         if remain < CLONE_BLINK_TIME:                     # 곧 사라진다: 깜빡임
             alpha *= 0.4 + 0.6 * abs(((self.age * 8) % 2) - 1)
-        size = 64 * camera.scale
+        size = self.owner.BODY_HEIGHT * camera.scale
         flip = 'h' if self.face_dir < 0 else ''
         Clone.image.opacify(alpha)
         Clone.image.clip_composite_draw(0, 0, 32, 32, 0, flip,
                                         camera.to_screen_x(self.x),
-                                        camera.to_screen_y(self.y + 32), size, size)
+                                        camera.to_screen_y(self.y + self.owner.BODY_HEIGHT / 2), size, size)
         Clone.image.opacify(1.0)
 
 
@@ -75,7 +76,7 @@ class CloneSkill(Skill):
     """
     name = '분신'
     key = 'Q'
-    cooldown = 0.5
+    cooldown = 0.0            # 원래 0.5초였던 재사용 대기를 없앴다 (분신이 사라지면 바로 다시 놓을 수 있다)
 
     def can_use(self, owner):
         return super().can_use(owner) and owner.state != 'DASH'

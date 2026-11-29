@@ -22,7 +22,7 @@ FRAME_H = 32
 RUN_FRAMES = 9            # 걷기 한 바퀴(두 걸음)에 해당하는 프레임 수
 IDLE_FRAMES = 6           # 대기 모션 프레임 수 (idle_side.png, 옆모습)
 IDLE_FPS = 6.0            # 대기 모션 재생 속도 (한 번 숨 쉬는 데 1초)
-SPRITE_SCALE = 2          # 스프라이트 1픽셀을 배경 원본 픽셀 2개 크기로 그린다
+SPRITE_SCALE = 1.8        # 스프라이트 1픽셀을 배경 원본 픽셀 1.8개 크기로 그린다 (처음엔 2)
 
 # ---- 이동: 달리는 걸음 (화면 가로 30m 기준으로 미터를 픽셀로 바꾼다) ----
 RUN_STEPS_PER_MIN = 160.0                       # 분당 걸음 수
@@ -50,7 +50,7 @@ FLAME_SHAKE = 6.0         # 위아래로 떨리는 폭
 FLAME_SHAKE_CYCLES = 2.5  # 시전 동안 떨리는 횟수
 FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
-BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
+BODY_HALF_WIDTH = 18.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 MAX_HP = 3                # 체력(하트) 개수
 FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
