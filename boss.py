@@ -38,16 +38,16 @@ DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
 MAX_HP = 45               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다 (30 -> 45)
-PHASE2_HP = 22            # 체력이 절반쯤 남으면 2페이즈
+PHASE2_HP = MAX_HP // 3   # 체력이 1/3 이 되면 곧바로 2페이즈 (기절 중이어도)
 SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
 SHEET_ROWS = 7
-SCALE = 2.2               # 그림 확대 (도트 1개 = 월드 픽셀 2.2개). 키 약 4m
+SCALE = 1.9               # 그림 확대 (도트 1개 = 월드 픽셀 1.9개). 키 약 3.7m
 FOOT_OFFSET = 13          # 프레임 아래쪽 빈 공간 (도트)
-HALF_WIDTH = 46.0
-HEIGHT = 130.0
-BODY_CENTER = 70.0        # 보호막과 사슬이 붙는 몸 중심 높이
+HALF_WIDTH = 40.0
+HEIGHT = 112.0
+BODY_CENTER = 60.0        # 보호막과 사슬이 붙는 몸 중심 높이
 
 INTRO_TIME = 2.8
 STUN_TIME = 4.0
@@ -68,7 +68,7 @@ SUMMON_COOLDOWN = {1: 5.5, 2: 3.2}
 MAX_MINIONS = 2           # 동시에 있을 수 있는 사슬 병사
 THUNDER_COOLDOWN = 4.5    # 2페이즈에서만
 CHAINS = 3
-FIREBALL_LOW, FIREBALL_HIGH = 55.0, 105.0
+FIREBALL_LOW, FIREBALL_HIGH = 46.0, 90.0
 
 # ---- 포탈 / 번개 ----
 PORTAL_OFFSET_M = 10.0    # 방 가운데에서 좌우로
@@ -206,7 +206,6 @@ class Necromancer:
         self.facing = -1
         self.hp = MAX_HP
         self.phase = 1
-        self.phase2_pending = False
         self.state = 'SLEEP'                 # SLEEP(방에 들어오기 전) INTRO IDLE MOVE CAST SUMMON STUN DYING DEAD
         self.timer = 0.0
         self.age = 0.0
@@ -252,8 +251,18 @@ class Necromancer:
         if self.hp <= 0:
             self.begin_dying()
         elif self.hp <= PHASE2_HP and self.phase == 1:
-            self.phase2_pending = True       # 기절이 끝나면 2페이즈
+            self.enter_phase2()              # 기절 시간이 남아 있어도 바로 끊고 2페이즈
         return True
+
+    def enter_phase2(self):
+        """2페이즈: 기절을 즉시 끝내고 사슬을 다시 만들어 보호막 상태로 돌아간다 (포효하며 소환 준비)."""
+        self.phase = 2
+        self.chains = CHAINS
+        self.clear_minions()
+        self.shots.clear()
+        self.start_summon(spawn=False)
+        self.summon_cd = 1.0
+        self.fire_cd = max(self.fire_cd, 1.5)
 
     # ---- 시작과 끝 ----
     def begin_intro(self):
@@ -305,13 +314,6 @@ class Necromancer:
         return Clone.current or self.player           # 분신을 먼저 노린다
 
     def choose_action(self):
-        if self.phase2_pending:
-            self.phase2_pending = False
-            self.phase = 2
-            self.chains = CHAINS                      # 2페이즈: 사슬 재생성
-            self.start_summon(spawn=False)            # 포효만 하고 사슬 병사는 이어서
-            self.summon_cd = 1.0
-            return
         need_minions = self.chains > 0 and len(self.minions) < min(MAX_MINIONS, self.chains)
         if need_minions and self.summon_cd <= 0.0:
             self.start_summon(spawn=True)
@@ -386,8 +388,6 @@ class Necromancer:
                 self.chains = CHAINS                          # 기절이 끝나면 사슬이 다시 생긴다
                 self.summon_cd = 1.5
                 self.state, self.timer = 'IDLE', 0.0
-                if self.hp <= PHASE2_HP and self.phase == 1:
-                    self.phase2_pending = True
             return
 
         self.fire_cd -= dt
