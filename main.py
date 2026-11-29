@@ -4,7 +4,7 @@ from pico2d import open_canvas, close_canvas
 
 import game_framework
 
-import play_mode as start_mode
+import title_mode as start_mode        # 게임은 타이틀 화면에서 시작한다
 
 
 def get_screen_size():
@@ -12,6 +12,7 @@ def get_screen_size():
     try:
         ctypes.windll.user32.SetProcessDPIAware()
         return (ctypes.windll.user32.GetSystemMetrics(0),
+                 
                 ctypes.windll.user32.GetSystemMetrics(1))
     except Exception:
         return 1920, 1080
