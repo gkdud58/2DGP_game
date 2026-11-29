@@ -18,7 +18,7 @@ class SoulSlashSkill(Skill):
     cooldown = 0.0            # 쿨타임 대신 "점프당 한 번" 으로 제한한다
 
     def can_use(self, owner):
-        return (super().can_use(owner) and owner.state == 'JUMP'
+        return (super().can_use(owner) and owner.state == 'JUMP' and owner.jumped
                 and not owner.air_dash_used)
 
     def activate(self, owner):

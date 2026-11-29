@@ -55,6 +55,7 @@ MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 MAX_HP = 3                # 체력(하트) 개수
 FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
 FALL_INVINCIBLE = 1.0     # 구멍에서 돌아온 뒤 무적 시간 (초)
+COYOTE_TIME = 0.12         # 발판 끝을 넘은 뒤에도 이 시간 안에는 Space 가 일반 점프로 먹힌다 (초)
 SAFE_MARGIN_M = 1.0       # 발판 가장자리에서 이만큼 안쪽에 서 있어야 '안전한 자리'로 기록한다
 HIT_INVINCIBLE_TIME = 1.0   # 맞은 뒤 무적 시간 (초, 깜빡인다)
 KNOCKBACK_MPS = 7.0       # 맞았을 때 밀려나는 속도 (m/s)
@@ -108,6 +109,7 @@ class Jump:
                 c.y = surface.h
                 c.vy = 0.0
                 c.air_dash_used = False      # 착지하면 공중 대시를 다시 쓸 수 있다
+                c.jumped = False
                 c.surface = surface
                 c.land()
 
@@ -168,6 +170,8 @@ class Character:
         self.knock_dir = 0
         self.surface = None       # 지금 서 있는 면 (level.Surface)
         self.safe = (0.0, 0.0)    # 마지막으로 안정적으로 서 있던 자리 (x, 높이). 구멍에 빠지면 여기로 돌아온다
+        self.jumped = False       # 점프해서 떠 있는 중인가 (발판 끝을 넘어 떨어지는 중이면 False). 공중 대시는 점프한 뒤에만 쓴다
+        self.coyote = 0.0         # 발판 끝을 넘은 뒤 일반 점프가 가능한 남은 시간
         self.air_dash_used = False   # 이번 점프에서 공중 대시를 이미 썼는지 (착지하면 다시 쓸 수 있다)
         self.souls = 0            # 가지고 있는 혼 구슬
         # 이름 -> 스킬. 키 배치: Q 분신, E 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
@@ -226,6 +230,8 @@ class Character:
         surface = level.floor_below(self.x, self.y)
         if surface is None or self.y - surface.h > level.LAND_EPS:
             self.vy = 0.0
+            self.jumped = False               # 걸어서 떨어지는 것이지 점프가 아니다 (이때 Space 는 대시가 아니다)
+            self.coyote = COYOTE_TIME
             self.fall()
             return
         self.y = surface.h
@@ -263,7 +269,16 @@ class Character:
         self.vy = camera.meters(JUMP_SPEED_MPS)      # vy 는 월드 픽셀/초
         sound.play('jump')
         self.air_dash_used = False
+        self.jumped = True
         self.jump()
+
+    def coyote_jump(self):
+        """발판 끝을 막 넘은 직후의 점프: 이미 떨어지는 상태라 상태 전환 없이 위로 솟구친다."""
+        self.vy = camera.meters(JUMP_SPEED_MPS)
+        sound.play('jump')
+        self.air_dash_used = False
+        self.jumped = True
+        self.coyote = 0.0
 
     def start_dash(self, target_x, target_y):
         self.dash_target_x, self.dash_target_y = target_x, target_y
@@ -374,7 +389,10 @@ class Character:
                 if self.state in ('IDLE', 'RUN'):
                     self.start_jump()
                 elif self.state == 'JUMP':
-                    self.use_skill('DASH')        # 점프 중 Space 를 한 번 더 누르면 공중 대시
+                    if self.jumped:
+                        self.use_skill('DASH')    # 점프 중 Space 를 한 번 더 누르면 공중 대시
+                    elif self.coyote > 0.0:
+                        self.coyote_jump()        # 발판 끝을 막 넘었다면 일반 점프
             elif event.key == SDLK_q:
                 self.use_skill('CLONE')
             elif event.key == SDLK_e:
@@ -408,6 +426,7 @@ class Character:
         for skill in self.skills.values():
             skill.update()
         self.hurt_timer = max(0.0, self.hurt_timer - dt)
+        self.coyote = max(0.0, self.coyote - dt)
         if self.knock_time > 0.0:                 # 맞으면 뒤로 밀려난다 (점점 느려짐)
             self.x += self.knock_dir * camera.meters(KNOCKBACK_MPS) * (self.knock_time / KNOCKBACK_TIME) * dt
             self.knock_time = max(0.0, self.knock_time - dt)
