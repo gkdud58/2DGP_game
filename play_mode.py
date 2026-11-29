@@ -1,7 +1,7 @@
 import sys
 
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDL_GetModState, KMOD_CTRL
 
 import camera
 import game_framework
@@ -9,7 +9,7 @@ import bgm
 import game_world
 import level
 from background import Background
-from character import Character
+from character import Character, MAX_HP, MAX_SOULS
 from clone import Clone
 from hud import SoulGauge, HeartBar, GameOverBanner, BossBar, EndingBanner
 from stage import Stage
@@ -32,10 +32,30 @@ def handle_events():
             return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_r and (character.dead or ending()):
             restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_1 and SDL_GetModState() & KMOD_CTRL:
+            warp_to_boss()            # 개발용: Ctrl+1 로 보스방으로 바로 간다
         elif key_block > 0.0 and event.type == SDL_KEYDOWN and event.key == SDLK_e:
             continue
         else:
             character.handle_event(event)
+
+
+def warp_to_boss():
+    """[개발용] Ctrl+1: 주인공을 보스방 입구 안쪽으로 옮긴다. 문이 닫히며 보스전이 시작된다.
+    체력을 가득 채우고 혼 구슬도 가득 준다. 이미 보스전 중이거나 끝났으면 아무 일도 하지 않는다."""
+    room = stage.boss_room if stage is not None else None
+    if room is None or room.state != 'WAIT' or character.dead:
+        return
+    import boss
+    character.x = camera.meters(boss.TRIGGER_M + 1.0)
+    character.y = 0.0
+    character.vy = 0.0
+    character.safe = (character.x, 0.0)
+    character.hp = MAX_HP
+    character.souls = MAX_SOULS
+    character.pressed_keys.clear()
+    character.refresh_move()
+    camera.x = character.x
 
 
 def ending():
