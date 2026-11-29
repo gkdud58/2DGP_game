@@ -9,7 +9,7 @@ from clone import Clone
 from skill import Skill
 
 FLAME_SPEED_MPS = 29.0    # 푸른 화염이 날아가는 속도 (m/s)
-FLAME_RANGE_M = 26.0      # 이 거리까지 날아가도 맞지 않으면 그 자리에서 터진다 (m)
+FLAME_RANGE_M = 14.0      # 이 거리까지 날아가도 맞지 않으면 그 자리에서 터진다 (m). 화면 폭(30m)의 절반이라 화면 안에서 터진다
 FLAME_FPS = 14.0
 FLAME_FRAMES = 6
 FLAME_HALF_W = 22.0       # 화염 판정 반크기
