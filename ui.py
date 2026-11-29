@@ -219,3 +219,44 @@ class SettingsPanel:
                       0.034, (170, 200, 245), shadow=False)
         for button in self.buttons:
             button.draw()
+
+
+INFO_LINES = (
+    (('조작', 'CONTROLS'), True),
+    (('A · D  이동      Space  점프 (공중에서 한 번 더 = 대시)', 'A D move    Space jump (again in air = dash)'), False),
+    (('좌클릭  마법 공격        우클릭  패링', 'Left click magic    Right click parry'), False),
+    (('Q  분신 놓기 (다시 누르면 돌아가기)', 'Q clone (press again to return)'), False),
+    (('E  푸른 화염 (혼 2개)      R  재시작      ESC  메뉴', 'E blue flame (2 souls)    R restart    ESC menu'), False),
+    (('', ''), False),
+    (('게임', 'GAME'), True),
+    (('혼을 모아 숲의 끝 네크로맨서를 쓰러뜨리세요', 'Collect souls and defeat the Necromancer'), False),
+    (('', ''), False),
+    (('음악  Nordic Exploration - Forgotten Forest', 'Music  Nordic Exploration - Forgotten Forest'), False),
+    (('Shadow  |  Python + pico2d', 'Shadow  |  Python + pico2d'), False),
+)
+
+
+class InfoPanel:
+    """조작법과 게임 설명 창 (타이틀과 일시정지 메뉴가 같이 쓴다)."""
+
+    def __init__(self, on_back):
+        self.buttons = [back_button(on_back)]
+
+    def handle_event(self, event):
+        handle_buttons(event, self.buttons)
+
+    def draw(self):
+        w, h = camera.canvas_w, camera.canvas_h
+        pw, ph = draw_panel('info')
+        y = h / 2 + ph * 0.27
+        step = h * 0.036
+        for (ko, en), heading in INFO_LINES:
+            text, korean = (ko, True) if KO_PATH else (en, False)
+            if text:
+                color = (150, 200, 255) if heading else (215, 225, 245)
+                draw_text(text, korean, w / 2, y, 0.029 if not heading else 0.032, color, shadow=False)
+                y -= step
+            else:
+                y -= step * 0.5                           # 빈 줄은 반만
+        for button in self.buttons:
+            button.draw()

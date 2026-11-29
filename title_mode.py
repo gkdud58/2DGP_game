@@ -22,24 +22,10 @@ from background import Background, LAYERS, SRC_W, VISIBLE_H
 LIGHT_SPEED = 14.0        # 흐르는 속도 (화면 높이 720 기준 픽셀/초)
 FADE_TIME = 0.5           # 게임 시작 때 어두워지는 시간 (초)
 
-INFO_LINES = (
-    (('조작', 'CONTROLS'), True),
-    (('A · D  이동      Space  점프 (공중에서 한 번 더 = 대시)', 'A D move    Space jump (again in air = dash)'), False),
-    (('좌클릭  마법 공격        우클릭  패링', 'Left click magic    Right click parry'), False),
-    (('Q  분신 놓기 (다시 누르면 돌아가기)', 'Q clone (press again to return)'), False),
-    (('E  푸른 화염 (혼 2개)      R  재시작      ESC  메뉴', 'E blue flame (2 souls)    R restart    ESC menu'), False),
-    (('', ''), False),
-    (('게임', 'GAME'), True),
-    (('혼을 모아 숲의 끝 네크로맨서를 쓰러뜨리세요', 'Collect souls and defeat the Necromancer'), False),
-    (('', ''), False),
-    (('음악  Nordic Exploration - Forgotten Forest', 'Music  Nordic Exploration - Forgotten Forest'), False),
-    (('Shadow  |  Python + pico2d', 'Shadow  |  Python + pico2d'), False),
-)
-
 # ---------------------------------------------------------------- 모드 상태
 background = None
 main_buttons = []
-info_back = None
+info_panel = None
 settings_panel = None
 screen = 'MAIN'           # MAIN SETTINGS INFO
 age = 0.0
@@ -58,7 +44,7 @@ def start_game():
 
 
 def init():
-    global background, main_buttons, info_back, settings_panel, screen, age, fade, starting
+    global background, main_buttons, info_panel, settings_panel, screen, age, fade, starting
     camera.init()
     camera.x = 0.0
     settings.load()
@@ -71,7 +57,7 @@ def init():
     main_buttons = [ui.Button('start', w / 2, h * 0.47, bw, start_game),
                     ui.Button('settings', w / 2, h * 0.345, bw, lambda: go('SETTINGS')),
                     ui.Button('info', w / 2, h * 0.22, bw, lambda: go('INFO'))]
-    info_back = ui.back_button(lambda: go('MAIN'))
+    info_panel = ui.InfoPanel(lambda: go('MAIN'))
     settings_panel = ui.SettingsPanel(lambda: go('MAIN'))
     screen, age, fade, starting = 'MAIN', 0.0, 0.0, False
 
@@ -96,9 +82,7 @@ def handle_events():
         if starting:
             continue
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
-            if screen == 'MAIN':
-                game_framework.quit()
-            else:
+            if screen != 'MAIN':              # 메인에서는 ESC 로 꺼지지 않는다
                 sound.play('click')
                 go('MAIN')
         elif screen == 'MAIN':
@@ -106,7 +90,7 @@ def handle_events():
         elif screen == 'SETTINGS':
             settings_panel.handle_event(event)
         elif screen == 'INFO':
-            ui.handle_buttons(event, [info_back])
+            info_panel.handle_event(event)
 
 
 def update():
@@ -139,22 +123,6 @@ def draw_title():
     ui.draw_text('SHADOW', False, w / 2, h * 0.72 + bob, 0.17, (214, 228, 255))
 
 
-def draw_info():
-    w, h = camera.canvas_w, camera.canvas_h
-    pw, ph = ui.draw_panel('info')
-    y = h / 2 + ph * 0.27
-    step = h * 0.036
-    for (ko, en), heading in INFO_LINES:
-        text, korean = (ko, True) if ui.KO_PATH else (en, False)
-        if text:
-            color = (150, 200, 255) if heading else (215, 225, 245)
-            ui.draw_text(text, korean, w / 2, y, 0.029 if not heading else 0.032, color, shadow=False)
-            y -= step
-        else:
-            y -= step * 0.5                           # 빈 줄은 반만
-    info_back.draw()
-
-
 def render():
     clear_canvas()
     draw_background()
@@ -168,7 +136,7 @@ def render():
         if screen == 'SETTINGS':
             settings_panel.draw()
         else:
-            draw_info()
+            info_panel.draw()
     if starting:                                       # 게임 시작: 화면이 어두워진다
         ui.dim(min(1.0, fade))
         ui.dim(min(1.0, fade))
