@@ -5,6 +5,8 @@
 """
 from pico2d import get_canvas_width, get_canvas_height
 
+import game_framework
+
 WORLD_VIEW_H = 520    # 월드(캐릭터 · 적)의 크기 기준 높이. 이 높이가 화면 세로에 꽉 찬다
 GROUND_Y = 68.0       # 바닥 높이 (배경 원본 픽셀). 풀밭 라인 바로 아래에 발이 오도록 맞춤
 
@@ -18,6 +20,9 @@ ASPECT = 16 / 9       # 기준 화면 비율
 PX_PER_M = WORLD_VIEW_H * ASPECT / VIEW_WIDTH_M
 
 x = 0.0               # 화면 가운데에 오는 월드 x
+locked = False        # True 면 주인공을 따라가지 않고 lock_x 에 고정된다 (보스방)
+lock_x = 0.0
+LOCK_SMOOTH = 5.0     # 고정 위치로 부드럽게 옮겨 가는 속도 (클수록 빠름)
 scale = 1.0           # 월드 1픽셀이 화면에서 차지하는 픽셀 수
 px_per_m = PX_PER_M   # 1m 가 월드 좌표로 몇 픽셀인가 (상수)
 canvas_w = 0
@@ -49,8 +54,23 @@ def to_world(screen_x, screen_y):
 
 
 def follow(world_x):
+    """카메라를 갱신한다. 고정 중이면 주인공을 무시하고 고정 위치로 부드럽게 이동한다."""
     global x
-    x = world_x
+    if locked:
+        x += (lock_x - x) * min(1.0, LOCK_SMOOTH * game_framework.real_frame_time)
+    else:
+        x = world_x
+
+
+def lock(center_x):
+    """카메라를 center_x(월드 픽셀)에 고정한다. 배경 시차도 같이 멈춘다."""
+    global locked, lock_x
+    locked, lock_x = True, center_x
+
+
+def unlock():
+    global locked
+    locked = False
 
 
 def to_screen_x(world_x):

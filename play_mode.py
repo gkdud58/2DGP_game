@@ -80,6 +80,7 @@ def finish():
     Clone.current = None              # 남아 있던 분신 참조를 지운다
     game_framework.slow_left = 0.0    # 슬로우 모션도 초기화
     Notice.current = None
+    camera.unlock()
     character = None
     stage = None
 

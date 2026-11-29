@@ -42,6 +42,12 @@ def clamp(x, margin=0.0):
     return max(min_x() + margin, min(max_x() - margin, x))
 
 
+def lock_walls(min_m, max_m):
+    """벽을 좁힌다 (보스방 문이 닫힌다)."""
+    global WORLD_MIN_M, WORLD_MAX_M
+    WORLD_MIN_M, WORLD_MAX_M = min_m, max_m
+
+
 def reset(min_m=-4.0, max_m=60.0):
     """스테이지를 새로 시작한다: 벽을 정하고 면 목록을 비운다."""
     global WORLD_MIN_M, WORLD_MAX_M
