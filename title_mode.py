@@ -1,6 +1,6 @@
 """타이틀 화면.
 
-게임 배경 그대로에 바람이 부는 것처럼 배경 층이 살짝 좌우로 흔들린다.
+게임 배경 그대로에, 빛줄기만 천천히 오른쪽에서 왼쪽으로 흘러간다.
 [게임 시작] [설정] [정보] 버튼이 있고, 마우스를 올리면 눌린 모양으로 바뀌며 소리가 난다.
 - 설정: 배경음악 / 효과음 음량 (슬라이더). settings.json 에 저장된다.
 - 정보: 조작법과 만든 이야기.
@@ -16,11 +16,10 @@ import game_framework
 import settings
 import sound
 import ui
-from background import Background, SRC_W, VISIBLE_H
+from background import Background, LAYERS, SRC_W, VISIBLE_H
 
-# ---- 바람에 흔들리는 정도: 배경 층의 시차 값 -> 흔들림 폭 (화면 높이 720 기준 픽셀) ----
-SWAY_BY_SPEED = {0.00: 0.0, 0.05: 0.4, 0.10: 0.6, 0.18: 1.0, 0.28: 1.4, 0.38: 1.8, 0.50: 2.2, 0.65: 2.0, 0.80: 1.2, 1.00: 0.0}
-SWAY_SPEED = 0.55         # 흔들리는 빠르기 (rad/s)
+# ---- 빛줄기(Lights 층)만 천천히 오른쪽에서 왼쪽으로 흘러간다. 나머지 배경은 그대로 ----
+LIGHT_SPEED = 14.0        # 흐르는 속도 (화면 높이 720 기준 픽셀/초)
 FADE_TIME = 0.5           # 게임 시작 때 어두워지는 시간 (초)
 
 INFO_LINES = (
@@ -121,15 +120,14 @@ def update():
 
 
 def draw_background():
-    """게임 배경 그대로, 층마다 바람에 살짝 좌우로 흔들린다."""
+    """게임 배경 그대로. 빛줄기 층(Lights)만 천천히 오른쪽에서 왼쪽으로 움직인다."""
     h, w = camera.canvas_h, camera.canvas_w
     bg_scale = h / VISIBLE_H
     tile_w = round(SRC_W * bg_scale)
-    gust = 0.65 + 0.35 * math.sin(age * 0.3)
-    for i, (image, speed) in enumerate(zip(background.images, background.speeds)):
-        amp = SWAY_BY_SPEED.get(round(speed, 2), 0.0) * (h / 720.0) * gust
-        sway = amp * math.sin(age * SWAY_SPEED + i * 0.9)
-        x = -(round(sway) % tile_w)
+    flow = age * LIGHT_SPEED * (h / 720.0)
+    for (name, _), image in zip(LAYERS, background.images):
+        shift = flow if 'Lights' in name else 0.0
+        x = -(round(shift) % tile_w)               # 왼쪽으로 흐르다 한 장 길이만큼 가면 이어진다
         while x < w:
             image.clip_draw_to_origin(0, 0, SRC_W, VISIBLE_H, x, 0, tile_w, h)
             x += tile_w
