@@ -42,11 +42,15 @@ SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
 SHEET_ROWS = 7
-SCALE = 1.9               # 그림 확대 (도트 1개 = 월드 픽셀 1.9개). 키 약 3.7m
+SCALE = 2.4               # 그림 확대 (도트 1개 = 월드 픽셀 2.4개). 처음엔 2.2, 한때 1.9
 FOOT_OFFSET = 13          # 프레임 아래쪽 빈 공간 (도트)
-HALF_WIDTH = 40.0
-HEIGHT = 112.0
-BODY_CENTER = 60.0        # 보호막과 사슬이 붙는 몸 중심 높이
+HALF_WIDTH = 50.0
+HEIGHT = 142.0
+BODY_CENTER = 76.0        # 보호막이 붙는 몸 중심 높이 (보스 발 기준)
+HOVER_M = 3.0             # 공중에 떠 있는 높이 (m, 보스 발 기준). 여기서 위아래로 천천히 출렁인다
+HOVER_BOB_M = 0.45
+RISE_MPS = 3.5            # 다시 떠오르는 속도 (m/s)
+FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 
 INTRO_TIME = 2.8
 STUN_TIME = 4.0
@@ -68,7 +72,7 @@ BATS_PER_WAVE = 4         # 한 번 소환할 때 나오는 박쥐 수
 KEY_EVERY = 3             # 소환 세 번에 한 번만 열쇠를 쥔 박쥐가 섞여 나온다 (첫 번째 소환부터 세어서 1, 4, 7 번째)
 THUNDER_COOLDOWN = 4.5    # 2페이즈에서만
 CHAINS = 3
-FIREBALL_LOW, FIREBALL_HIGH = 46.0, 90.0
+FIREBALL_LOW, FIREBALL_HIGH = 0.0, 45.0      # 불덩이가 나가는 높이: 보스 몸 가운데에서의 차이 (월드 픽셀)
 
 # ---- 포탈 / 번개 ----
 PORTAL_OFFSET_M = 10.0    # 방 가운데에서 좌우로
@@ -86,7 +90,7 @@ FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클�
 FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
 
 
-SHIELD_SIZE = 165.0       # 붉은 보호막 지름 (월드 픽셀)
+SHIELD_SIZE = 205.0       # 붉은 보호막 지름 (월드 픽셀)
 ARC_SPIN = 0.9            # 보호막 조각이 도는 속도 (rad/s)
 ARC_BREAK_TIME = 0.5      # 조각이 깨져 흩어지는 시간 (초)
 
@@ -284,6 +288,7 @@ class Necromancer:
     shield = None
     chain_image = None
     arc_image = None
+    ground_shadow = None
 
     def __init__(self, room, player):
         if Necromancer.image is None:
@@ -291,10 +296,15 @@ class Necromancer:
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
+            Necromancer.ground_shadow = load_image('Resources/boss/ground_shadow.png')
             ChainBat.key_icon = load_image('Resources/boss/key.png')
         self.room = room
         self.player = player
         self.x = M(495.0)
+        self.y = M(HOVER_M)                  # 보스 발의 높이: 평소엔 공중에 떠 있고, 기절하면 땅으로 떨어진다
+        self.vy = 0.0
+        self.vx = 0.0
+        self.last_x = self.x
         self.facing = -1
         self.hp = MAX_HP
         self.phase = 1
@@ -329,7 +339,7 @@ class Necromancer:
         return self.state == 'STUN'
 
     def get_bb(self):
-        return self.x - HALF_WIDTH, 0.0, self.x + HALF_WIDTH, HEIGHT
+        return self.x - HALF_WIDTH, self.y, self.x + HALF_WIDTH, self.y + HEIGHT
 
     def handle_collision(self, group, other):
         if group in HIT_GROUPS:
@@ -373,7 +383,7 @@ class Necromancer:
         sound.play('explosion')
         game_world.remove_collision_object(self)
         for i in range(3):
-            game_world.add_object(SoulOrb(self.x + (i - 1) * 40.0, 70.0, self.player), 2)
+            game_world.add_object(SoulOrb(self.x + (i - 1) * 40.0, self.y + BODY_CENTER, self.player), 2)
 
     # ---- 사슬과 병사 ----
     def clear_minions(self):
@@ -393,7 +403,7 @@ class Necromancer:
         if self.chains > 0 and self.state not in ('STUN', 'DYING', 'DEAD'):
             self.chains -= 1
             sound.play('chain_break')
-            game_world.add_object(MagicHit(self.x + (self.chains - 1) * 60.0, BODY_CENTER + 40.0), 2)
+            game_world.add_object(MagicHit(self.x + (self.chains - 1) * 60.0, self.y + BODY_CENTER + 40.0), 2)
             if self.chains == 0:
                 self.begin_stun()
 
@@ -477,7 +487,7 @@ class Necromancer:
         target = self.target()
         direction = 1 if target.x > self.x else -1
         self.facing = direction
-        ball = Fireball(self.x + direction * 55.0, height, target, FIREBALL_TURN[self.phase])
+        ball = Fireball(self.x + direction * 70.0, self.y + BODY_CENTER + height, target, FIREBALL_TURN[self.phase])
         ball.player_ref = self.player
         game_world.add_object(ball, 2)
         sound.play('flame_fire')
@@ -489,6 +499,7 @@ class Necromancer:
         self.timer += dt
         self.flash = max(0.0, self.flash - dt)
         self.update_arcs()
+        self.update_height(dt)
         if self.state == 'SLEEP' or self.state == 'DEAD':
             return
         if self.state == 'DYING':
@@ -590,13 +601,29 @@ class Necromancer:
             return 'DEAD', min(int(self.timer / DYING_TIME * frames), frames - 1)
         return 'IDLE', 0
 
+    def update_height(self, dt):
+        """높이: 평소에는 공중에 떠서 천천히 출렁이고, 기절하거나 쓰러지면 땅으로 떨어진다."""
+        if self.state in ('STUN', 'DYING', 'DEAD'):
+            self.vy -= M(FALL_MPS2) * dt
+            self.y += self.vy * dt
+            if self.y <= 0.0:
+                if self.vy < -M(6.0) and self.state == 'STUN':
+                    sound.play('explosion')                  # 쿵 하고 떨어졌다
+                self.y, self.vy = 0.0, 0.0
+        else:
+            goal = M(HOVER_M) + math.sin(self.age * 1.6) * M(HOVER_BOB_M)
+            self.vy = max(-M(RISE_MPS), min(M(RISE_MPS), (goal - self.y) * 3.0))
+            self.y += self.vy * dt
+        self.vx = (self.x - self.last_x) / dt if dt > 0 else 0.0
+        self.last_x = self.x
+
     def update_arcs(self):
         """보호막 조각이 깨진 것을 알아채서 깨지는 연출을 시작한다 (사슬이 줄어든 만큼)."""
         if self.chains < self.prev_chains:
             for slot in range(self.chains, self.prev_chains):
                 self.shards.append([slot, 0.0])
                 game_world.add_object(MagicHit(self.x + math.cos(self.arc_angle(slot)) * SHIELD_SIZE / 2,
-                                               BODY_CENTER + math.sin(self.arc_angle(slot)) * SHIELD_SIZE / 2), 2)
+                                               self.y + BODY_CENTER + math.sin(self.arc_angle(slot)) * SHIELD_SIZE / 2), 2)
         self.prev_chains = self.chains
         for shard in self.shards:
             shard[1] += game_framework.frame_time
@@ -611,7 +638,7 @@ class Necromancer:
         size = SHIELD_SIZE * camera.scale * scale_k
         image.opacify(alpha)
         image.composite_draw(self.arc_angle(slot) - math.pi / 2, '', camera.to_screen_x(self.x),
-                             camera.to_screen_y(BODY_CENTER + extra), size, size)
+                             camera.to_screen_y(self.y + BODY_CENTER + extra), size, size)
         image.opacify(1.0)
 
     def draw_chains(self):
@@ -632,7 +659,7 @@ class Necromancer:
         r, count = ROWS[row]
         src_y = (SHEET_ROWS - 1 - r) * FRAME_H
         w, h = FRAME_W * SCALE * camera.scale, FRAME_H * SCALE * camera.scale
-        sy = camera.to_screen_y((FRAME_H / 2 - FOOT_OFFSET) * SCALE)
+        sy = camera.to_screen_y(self.y + (FRAME_H / 2 - FOOT_OFFSET) * SCALE)
         flip = 'h' if self.facing < 0 else ''
         if self.state == 'STUN':
             wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
@@ -640,14 +667,21 @@ class Necromancer:
         else:
             wobble = 0.0
         sx = camera.to_screen_x(self.x + wobble)
-        Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, 0, flip, sx, sy, w, h)
+        if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
+            shade = max(0.0, 1.0 - self.y / M(7.0))
+            Necromancer.ground_shadow.opacify(0.25 + 0.55 * shade)
+            width = (150.0 - 50.0 * min(1.0, self.y / M(6.0))) * camera.scale
+            Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
+            Necromancer.ground_shadow.opacify(1.0)
+        tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
+        Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
             alpha = 0.22 + 0.10 * math.sin(self.age * 4)            # 얇은 막: 앞의 붉은 조각이 눈에 띄게
             Necromancer.shield.opacify(alpha)
             f = int(self.age * 6) % 3
             size = SHIELD_SIZE * camera.scale
-            Necromancer.shield.clip_draw(f * 64, 0, 64, 64, sx, camera.to_screen_y(BODY_CENTER), size, size)
+            Necromancer.shield.clip_draw(f * 64, 0, 64, 64, sx, camera.to_screen_y(self.y + BODY_CENTER), size, size)
             Necromancer.shield.opacify(1.0)
         self.draw_chains()
 
