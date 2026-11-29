@@ -54,9 +54,10 @@ def init():
     background = Background()
     w, h = camera.canvas_w, camera.canvas_h
     bw = h * 0.50
-    main_buttons = [ui.Button('start', w / 2, h * 0.47, bw, start_game),
-                    ui.Button('settings', w / 2, h * 0.345, bw, lambda: go('SETTINGS')),
-                    ui.Button('info', w / 2, h * 0.22, bw, lambda: go('INFO'))]
+    main_buttons = [ui.Button('start', w / 2, h * 0.50, bw, start_game),
+                    ui.Button('settings', w / 2, h * 0.38, bw, lambda: go('SETTINGS')),
+                    ui.Button('info', w / 2, h * 0.26, bw, lambda: go('INFO')),
+                    ui.Button('quit', w / 2, h * 0.14, bw, game_framework.quit)]
     info_panel = ui.InfoPanel(lambda: go('MAIN'))
     settings_panel = ui.SettingsPanel(lambda: go('MAIN'))
     screen, age, fade, starting = 'MAIN', 0.0, 0.0, False
@@ -82,9 +83,7 @@ def handle_events():
         if starting:
             continue
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
-            if screen != 'MAIN':              # 메인에서는 ESC 로 꺼지지 않는다
-                sound.play('click')
-                go('MAIN')
+            continue                          # 타이틀에서는 ESC 를 눌러도 아무 일도 일어나지 않는다
         elif screen == 'MAIN':
             ui.handle_buttons(event, main_buttons)
         elif screen == 'SETTINGS':
