@@ -98,7 +98,10 @@
     },
     {
       "id": "boss", "type": "boss", "name": "네크로맨서의 방", "x": [472, 502],
-      "hint": "보스는 아직 준비 중입니다",
+      "hint": "문이 닫히면 보스전이 시작됩니다",
+      "boss": {"type": "necromancer", "x": 495, "move_range": 10, "hp": 18},
+      "portals": [477, 497],
+      "camera_lock": {"center": 487},
       "platforms": [
         {"x": [477, 482], "height": 2.2},
         {"x": [492, 497], "height": 2.2}

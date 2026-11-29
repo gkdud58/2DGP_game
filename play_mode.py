@@ -11,7 +11,7 @@ import level
 from background import Background
 from character import Character
 from clone import Clone
-from hud import SoulGauge, HeartBar, GameOverBanner, Notice
+from hud import SoulGauge, HeartBar, GameOverBanner, Notice, BossBar, EndingBanner
 from stage import Stage
 
 STAGE_PATH = 'Resources/map/stage1.json'
@@ -27,10 +27,14 @@ def handle_events():
             return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             game_framework.quit()
-        elif event.type == SDL_KEYDOWN and event.key == SDLK_r and character.dead:
-            restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서 다시 시작
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_r and (character.dead or ending()):
+            restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
         else:
             character.handle_event(event)
+
+
+def ending():
+    return stage is not None and stage.boss_room is not None and stage.boss_room.won
 
 
 def restart():
@@ -63,6 +67,9 @@ def init():
     game_world.add_object(SoulGauge(character), 3)
     game_world.add_object(HeartBar(character), 3)
     game_world.add_object(Notice(), 3)
+    if stage.boss_room is not None:
+        game_world.add_object(BossBar(stage.boss_room), 3)
+        game_world.add_object(EndingBanner(stage.boss_room), 3)
     game_world.add_object(GameOverBanner(character), 3)
 
 

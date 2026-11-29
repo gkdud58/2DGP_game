@@ -9,6 +9,7 @@ import camera
 import game_world
 import level
 from archer import Archer
+from boss import BossRoom
 from checkpoint import Checkpoint
 from enemy import register_enemy
 from hazard import Thorn
@@ -31,6 +32,7 @@ class Stage:
         self.sections = self.data['sections']
         self.current = None               # 지금 주인공이 있는 구간
         self.pickups = []                 # 아직 주지 않은 혼 구슬 [x, 개수]
+        self.boss_room = None             # 보스방 진행 (보스가 있는 스테이지만)
 
     # ---- 바닥과 발판 ----
     def build_terrain(self):
@@ -79,6 +81,9 @@ class Stage:
                     game_world.add_object(enemy, 1)
                     register_enemy(enemy)
                     spawned.append(enemy)
+        if any('boss' in sec for sec in self.sections):
+            self.boss_room = BossRoom(self.player)
+            game_world.add_object(self.boss_room, 1)
         return spawned
 
     def start_x(self):
