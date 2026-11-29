@@ -1,7 +1,7 @@
 import math
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD, SDL_SetTextureScaleMode, SDL_ScaleModeLinear
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 
 import camera
 import game_framework
@@ -10,8 +10,8 @@ import sound
 from character import MAX_HP
 import hint_mode
 
-LAMP_W, LAMP_H = 38.0, 86.0   # 가로등 그림 크기 (월드 픽셀). 짧은 가로등
-FLAME_HEIGHT = 60.0           # 불빛이 있는 높이 (월드 픽셀): 유리 등롱 한가운데
+LAMP_W, LAMP_H = 32.0, 64.0   # 석등 그림 크기 (월드 픽셀). 처음 만든 조형물 크기
+FLAME_HEIGHT = 58.0           # 불꽃이 떠 있는 높이 (월드 픽셀)
 
 
 class Checkpoint:
@@ -26,7 +26,6 @@ class Checkpoint:
     def __init__(self, x, height, player):
         if Checkpoint.lamp is None:
             Checkpoint.lamp = load_image('Resources/field/checkpoint.png')
-            SDL_SetTextureScaleMode(Checkpoint.lamp.texture, SDL_ScaleModeLinear)    # 도트처럼 각지지 않고 부드럽게 보이도록
             Checkpoint.glow = load_image('Resources/effect/soul_glow.png')
             SDL_SetTextureBlendMode(Checkpoint.glow.texture, SDL_BLENDMODE_ADD)
         self.x, self.h = x, height
@@ -64,12 +63,9 @@ class Checkpoint:
         glow = Checkpoint.glow
         if self.lit:
             pulse = 0.85 + 0.15 * math.sin(self.age * 7.0 + math.sin(self.age * 2.3) * 2.0)    # 불꽃이 일렁인다
-            # 겹쳐 그려서 중심은 눈부시게 하얗고 바깥은 넓게 번지는 밝은 불빛 (가산 합성)
-            for size, alpha in ((210, 0.22), (125, 0.34), (70, 0.44), (32, 0.55)):
-                glow.opacify(min(1.0, alpha * pulse))
-                glow.draw(sx, fy, size * scale * pulse, size * scale * pulse)
-            glow.opacify(0.22 * pulse)                       # 돌기둥도 불빛을 받아 푸르게 밝아진다
-            glow.draw(sx, camera.to_screen_y(self.h + LAMP_H * 0.45), 110 * scale, 150 * scale)
+            glow.opacify(0.8 * pulse)
+            size = 110 * scale * pulse
+            glow.draw(sx, fy, size, size)
             glow.opacify(1.0)
         else:
             glow.opacify(0.18)                               # 꺼진 석등은 희미한 빛
