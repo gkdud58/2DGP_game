@@ -29,6 +29,11 @@ class Clone:
         self.age = 0.0
         game_world.add_collision_pair('enemy_attack:clone', None, self)
 
+    @property
+    def BODY_HEIGHT(self):
+        """분신의 키 (주인공과 같다). 적의 투사체가 몸 가운데를 겨눌 때 쓴다."""
+        return self.owner.BODY_HEIGHT
+
     def update(self):
         self.age += game_framework.frame_time
         if self.age >= CLONE_DURATION:
