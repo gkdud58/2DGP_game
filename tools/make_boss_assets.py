@@ -107,38 +107,6 @@ def shield_arc():
     img.save(OUT + 'shield_arc.png')
 
 
-def key_icon():
-    """열쇠 표시: 14x26 도트의 금빛 열쇠. 열쇠를 쥔 박쥐의 머리 위에 떠서, 이 박쥐를 쓰러뜨려야 보호막 조각이 깨진다는 것을 알려 준다."""
-    img = Image.new('RGBA', (14, 26), (0, 0, 0, 0))
-    px = img.load()
-    dark, mid, light, white = (92, 58, 14), (206, 152, 36), (255, 214, 92), (255, 246, 200)
-
-    def put(x, y, c):
-        if 0 <= x < 14 and 0 <= y < 26:
-            px[x, y] = c + (255,)
-
-    # 고리(머리): 위쪽 둥근 테두리
-    for y in range(0, 10):
-        for x in range(0, 14):
-            d = math.hypot(x - 6.5, y - 4.5)
-            if 2.6 <= d <= 4.9:
-                put(x, y, light if x + y < 10 else mid)
-            elif 4.9 < d <= 5.9:
-                put(x, y, dark)
-    put(4, 2, white); put(5, 1, white)
-    # 대(몸통)
-    for y in range(10, 25):
-        put(6, y, light); put(7, y, mid); put(5, y, dark); put(8, y, dark)
-    # 이빨 두 개
-    for y in (17, 18, 22, 23):
-        for x in (9, 10, 11):
-            put(x, y, light if y in (17, 22) else mid)
-        put(12, y, dark)
-    for x in (6, 7):
-        put(x, 25, dark)
-    img.save(OUT + 'key.png')
-
-
 def ground_shadow():
     """공중에 뜬 보스 아래 바닥에 비치는 그림자: 납작한 타원 64x16, 가운데가 진하고 가장자리가 흐리다."""
     img = Image.new('RGBA', (64, 16), (0, 0, 0, 0))
@@ -153,5 +121,5 @@ def ground_shadow():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    shield(); chain(); door(); thunder_mark(); shield_arc(); key_icon(); ground_shadow()
+    shield(); chain(); door(); thunder_mark(); shield_arc(); ground_shadow()
     print('ok')

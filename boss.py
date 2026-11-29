@@ -69,7 +69,7 @@ SUMMON_TIME = 1.5
 SUMMON_AT = 0.7           # 포탈이 열리는 순간
 SUMMON_COOLDOWN = {1: 5.5, 2: 3.2}
 BATS_PER_WAVE = 4         # 한 번 소환할 때 나오는 박쥐 수
-KEY_EVERY = 3             # 소환 세 번에 한 번만 열쇠를 쥔 박쥐가 섞여 나온다 (첫 번째 소환부터 세어서 1, 4, 7 번째)
+KEYS_PER_WAVE = 1         # 소환 한 번(한 턴)에 보호막을 풀 수 있는 보라색 박쥐가 몇 마리 섞이는가. 세 턴 = 12마리 중 3마리
 THUNDER_COOLDOWN = 4.5    # 2페이즈에서만
 CHAINS = 3
 FIREBALL_LOW, FIREBALL_HIGH = 0.0, 45.0      # 불덩이가 나가는 높이: 보스 몸 가운데에서의 차이 (월드 픽셀)
@@ -106,7 +106,7 @@ class Fireball:
 
     def __init__(self, x, y, target, turn_rate):
         if Fireball.images is None:
-            Fireball.images = [load_image(f'Resources/fireball/{i:02d}.png') for i in range(1, 7)]
+            Fireball.images = [load_image(f'Resources/fireball_purple/{i:02d}.png') for i in range(1, 7)]      # 어두운 보라색 마법
         self.x, self.y = x, y
         self.turn_rate = turn_rate
         self.age = 0.0
@@ -168,30 +168,31 @@ class Fireball:
 
 
 class ChainBat(Bat):
-    """보스가 포탈에서 불러내는 박쥐 (Bat 리소스). 공중을 날아다닌다.
+    """보스가 포탈에서 불러내는 박쥐 (Bat 리소스). 공중을 날아다닌다. 쓰러뜨려도 보호막은 깨지지 않는다."""
 
-    has_key=True 인 박쥐(열쇠를 쥔 박쥐)만 쓰러뜨렸을 때 보호막 조각이 하나 깨진다. 머리 위에 금빛 열쇠가 떠 있다.
-    """
-
-    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None, has_key=False):
+    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None):
         super().__init__(x, player, facing, y, bounds)
         self.boss = boss
-        self.has_key = has_key
+        self.has_key = False
 
     def on_death(self):
-        if self.has_key:
-            self.boss.chain_soldier_died(self)        # 열쇠를 쥔 박쥐: 보호막 조각이 깨진다
-        else:
-            self.boss.minion_gone(self)               # 보통 박쥐: 목록에서만 빠진다
+        self.boss.minion_gone(self)                   # 목록에서만 빠진다
 
-    def draw(self):
-        super().draw()
-        if self.has_key and self.is_alive() and ChainBat.key_icon is not None:       # 머리 위에 떠 있는 금빛 열쇠
-            bob = math.sin(self.age * 5.0) * 3.0
-            ChainBat.key_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 66.0 + bob),
-                                   16 * camera.scale, 30 * camera.scale)
 
-    key_icon = None
+class KeyBat(ChainBat):
+    """보호막을 풀 수 있는 박쥐: 보라색 박쥐. 이 박쥐를 쓰러뜨리면 보호막 조각이 하나 깨진다."""
+    _base = 'Resources/Bat_purple/'
+    SHEETS = {'IDLE': (_base + 'fly.png', 11), 'WALK': (_base + 'fly.png', 11),
+              'ATTACK': (_base + 'attack.png', 11), 'HURT': (_base + 'hurt.png', 3),
+              'STUN': (_base + 'hurt.png', 3), 'DEAD': (_base + 'death.png', 4)}
+    images = None
+
+    def __init__(self, x, player, boss, facing=-1, y=None, bounds=None):
+        super().__init__(x, player, boss, facing, y, bounds)
+        self.has_key = True
+
+    def on_death(self):
+        self.boss.chain_soldier_died(self)            # 보호막 조각이 깨진다
 
 
 class SummonPortal:
@@ -297,7 +298,6 @@ class Necromancer:
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_image = load_image('Resources/boss/shield_arc.png')
             Necromancer.ground_shadow = load_image('Resources/boss/ground_shadow.png')
-            ChainBat.key_icon = load_image('Resources/boss/key.png')
         self.room = room
         self.player = player
         self.x = M(495.0)
@@ -414,11 +414,9 @@ class Necromancer:
         sound.play('boss_roar')
 
     def plan_wave(self):
-        """이번 소환의 박쥐 네 마리를 정한다. KEY_EVERY 번에 한 번만 그중 한 마리가 열쇠를 쥔다."""
+        """이번 소환(한 턴)의 박쥐 네 마리를 정한다. 그중 KEYS_PER_WAVE 마리가 보라색(보호막을 풀 수 있는) 박쥐이다."""
         self.wave += 1
-        plan = [False] * BATS_PER_WAVE
-        if (self.wave - 1) % KEY_EVERY == 0:
-            plan[random.randrange(BATS_PER_WAVE)] = True
+        plan = [i < KEYS_PER_WAVE for i in range(BATS_PER_WAVE)]
         random.shuffle(plan)
         self.spawn_plan = plan
 
@@ -428,8 +426,8 @@ class Necromancer:
         for i in range(BATS_PER_WAVE // 2):
             has_key = self.spawn_plan.pop() if self.spawn_plan else False
             bx = x + (i - 0.5) * M(1.2)
-            bat = ChainBat(bx, self.player, self, facing=-1 if bx > self.player.x else 1,
-                           bounds=side_bounds, has_key=has_key)
+            cls = KeyBat if has_key else ChainBat
+            bat = cls(bx, self.player, self, facing=-1 if bx > self.player.x else 1, bounds=side_bounds)
             game_world.add_object(bat, 1)
             register_enemy(bat)
             self.minions.append(bat)
