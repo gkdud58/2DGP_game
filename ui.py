@@ -102,9 +102,22 @@ class Button:
         draw_text(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.040, color)
 
 
+MOUSE_EVENTS = (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP)
+
+
+def mouse_xy(event):
+    """마우스 이벤트의 위치 (아래가 0 인 좌표). 키보드 같은 다른 이벤트에는 위치가 없어서 None."""
+    if event.type not in MOUSE_EVENTS:
+        return None
+    return event.x, camera.canvas_h - 1 - event.y
+
+
 def handle_buttons(event, buttons):
     """버튼 목록에 마우스 이벤트를 넣는다. 버튼이 눌렸으면 True."""
-    x, y = event.x, camera.canvas_h - 1 - event.y
+    pos = mouse_xy(event)
+    if pos is None:
+        return False                  # 키를 뗐을 때처럼 위치가 없는 이벤트는 무시한다
+    x, y = pos
     if event.type == SDL_MOUSEMOTION:
         for button in buttons:
             button.set_hover(button.contains(x, y))
@@ -186,7 +199,10 @@ class SettingsPanel:
                         Slider('sfx', w / 2 + pw * 0.10, h / 2 - ph * 0.12, track, lambda: settings.sfx_level, set_sfx)]
 
     def handle_event(self, event):
-        x, y = event.x, camera.canvas_h - 1 - event.y
+        pos = mouse_xy(event)
+        if pos is None:
+            return
+        x, y = pos
         if event.type == SDL_MOUSEMOTION:
             for slider in self.sliders:
                 if slider.dragging:
