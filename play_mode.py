@@ -6,6 +6,7 @@ from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_t, SDLK_r, SDLK_n
 import camera
 import game_framework
 import game_world
+import level
 from background import Background
 from character import Character
 from clone import Clone
@@ -67,6 +68,8 @@ def spawn_test_orb():
 def init():
     global character, dummies, soldiers
     camera.init()
+    level.reset(-4.0, 60.0)         # 연습장: 평평한 바닥 하나
+    level.build_ground()
 
     game_world.add_object(Background(), 0)
 

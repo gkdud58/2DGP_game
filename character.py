@@ -52,6 +52,9 @@ JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기
 BODY_HALF_WIDTH = 20.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 MAX_HP = 3                # 체력(하트) 개수
+FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
+FALL_INVINCIBLE = 1.0     # 구멍에서 돌아온 뒤 무적 시간 (초)
+SAFE_MARGIN_M = 1.0       # 발판 가장자리에서 이만큼 안쪽에 서 있어야 '안전한 자리'로 기록한다
 HIT_INVINCIBLE_TIME = 1.2   # 맞은 뒤 무적 시간 (초, 깜빡인다)
 KNOCKBACK_MPS = 7.0       # 맞았을 때 밀려나는 속도 (m/s)
 KNOCKBACK_TIME = 0.18     # 밀려나는 시간 (초)
@@ -68,6 +71,7 @@ class Idle:
 
     def do(self, c):
         c.frame = (c.frame + IDLE_FPS * game_framework.frame_time) % IDLE_FRAMES
+        c.stand()
 
     def draw(self, c):
         c.draw_body(int(c.frame), c.idle_image)
@@ -81,6 +85,7 @@ class Walk:
         dt = game_framework.frame_time
         c.frame = (c.frame + RUN_FPS * dt) % RUN_FRAMES
         c.x += c.dir * camera.meters(RUN_SPEED_MPS) * dt
+        c.stand()
 
     def draw(self, c):
         c.draw_body(int(c.frame))
@@ -94,12 +99,16 @@ class Jump:
         dt = game_framework.frame_time
         c.x += c.dir * camera.meters(RUN_SPEED_MPS) * dt
         c.vy -= camera.meters(GRAVITY_MPS2) * dt
+        before = c.y
         c.y += c.vy * dt
-        if c.y <= 0.0:
-            c.y = 0.0
-            c.vy = 0.0
-            c.air_dash_used = False          # 착지하면 공중 대시를 다시 쓸 수 있다
-            c.land()
+        if c.vy <= 0.0:                      # 내려오는 중에만 착지한다 (발판은 아래에서 뛰어오를 땐 통과)
+            surface = level.floor_below(c.x, before)
+            if surface is not None and c.y <= surface.h:
+                c.y = surface.h
+                c.vy = 0.0
+                c.air_dash_used = False      # 착지하면 공중 대시를 다시 쓸 수 있다
+                c.surface = surface
+                c.land()
 
     def draw(self, c):
         c.draw_body(JUMP_FRAME)
@@ -156,6 +165,8 @@ class Character:
         self.hurt_timer = 0.0     # 맞은 뒤 무적 시간이 남은 만큼 (초)
         self.knock_time = 0.0     # 넉백이 남은 시간
         self.knock_dir = 0
+        self.surface = None       # 지금 서 있는 면 (level.Surface)
+        self.safe = (0.0, 0.0)    # 마지막으로 안정적으로 서 있던 자리 (x, 높이). 구멍에 빠지면 여기로 돌아온다
         self.air_dash_used = False   # 이번 점프에서 공중 대시를 이미 썼는지 (착지하면 다시 쓸 수 있다)
         self.souls = 0            # 가지고 있는 혼 구슬
         # 이름 -> 스킬. 키 배치: Q 분신, E 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
@@ -174,6 +185,7 @@ class Character:
                 {'trigger': 'start_run', 'source': 'IDLE', 'dest': 'RUN'},
                 {'trigger': 'stop_run', 'source': 'RUN', 'dest': 'IDLE'},
                 {'trigger': 'jump', 'source': ['IDLE', 'RUN'], 'dest': 'JUMP'},
+                {'trigger': 'fall', 'source': ['IDLE', 'RUN'], 'dest': 'JUMP'},   # 발판 끝을 넘어 걸어 나갔다
                 {'trigger': 'land', 'source': 'JUMP', 'dest': 'RUN',
                  'conditions': 'is_moving'},
                 {'trigger': 'land', 'source': 'JUMP', 'dest': 'IDLE'},
@@ -205,7 +217,40 @@ class Character:
         return self.dir != 0
 
     def in_air(self):
-        return self.y > 0.0
+        surface = level.floor_below(self.x, self.y)
+        return surface is None or self.y - surface.h > level.LAND_EPS
+
+    def stand(self):
+        """걷거나 서 있는 동안 발밑을 살핀다: 발판 끝을 넘으면 떨어지고, 움직이는 발판에는 실려 간다."""
+        surface = level.floor_below(self.x, self.y)
+        if surface is None or self.y - surface.h > level.LAND_EPS:
+            self.vy = 0.0
+            self.fall()
+            return
+        self.y = surface.h
+        self.x += surface.dx
+        self.surface = surface
+
+    def remember_safe_spot(self):
+        """가장자리에서 떨어진 안정된 자리를 기록한다 (움직이는 발판은 제외)."""
+        s = self.surface
+        if self.state in ('IDLE', 'RUN') and s is not None and not s.moving:
+            margin = min(camera.meters(SAFE_MARGIN_M), s.width() / 2)
+            if s.x0 + margin <= self.x <= s.x1 - margin:
+                self.safe = (self.x, s.h)
+
+    def fall_respawn(self):
+        """구멍에 빠졌다: 마지막 안전한 자리로 돌아오고 체력이 깎인다. 돌아온 뒤 잠시 무적."""
+        self.x, self.y = self.safe
+        self.vy = 0.0
+        self.knock_time = 0.0
+        self.air_dash_used = False
+        self.hp = max(0, self.hp - FALL_DAMAGE)
+        self.hurt_timer = FALL_INVINCIBLE
+        if self.state == 'JUMP':
+            self.land()
+        if self.hp <= 0:
+            self.die()
 
     @property
     def invincible(self):
@@ -361,8 +406,13 @@ class Character:
         if self.knock_time > 0.0:                 # 맞으면 뒤로 밀려난다 (점점 느려짐)
             self.x += self.knock_dir * camera.meters(KNOCKBACK_MPS) * (self.knock_time / KNOCKBACK_TIME) * dt
             self.knock_time = max(0.0, self.knock_time - dt)
+        prev_x = self.x
         self.states[self.state].do(self)
+        self.x = level.trench_limit(prev_x, self.x, self.y, BODY_HALF_WIDTH)     # 얕은 홈의 벽
         self.x = level.clamp(self.x, BODY_HALF_WIDTH)      # 월드 끝 벽
+        self.remember_safe_spot()
+        if self.state != 'DASH' and self.y < -camera.meters(level.FALL_DEPTH_M):
+            self.fall_respawn()                            # 구멍 아래로 떨어졌다
 
     def get_bb(self):
         return (self.x - BODY_HALF_WIDTH, self.y,
