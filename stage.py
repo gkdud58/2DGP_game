@@ -83,6 +83,7 @@ class Stage:
                                                    bounds=(surface.x0, surface.x1), **kwargs)
                     game_world.add_object(enemy, 1)
                     register_enemy(enemy)
+                    enemy.stationary = sec['type'] == 'jump' or e.get('stationary', False)     # 점프 구간의 적은 제자리에 서 있는다
                     spawned.append(enemy)
                     if sec['id'] in self.checkpoints:
                         self.checkpoints[sec['id']].guards.append(enemy)      # 이 구간의 적을 다 잡아야 석등이 켜진다

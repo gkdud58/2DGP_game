@@ -59,6 +59,7 @@ class Mob:
         self.cooldown = 0.0
         self.hit_sources = deque(maxlen=20)       # 이미 맞은 공격들 (한 공격에 한 번만 맞기)
         self.aggro = False                # 한 번이라도 눈치챘는가
+        self.stationary = False           # True 면 걸어 다니지 않고 제자리에서 지켜본다 (점프 구간의 적). 가까이 오면 공격은 한다
 
     # ---- 충돌 ----
     def is_alive(self):
@@ -164,7 +165,11 @@ class Mob:
             if self.timer >= (self.STUN_TIME if self.state == 'STUN' else self.HURT_TIME):
                 self.set_state('IDLE')
             return
+        x_before = self.x
         self.think(dt)
+        if self.stationary and self.state == 'WALK':
+            self.x = x_before             # 걷지 않고 서 있기만 한다
+            self.set_state('IDLE')
         self.separate()
         self.clamp_position()
 

@@ -57,7 +57,16 @@ class Archer(Mob):
         self.facing = 1 if target.x > self.x else -1
         dist = abs(target.x - self.x)
         speed = camera.meters(self.WALK_SPEED_MPS) * dt
-        if dist < camera.meters(KEEP_MIN_M):
+        if self.stationary:
+            far = dist > camera.meters(self.DETECT_M)       # 제자리에서 사거리 안이면 쏜다
+            if not far and self.cooldown <= 0.0:
+                self.set_state('ATTACK')
+                self.released = False
+                ty = getattr(target, 'y', 0.0) + TARGET_HEIGHT
+                self.aim = (target.x - (self.x + self.facing * 31.0), ty - (self.y + AIM_HEIGHT))
+            else:
+                self.set_state('IDLE')
+        elif dist < camera.meters(KEEP_MIN_M):
             self.set_state('WALK')
             self.x -= self.facing * speed             # 뒤로 물러난다
         elif dist > camera.meters(KEEP_MAX_M):
