@@ -128,6 +128,19 @@ def make():
     write('jump', mix(tone(0.12, 300, 520, decay=8), gain(noise(0.08, decay=10, lowpass=0.6), 0.3)), 0.4)
     # 체크포인트: 두 음 차임
     write('checkpoint', mix(tone(0.5, 880, 880, decay=4.5), delay(tone(0.6, 1320, 1320, decay=4), 0.15)), 0.6)
+    # ---- 보스방 ----
+    # 번개: 갈라지는 높은 지직 + 낮은 우르릉
+    write('thunder', mix(gain(noise(0.5, decay=6.0, lowpass=0.1), 1.0), gain(noise(0.9, decay=3.5, lowpass=0.93), 2.0),
+                         tone(0.5, 90, 40, decay=4)), 0.95)
+    # 사슬 끊김: 쇠사슬이 툭 끊기는 소리
+    write('chain_break', mix(tone(0.25, 2100, 900, decay=11, shape='square'), tone(0.3, 1400, 1400, decay=12),
+                             gain(noise(0.08, decay=18), 0.9)), 0.8)
+    # 포탈 소환: 소용돌이가 올라가는 소리
+    write('portal', mix(sweep_noise(0.9, 0.9, 0.3, decay=0.0), gain(tone(0.9, 120, 520, decay=1.5, vib=0.04), 0.8)), 0.7)
+    # 보스 포효: 낮고 긴 울림
+    write('boss_roar', mix(tone(1.0, 95, 55, shape='saw', decay=1.6, vib=0.05), gain(noise(0.9, decay=2.0, lowpass=0.9), 1.4)), 0.9)
+    # 승리: 밝은 세 음
+    write('victory', mix(tone(0.6, 784, 784, decay=3), delay(tone(0.6, 988, 988, decay=3), 0.18), delay(tone(0.9, 1175, 1175, decay=2.5), 0.36)), 0.65)
     print('ok', len(os.listdir(OUT)), 'files')
 
 

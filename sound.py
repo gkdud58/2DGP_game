@@ -9,6 +9,7 @@ VOLUME = {                # 이름 -> 음량 (0~128). 적어 두지 않은 소�
     'bolt_cast': 40, 'bolt_hit': 45, 'clone_place': 55, 'dash': 55, 'flame_charge': 60, 'flame_fire': 70,
     'explosion': 80, 'parry': 70, 'hurt': 75, 'soul': 45, 'enemy_die': 55, 'swing': 40, 'arrow': 45,
     'block': 55, 'jump': 30, 'checkpoint': 55,
+    'thunder': 85, 'chain_break': 65, 'portal': 55, 'boss_roar': 80, 'victory': 60,
 }
 DEFAULT = 60
 
