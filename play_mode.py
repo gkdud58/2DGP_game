@@ -26,7 +26,9 @@ def handle_events():
             game_framework.quit()
             return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
-            game_framework.quit()
+            import pause_mode
+            game_framework.push_mode(pause_mode)      # ESC: 일시정지 메뉴 (재개 · 설정 · 로비 · 종료)
+            return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_r and (character.dead or ending()):
             restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
         else:
@@ -78,7 +80,10 @@ def pause():
 
 
 def resume():
-    pass
+    # 메뉴에 있는 동안 키를 뗐을 수 있으니 눌린 키를 비우고 다시 계산한다 (계속 달리는 것을 막는다)
+    if character is not None:
+        character.pressed_keys.clear()
+        character.refresh_move()
 
 
 def finish():
