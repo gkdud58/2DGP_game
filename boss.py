@@ -94,7 +94,7 @@ class ChainSoldier(Soldier):
     def draw(self):
         super().draw()
         if self.is_alive() and ChainSoldier.chain_icon is not None:       # 머리 위의 사슬 표시: 이 병사가 사슬을 쥐고 있다
-            ChainSoldier.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 62.0),
+            ChainSoldier.chain_icon.draw(camera.to_screen_x(self.x), camera.to_screen_y(self.y + 105.0),
                                          16 * camera.scale, 32 * camera.scale)
 
     chain_icon = None
