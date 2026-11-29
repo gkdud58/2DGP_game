@@ -30,8 +30,8 @@ RUN_SPEED_MPS = RUN_STEPS_PER_MIN / 60.0 * STEP_LENGTH_M        # 약 5.1 m/s: �
 # 달리기 애니메이션: 9프레임이 두 걸음(왼발+오른발)이므로 걸음 속도에 맞춰 재생한다 (약 12fps)
 RUN_FPS = RUN_FRAMES * (RUN_STEPS_PER_MIN / 60.0) / 2.0
 
-JUMP_SPEED_MPS = 22.7     # 점프 시작 속도 (m/s)  -> 최고 높이 3.3m, 체공 0.58초
-GRAVITY_MPS2 = 78.0       # 중력 (m/s^2)
+JUMP_SPEED_MPS = 18.0     # 점프 시작 속도 (m/s)  -> 최고 높이 3.6m, 체공 0.8초 (뛰면서 약 4m 이동)
+GRAVITY_MPS2 = 45.0       # 중력 (m/s^2). 작을수록 오래 떠 있는다
 ATTACK_COOLDOWN = 0.25    # 마법 평타 재사용 대기 시간 (초)
 CAST_TIME = 0.15          # 마법을 쏘는 동작이 걸리는 시간 (초)
 # 머리 옆에 떠 있는 푸른 불꽃(물방울): 몸 그림과 따로 그려서 따로 움직인다.
