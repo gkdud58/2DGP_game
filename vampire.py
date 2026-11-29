@@ -25,10 +25,10 @@ class Vampire(Mob):
               'ATTACK': (_base + 'attack.png', 16), 'HURT': (_base + 'idle.png', 6),
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 14)}
     FRAME_W = FRAME_H = 32
-    SCALE = 2.7               # 병사와 같은 키로 보이도록 (병사 몸 18.5도트 x 2.4 = 흡혈귀 몸 16.3도트 x 2.7)
+    SCALE = 3.05              # 병사(2.7)와 같은 키로 보이도록 (흡혈귀 몸 16.3도트 x 3.05)
     FOOT_OFFSET = 3
-    HALF_WIDTH = 19.5         # 병사와 같은 판정
-    HEIGHT = 56.0
+    HALF_WIDTH = 22.0         # 병사와 같은 판정
+    HEIGHT = 63.0
     MAX_HP = 3
     WALK_SPEED_MPS = 3.8
     DETECT_M = 14.0
