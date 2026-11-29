@@ -22,7 +22,7 @@ import level
 import sound
 from clone import Clone
 from enemy import HIT_GROUPS, register_enemy
-from enemy_attack import EnemyOrb
+from enemy_attack import ORB_HALF
 from magic_bolt import MagicHit
 from soldier import Soldier
 from soul_orb import SoulOrb
@@ -78,6 +78,83 @@ THUNDER_HIT = (0.1, 0.32)  # 번개가 해를 입히는 시간대 (시작 후 �
 THUNDER_HALF = 40.0
 THUNDER_DAMAGE = 1
 THUNDER_CAST_AT = 0.45    # 번개를 부르는 시전 시작 후 시간
+
+
+FIREBALL_SPEED_M = 10.0   # 불덩이 속도 (m/s)
+FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클수록 잘 쫓아온다
+FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
+
+
+class Fireball:
+    """보스의 불덩이. 목표(분신이 있으면 분신, 없으면 주인공)를 향해 위아래 좌우 모두 방향을 틀며 쫓아간다.
+
+    한꺼번에 꺾지는 못하고 천천히 돌기 때문에 움직이거나 점프로 피할 수 있다.
+    패링할 수 있고, 분신에 맞으면 분신이 대신 맞는다. 땅에 닿으면 사라진다.
+    """
+    images = None
+    damage = 1
+
+    def __init__(self, x, y, target, turn_rate):
+        if Fireball.images is None:
+            Fireball.images = [load_image(f'Resources/fireball/{i:02d}.png') for i in range(1, 7)]
+        self.x, self.y = x, y
+        self.turn_rate = turn_rate
+        self.age = 0.0
+        self.angle = self.angle_to(target)                # 처음엔 목표 쪽을 똑바로 향한다
+        self.dir = 1 if math.cos(self.angle) >= 0 else -1
+        game_world.add_collision_pair('parry:enemy_attack', None, self)
+        game_world.add_collision_pair('enemy_attack:clone', self, None)
+        game_world.add_collision_pair('enemy_attack:player', self, None)
+
+    def aim_point(self, target):
+        """목표의 몸 가운데 (x, 높이)"""
+        return target.x, target.y + target.BODY_HEIGHT / 2
+
+    def angle_to(self, target):
+        tx, ty = self.aim_point(target)
+        return math.atan2(ty - self.y, tx - self.x)
+
+    def current_target(self):
+        clone = Clone.current
+        return clone if clone is not None else self.player_ref
+
+    def update(self):
+        dt = game_framework.frame_time
+        self.age += dt
+        target = self.current_target()
+        if target is not None:
+            want = self.angle_to(target)
+            diff = (want - self.angle + math.pi) % math.tau - math.pi        # -pi ~ pi
+            step = self.turn_rate * dt
+            self.angle += max(-step, min(step, diff))                          # 조금씩만 돈다
+        speed = camera.meters(FIREBALL_SPEED_M) * dt
+        self.x += math.cos(self.angle) * speed
+        self.y += math.sin(self.angle) * speed
+        self.dir = 1 if math.cos(self.angle) >= 0 else -1
+        if self.age >= FIREBALL_LIFE or self.y <= 4.0:
+            game_world.remove_object(self)
+
+    player_ref = None
+
+    def get_bb(self):
+        return self.x - ORB_HALF, self.y - ORB_HALF, self.x + ORB_HALF, self.y + ORB_HALF
+
+    def on_parried(self):
+        game_world.remove_object(self)
+
+    def hit_target(self):
+        game_world.remove_object(self)
+
+    def handle_collision(self, group, other):
+        if group == 'enemy_attack:player':
+            if other.take_hit(self.damage, self.x):
+                game_world.remove_object(self)
+
+    def draw(self):
+        image = Fireball.images[int(self.age * 12) % len(Fireball.images)]
+        size = 64 * 0.9 * camera.scale
+        # 원본 그림은 오른쪽으로 날아간다: 날아가는 각도만큼 돌려서 그린다
+        image.composite_draw(self.angle, '', camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
 
 
 class ChainSoldier(Soldier):
@@ -361,7 +438,9 @@ class Necromancer:
         target = self.target()
         direction = 1 if target.x > self.x else -1
         self.facing = direction
-        game_world.add_object(EnemyOrb(self.x + direction * 55.0, height, direction), 2)
+        ball = Fireball(self.x + direction * 55.0, height, target, FIREBALL_TURN[self.phase])
+        ball.player_ref = self.player
+        game_world.add_object(ball, 2)
         sound.play('flame_fire')
 
     # ---- 갱신 ----
