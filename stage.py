@@ -14,11 +14,13 @@ from checkpoint import Checkpoint
 from enemy import register_enemy
 from hazard import Thorn
 from heavy_soldier import HeavySoldier
-from hud import Notice
+import hint_mode
 from terrain import Platform, MovingPlatform, PitCover
 from soldier import Soldier
 from soul_orb import SoulOrb
 from vampire import Vampire
+
+seen_hints = set()          # 이미 보여 준 안내 (죽어서 다시 시작해도 같은 안내를 또 띄우지 않는다. 새 게임을 시작하면 비운다)
 
 ENEMY_TYPES = {'soldier': Soldier, 'archer': Archer, 'heavy': HeavySoldier, 'vampire': Vampire}
 M = camera.meters
@@ -102,8 +104,9 @@ class Stage:
             if M(sec['x'][0]) <= px < M(sec['x'][1]):
                 if sec is not self.current:
                     self.current = sec
-                    text = sec.get('hint') or sec.get('name', '')
-                    Notice.show(text, 4.0)
+                    if sec['id'] not in seen_hints and sec.get('hint'):
+                        seen_hints.add(sec['id'])
+                        hint_mode.show(sec.get('name', ''), sec['hint'])      # 화면 가운데에 안내를 띄우고 게임을 멈춘다 (E 로 계속)
                 break
         for pickup in self.pickups[:]:
             if px >= pickup[0] - M(6.0):                      # 구간 입구에서 혼 구슬을 준다

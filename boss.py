@@ -23,7 +23,7 @@ import sound
 from clone import Clone
 from enemy import HIT_GROUPS, register_enemy
 from enemy_attack import EnemyOrb
-from hud import Notice
+import hint_mode
 from magic_bolt import MagicHit
 from soldier import Soldier
 from soul_orb import SoulOrb
@@ -556,7 +556,7 @@ class BossRoom:
         level.lock_walls(ROOM_MIN_M, ROOM_MAX_M)
         camera.lock(M(CENTER_M))
         self.boss.begin_intro()
-        Notice.show('네크로맨서: 사슬을 쥔 병사를 쓰러뜨려 사슬을 끊으세요', 5.0)
+        hint_mode.show('네크로맨서', '사슬을 쥔 병사를 쓰러뜨려 사슬을 끊으세요. 사슬이 모두 끊기면 보스가 잠시 기절합니다')
 
     def on_boss_dead(self):
         self.state = 'WON'
