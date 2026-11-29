@@ -1,7 +1,7 @@
 import sys
 
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e
 
 import camera
 import game_framework
@@ -18,6 +18,7 @@ STAGE_PATH = 'Resources/map/stage1.json'
 
 character = None
 stage = None
+key_block = 0.0            # 안내 창을 E 로 닫은 직후 잠깐 E 입력을 무시한다 (누른 채로 있어도 푸른 화염이 나가지 않게)
 
 
 def handle_events():
@@ -31,6 +32,8 @@ def handle_events():
             return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_r and (character.dead or ending()):
             restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
+        elif key_block > 0.0 and event.type == SDL_KEYDOWN and event.key == SDLK_e:
+            continue
         else:
             character.handle_event(event)
 
@@ -41,6 +44,9 @@ def ending():
 
 def restart():
     """마지막 체크포인트에서 다시 시작한다 (모드를 finish -> init 으로 다시 돌린다. 체크포인트는 level 에 남아 있다)."""
+    if ending():
+        import stage as stage_module
+        stage_module.seen_hints.clear()              # 엔딩 뒤 새로 시작하면 안내도 처음부터
     game_framework.change_mode(sys.modules[__name__])
 
 
@@ -81,6 +87,8 @@ def pause():
 
 def resume():
     # 메뉴에 있는 동안 키를 뗐을 수 있으니 눌린 키를 비우고 다시 계산한다 (계속 달리는 것을 막는다)
+    global key_block
+    key_block = 0.5
     if character is not None:
         character.pressed_keys.clear()
         character.refresh_move()
@@ -98,6 +106,8 @@ def finish():
 
 
 def update():
+    global key_block
+    key_block = max(0.0, key_block - game_framework.real_frame_time)
     game_world.update()
     game_world.handle_collisions()
     camera.follow(character.x)        # 카메라는 주인공을 따라간다
