@@ -6,7 +6,7 @@ from mob import Mob
 
 KEEP_MIN_M = 8.0          # 목표와 이보다 가까우면 뒤로 물러난다
 KEEP_MAX_M = 12.0         # 이보다 멀면 다가간다. 그 사이에서 멈춰 서서 쏜다
-RELEASE_TIME = 0.65       # 시위를 당기기 시작해서 화살이 나가기까지 (7번째 프레임). 그 전에 패링하면 쏘지 못한다
+RELEASE_TIME = 0.55       # 시위를 당기기 시작해서 화살이 나가기까지 (7번째 프레임). 그 전에 패링하면 쏘지 못한다
 AIM_HEIGHT = 40.0         # 화살이 나가는 높이 (발에서, 월드 픽셀)
 TARGET_HEIGHT = 35.0      # 목표의 가슴 높이 (발에서)
 
@@ -17,7 +17,7 @@ class Archer(Mob):
     8~12m 거리를 유지하며 화살을 쏜다. 화살은 패링할 수 있고, 시위를 당기는 동안 가까이 가서 칠 수도 있다.
     shoot_interval 을 늘리면 천천히 쏜다 (패링 연습용 첫 방은 3초).
     """
-    _base = 'Resources/Soldier_normal/Soldier_'
+    _base = 'Resources/Soldier_clean/Soldier_'
     SHEETS = {'IDLE': (_base + 'Idle.png', 6), 'WALK': (_base + 'Walk.png', 8),
               'ATTACK': (_base + 'Attack03.png', 9), 'HURT': (_base + 'Hurt.png', 4),
               'STUN': (_base + 'Hurt.png', 4), 'DEAD': (_base + 'Death.png', 4)}
@@ -25,10 +25,10 @@ class Archer(Mob):
     WALK_SPEED_MPS = 2.2
     DETECT_M = 18.0
     ATTACK_TIME = 0.90
-    ATTACK_COOLDOWN = 1.6
+    ATTACK_COOLDOWN = 1.3
     images = None
 
-    def __init__(self, x, player, facing=-1, y=0.0, bounds=None, shoot_interval=1.6):
+    def __init__(self, x, player, facing=-1, y=0.0, bounds=None, shoot_interval=1.3):
         super().__init__(x, player, facing, y, bounds)
         self.shoot_interval = shoot_interval
         self.cooldown = 0.6               # 처음 눈에 띄고 바로 쏘지 않는다
