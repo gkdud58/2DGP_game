@@ -10,7 +10,7 @@ from skill import Skill
 CLONE_DURATION = 6.0      # 분신이 유지되는 시간 (초)
 CLONE_ALPHA = 0.55        # 분신의 투명도
 CLONE_BLINK_TIME = 1.5    # 사라지기 전에 깜빡이기 시작하는 남은 시간 (초)
-CLONE_HALF_WIDTH = 18.0   # 분신 판정 반너비 (배경 원본 픽셀)
+CLONE_HALF_WIDTH = 16.0   # 분신 판정 반너비 (배경 원본 픽셀)
 FLAME_OFFSET = (8.0, 7.0)   # 분신 불꽃 위치: 몸 중심에서 (앞쪽, 위쪽) 도트 (걷기 첫 프레임과 같다)
 
 
@@ -65,7 +65,8 @@ class Clone:
         Clone.image.opacify(alpha)
         Clone.image.clip_composite_draw(0, 0, 32, 32, 0, flip,
                                         camera.to_screen_x(self.x),
-                                        camera.to_screen_y(self.y + self.owner.BODY_HEIGHT / 2), size, size)
+                                        camera.to_screen_y(self.y + self.owner.BODY_HEIGHT / 2 - 1.5 * self.owner.BODY_HEIGHT / 32.0),
+                                        size, size)
         Clone.image.opacify(1.0)
 
 

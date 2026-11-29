@@ -22,7 +22,8 @@ FRAME_H = 32
 RUN_FRAMES = 9            # 걷기 한 바퀴(두 걸음)에 해당하는 프레임 수
 IDLE_FRAMES = 6           # 대기 모션 프레임 수 (idle_side.png, 옆모습)
 IDLE_FPS = 6.0            # 대기 모션 재생 속도 (한 번 숨 쉬는 데 1초)
-SPRITE_SCALE = 1.8        # 스프라이트 1픽셀을 배경 원본 픽셀 1.8개 크기로 그린다 (처음엔 2)
+SPRITE_SCALE = 1.6        # 스프라이트 1픽셀을 배경 원본 픽셀 1.6개 크기로 그린다 (처음엔 2)
+FOOT_PAD_DOTS = 1.5       # 스프라이트 발 아래 빈 줄 (도트). 그만큼 내려 그려서 발이 바닥에 닿아 보이게 한다
 
 # ---- 이동: 달리는 걸음 (화면 가로 30m 기준으로 미터를 픽셀로 바꾼다) ----
 RUN_STEPS_PER_MIN = 160.0                       # 분당 걸음 수
@@ -50,7 +51,7 @@ FLAME_SHAKE = 6.0         # 위아래로 떨리는 폭
 FLAME_SHAKE_CYCLES = 2.5  # 시전 동안 떨리는 횟수
 FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
-BODY_HALF_WIDTH = 18.0    # 피격 판정 반너비 (배경 원본 픽셀)
+BODY_HALF_WIDTH = 16.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 MAX_HP = 3                # 체력(하트) 개수
 FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
@@ -448,7 +449,7 @@ class Character:
     def draw_body(self, frame_index, image=None):
         size = FRAME_W * SPRITE_SCALE * camera.scale
         screen_x = camera.to_screen_x(self.x)
-        screen_y = camera.to_screen_y(self.y + self.BODY_HEIGHT / 2)
+        screen_y = camera.to_screen_y(self.y + self.BODY_HEIGHT / 2 - FOOT_PAD_DOTS * SPRITE_SCALE)
         # 원본 스프라이트는 오른쪽을 보고 있다. 왼쪽일 때만 뒤집는다.
         flip = 'h' if self.face_dir < 0 else ''
         (image or self.image).clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
@@ -467,7 +468,7 @@ class Character:
         flip = 'h' if self.face_dir < 0 else ''
         self.cast_image.clip_composite_draw(index * CAST_FRAME_W, 0, CAST_FRAME_W, FRAME_H,
                                             0, flip, camera.to_screen_x(self.x),
-                                            camera.to_screen_y(self.y + self.BODY_HEIGHT / 2),
+                                            camera.to_screen_y(self.y + self.BODY_HEIGHT / 2 - FOOT_PAD_DOTS * SPRITE_SCALE),
                                             size_w, size_h)
 
     def flame_wobble(self):
@@ -488,7 +489,7 @@ class Character:
         h = FLAME_H * SPRITE_SCALE * camera.scale * flare
         # 원본 그림은 몸과 같이 오른쪽을 볼 때의 모양이다. 왼쪽일 때만 뒤집는다.
         self.flame_image.composite_draw(0, 'h' if self.face_dir < 0 else '',
-                                        camera.to_screen_x(x + wobble_x), camera.to_screen_y(y + wobble_y), w, h)
+                                        camera.to_screen_x(x + wobble_x), camera.to_screen_y(y + wobble_y - FOOT_PAD_DOTS * SPRITE_SCALE), w, h)
 
     def draw(self):
         if self.dead:
