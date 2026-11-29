@@ -100,7 +100,8 @@ class MeleeHit:
     def get_bb(self):
         near = self.x + self.dir * camera.meters(0.2)
         far = self.x + self.dir * self.reach
-        return min(near, far), 0.0, max(near, far), MELEE_HEIGHT
+        base = self.attacker.y                        # 발판 위에 서 있는 적이면 그 높이부터
+        return min(near, far), base, max(near, far), base + MELEE_HEIGHT
 
     # ---- 막히거나 맞았을 때 ----
     def on_parried(self):
