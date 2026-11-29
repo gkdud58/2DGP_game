@@ -66,7 +66,7 @@ def shield_arc():
     게임에서 세 개를 120도씩 돌려 놓아 하나의 보호막처럼 보이게 하고, 하나씩 깨뜨린다."""
     N = 120
     c = (N - 1) / 2.0
-    R_OUT, R_IN = 57.0, 47.0
+    R_OUT, R_IN = 57.0, 51.5
     half = math.radians(50)
     img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
     px = img.load()
@@ -107,6 +107,41 @@ def shield_arc():
     img.save(OUT + 'shield_arc.png')
 
 
+def shield_arc_damage():
+    """호가 점점 깨져 보이는 그림: 1단계는 금이 가고 군데군데 떨어져 나가고, 2단계는 더 많이 부서져 조각이 듬성듬성 남는다."""
+    base = Image.open(OUT + 'shield_arc.png').convert('RGBA')
+    N = base.width
+    c = (N - 1) / 2.0
+    for level, (chips, cracks, gap_deg) in {1: (2, 3, 9), 2: (5, 6, 12)}.items():
+        img = base.copy()
+        px = img.load()
+        rnd = random.Random(40 + level)
+        # 떨어져 나간 부분: 호를 따라 짧은 구간을 지운다 (끝은 들쭉날쭉)
+        for _ in range(chips):
+            center = rnd.uniform(50, 130)                       # 도: 호가 지나는 범위 (위쪽 중앙이 90)
+            width = gap_deg * rnd.uniform(0.7, 1.3)
+            for y in range(N):
+                for x in range(N):
+                    if not px[x, y][3]:
+                        continue
+                    dx, dy = x - c, c - y
+                    th = math.degrees(math.atan2(dy, dx))
+                    r = math.hypot(dx, dy)
+                    jag = rnd.uniform(-1.8, 1.8)
+                    if abs(th - center) < width / 2 + jag * 0.5 and rnd.random() < 0.97:
+                        px[x, y] = (0, 0, 0, 0)
+        # 금: 호의 폭을 가로지르는 어두운 선
+        for _ in range(cracks):
+            ang = math.radians(rnd.uniform(52, 128))
+            for rr in (51.5, 52.5, 53.5, 54.5, 55.5, 56.5):
+                jx = rnd.choice((-1, 0, 0, 1))
+                x = int(round(c + math.cos(ang) * rr)) + jx
+                y = int(round(c - math.sin(ang) * rr))
+                if 0 <= x < N and 0 <= y < N and px[x, y][3]:
+                    px[x, y] = (40, 8, 20, 255)
+        img.save(OUT + f'shield_arc_{level}.png')
+
+
 def ground_shadow():
     """공중에 뜬 보스 아래 바닥에 비치는 그림자: 납작한 타원 64x16, 가운데가 진하고 가장자리가 흐리다."""
     img = Image.new('RGBA', (64, 16), (0, 0, 0, 0))
@@ -121,5 +156,5 @@ def ground_shadow():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    shield(); chain(); door(); thunder_mark(); shield_arc(); ground_shadow()
+    shield(); chain(); door(); thunder_mark(); shield_arc(); shield_arc_damage(); ground_shadow()
     print('ok')
