@@ -69,7 +69,7 @@ class EnemyOrb:
                              camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
 
 
-ARROW_SPEED_MPS = 14.0    # 화살 속도 (m/s)
+ARROW_SPEED_MPS = 16.0    # 화살 속도 (m/s)
 ARROW_RANGE_M = 20.0      # 사거리 (m). 넘으면 사라진다
 ARROW_HALF = 8.0          # 판정 반크기
 ARROW_LENGTH = 52.0       # 그림 길이 (월드 픽셀)
