@@ -136,5 +136,6 @@ class Notice:
             point = camera.canvas_h * (0.045 if ascii_only else 0.04)
             width = len(text) * point * (0.6 if ascii_only else 0.95)
             shade = int(255 * max(0.0, min(1.0, fade)))
-            font.draw(camera.canvas_w / 2 - width / 2, camera.canvas_h * 0.86, text,
+            x = max(camera.canvas_w * 0.19, camera.canvas_w / 2 - width / 2)      # 왼쪽 위 물병과 하트를 가리지 않게
+            font.draw(x, camera.canvas_h * 0.86, text,
                       (shade, shade, min(255, shade + 10)))
