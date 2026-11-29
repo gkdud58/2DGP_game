@@ -24,10 +24,10 @@ class HeavySoldier(Mob):
               'ATTACK': (_base + 'attack.png', 9), 'HURT': (_base + 'idle.png', 6),
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 17)}
     FRAME_W = FRAME_H = 32
-    SCALE = 2.1
+    SCALE = 2.9               # 병사와 같은 키로 보이도록 (병사 몸 18.5도트 x 2.4 = 해골 몸 15.3도트 x 2.9)
     FOOT_OFFSET = 3
-    HALF_WIDTH = 14.5
-    HEIGHT = 35.0
+    HALF_WIDTH = 19.5         # 병사와 같은 판정
+    HEIGHT = 56.0
     MAX_HP = 5
     WALK_SPEED_MPS = 2.3
     ATTACK_TIME = 1.10
