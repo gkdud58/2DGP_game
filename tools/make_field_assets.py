@@ -85,113 +85,142 @@ def thorn():
     img.resize((S, S), Image.LANCZOS).save(OUT + 'thorn.png')
 
 
+def smooth_noise(w, h, cell, seed):
+    """부드럽게 번지는 얼룩 무늬 (0~1). 작은 무작위 칸을 늘려서 만든다."""
+    rnd = random.Random(seed)
+    small = Image.new('L', (w // cell + 2, h // cell + 2))
+    small.putdata([rnd.randrange(256) for _ in range(small.width * small.height)])
+    return small.resize((small.width * cell, small.height * cell), Image.BICUBIC).crop((0, 0, w, h))
+
+
 def checkpoint():
-    """체크포인트 석등: 32x72. 이끼 낀 낡은 돌기둥 위에 큰 화로 그릇. 계단식 받침, 갈라진 금, 깨진 모서리.
-    (불꽃은 게임에서 따로 그린다)"""
-    W, H = 32, 72
-    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    px = img.load()
+    """체크포인트 석등: 128x288 (네모 도트가 아니라 부드러운 그림). 이끼 낀 낡은 돌기둥 위의 큰 화로 그릇.
+    2배로 크게 그린 뒤 줄여서 가장자리를 매끈하게 한다. 게임에서는 선형 보간으로 그린다. (불꽃은 게임에서 따로 그린다)"""
+    from PIL import ImageFilter
+    OUTW, OUTH = 128, 288
+    SS = 2                                       # 그릴 때 배율
+    W, H = OUTW * SS, OUTH * SS
+    u = W / 32.0                                 # 가로 1칸 (32칸 폭 기준 좌표)
     rnd = random.Random(21)
-    mask = [[False] * H for _ in range(W)]
 
-    def fill(x0, y0, x1, y1):
-        for x in range(x0, x1 + 1):
-            for y in range(y0, y1 + 1):
-                if 0 <= x < W and 0 <= y < H:
-                    mask[x][y] = True
+    def X(v): return v * u
+    def Y(v): return v * (H / 72.0)
 
-    # 받침: 3단 계단 (아래가 넓다)
-    fill(1, 66, 30, 71)
-    fill(4, 61, 27, 65)
-    fill(7, 57, 24, 60)
-    # 기둥: 아래로 갈수록 살짝 굵다
-    for y in range(32, 57):
-        half = 5 + (y - 32) // 12
-        fill(16 - half, y, 15 + half, y)
-    # 기둥 중간의 띠 장식
-    fill(9, 43, 22, 44)
-    fill(9, 50, 22, 51)
-    # 기둥 머리: 넓은 판
-    fill(5, 28, 26, 31)
+    mask = Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(mask)
+    # 받침 3단 (모서리 둥글게)
+    for box in ((1, 66, 31, 72), (4, 61, 28, 66.2), (7, 57, 25, 61.2)):
+        d.rounded_rectangle((X(box[0]), Y(box[1]), X(box[2]), Y(box[3])), radius=X(0.7), fill=255)
+    # 기둥 (아래로 갈수록 굵음)
+    d.polygon([(X(10.6), Y(31)), (X(21.4), Y(31)), (X(23.2), Y(58)), (X(8.8), Y(58))], fill=255)
+    # 띠 장식
+    for y0 in (42.6, 49.6):
+        d.rounded_rectangle((X(8.6), Y(y0), X(23.4), Y(y0 + 2.0)), radius=X(0.5), fill=255)
+    # 기둥 머리 판
+    d.rounded_rectangle((X(5), Y(27.5), X(27), Y(31.8)), radius=X(0.8), fill=255)
     # 화로 그릇: 위가 넓은 사발
-    for y in range(17, 28):
-        half = 7 + (27 - y) * 4 // 9 + (1 if y < 20 else 0)
-        fill(16 - half - 1, y, 15 + half + 1, y)
-    # 그릇 테두리 (위쪽 두꺼운 줄)
-    fill(2, 16, 29, 18)
-    # 깨진 곳: 가장자리를 무작위로 깎는다
-    for _ in range(26):
-        x, y = rnd.randrange(W), rnd.randrange(14, H)
-        if mask[x][y] and (x < 8 or x > 23 or y > 56 or y < 20):
-            for dx in range(rnd.randint(1, 2)):
-                for dy in range(rnd.randint(1, 2)):
-                    if 0 <= x + dx < W and 0 <= y + dy < H:
-                        mask[x + dx][y + dy] = False
-    # 색 칠하기
-    base, light, dark, edge = (66, 72, 98), (104, 114, 148), (38, 42, 62), (16, 18, 30)
-    for x in range(W):
-        for y in range(H):
-            if not mask[x][y]:
+    d.polygon([(X(2.5), Y(18.5)), (X(29.5), Y(18.5)), (X(23.5), Y(28)), (X(8.5), Y(28))], fill=255)
+    d.rounded_rectangle((X(1.5), Y(15.6), X(30.5), Y(19.2)), radius=X(1.0), fill=255)     # 두툼한 테두리
+    # 깨지고 닳은 곳: 가장자리를 둥글게 파낸다
+    chips = ImageDraw.Draw(mask)
+    for _ in range(9):
+        cx = rnd.choice((rnd.uniform(0.5, 3), rnd.uniform(29, 31.5), rnd.uniform(5, 27)))
+        cy = rnd.choice((rnd.uniform(15.3, 16.6), rnd.uniform(66, 72), rnd.uniform(27.2, 28.2)))
+        r = rnd.uniform(0.35, 0.8)
+        chips.ellipse((X(cx - r), Y(cy - r), X(cx + r), Y(cy + r)), fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(0.8))
+
+    # 돌 색: 왼쪽 밝고 오른쪽 어두운 그라데이션 + 얼룩
+    n1 = smooth_noise(W, H, 14, 3)
+    n2 = smooth_noise(W, H, 5, 4)
+    n3 = smooth_noise(W, H, 22, 9)                 # 이끼가 낄 자리
+    stone = Image.new('RGB', (W, H))
+    sp = stone.load()
+    p1, p2, p3 = n1.load(), n2.load(), n3.load()
+    mk = mask.load()
+    dark, light = (36, 41, 62), (112, 123, 158)
+    for y in range(H):
+        for x in range(W):
+            if mk[x, y] < 8:
                 continue
-            n = rnd.random()
-            shade = (x - 16) / 16.0                         # 왼쪽은 밝고 오른쪽은 어둡다
-            t = 0.5 - shade * 0.45 + (n - 0.5) * 0.35
-            c = tuple(int(dark[i] + (light[i] - dark[i]) * max(0.0, min(1.0, t))) for i in range(3))
-            if y < 71 and not mask[x][y - 1] if y > 0 else True:
-                c = tuple(min(255, v + 34) for v in c)       # 위쪽 면은 밝게
-            px[x, y] = c + (255,)
-    # 윤곽선
-    out = [[False] * H for _ in range(W)]
+            side = (x / W - 0.5) * 2                       # -1 ~ 1
+            t = 0.54 - side * 0.34 + (p1[x, y] / 255 - 0.5) * 0.26 + (p2[x, y] / 255 - 0.5) * 0.10
+            t -= max(0.0, (y / H - 0.82)) * 0.8             # 바닥 쪽은 그늘이 진다
+            t = max(0.0, min(1.0, t))
+            sp[x, y] = tuple(int(dark[i] + (light[i] - dark[i]) * t) for i in range(3))
+    # 이끼: 위쪽 면과 아래쪽 / 얼룩진 곳에 낀다
+    up = mask.filter(ImageFilter.GaussianBlur(5))
+    top_face = Image.new('L', (W, H), 0)
+    tf, mm = top_face.load(), mask.load()
     for x in range(W):
-        for y in range(H):
-            if mask[x][y]:
+        for y in range(1, H):
+            if mm[x, y] > 128 and mm[x, y - 1] <= 128:
+                for k in range(0, 7):
+                    if y + k < H:
+                        tf[x, y + k] = max(tf[x, y + k], 255 - k * 36)
+    top_face = top_face.filter(ImageFilter.GaussianBlur(2.2))
+    moss_col = Image.new('RGB', (W, H), (58, 108, 70))
+    mc = moss_col.load()
+    for y in range(H):
+        for x in range(W):
+            v = p2[x, y] / 255
+            mc[x, y] = (int(48 + 40 * v), int(96 + 56 * v), int(60 + 36 * v))
+    moss_alpha = Image.new('L', (W, H), 0)
+    ma, tfa = moss_alpha.load(), top_face.load()
+    for y in range(H):
+        for x in range(W):
+            if mk[x, y] < 8:
                 continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = x + dx, y + dy
-                if 0 <= nx < W and 0 <= ny < H and mask[nx][ny]:
-                    out[x][y] = True
-    for x in range(W):
-        for y in range(H):
-            if out[x][y]:
-                px[x, y] = edge + (255,)
-    # 갈라진 금
-    for start_x in (13, 19, 11):
-        x, y = start_x, rnd.randint(33, 46)
-        for _ in range(rnd.randint(7, 12)):
-            if 0 <= x < W and 0 <= y < H and mask[x][y]:
-                px[x, y] = (22, 24, 38, 255)
-            y += 1
-            x += rnd.choice((-1, 0, 0, 1))
-    # 이끼: 위쪽 면과 아래쪽에 낀다
-    moss = [(52, 98, 66), (70, 124, 78), (86, 146, 90)]
-    for x in range(W):
-        for y in range(H):
-            if not mask[x][y]:
-                continue
-            top_face = y == 0 or not mask[x][y - 1]
-            chance = 0.0
-            if top_face:
-                chance = 0.55
-            if y > 52:
-                chance = max(chance, 0.30 + (y - 52) * 0.015)         # 바닥에 가까울수록 많이
-            if 16 <= y <= 20 and top_face:
-                chance = 0.15                                          # 그릇 테두리는 조금만
-            if rnd.random() < chance:
-                px[x, y] = rnd.choice(moss) + (255,)
-    # 늘어진 덩굴
-    for x in (6, 8, 23, 25):
-        length = rnd.randint(5, 11)
-        for k in range(length):
-            y = 31 + k
-            if 0 <= y < H and not mask[x][y] and x not in (13, 14):
-                px[x, y] = rnd.choice(moss[:2]) + (255,)
-    # 그릇 안쪽: 어둡게 파이고 숯불이 깔림
-    for x in range(8, 24):
-        px[x, 17] = (24, 26, 40, 255)
-    for x in range(10, 22):
-        if rnd.random() < 0.6:
-            px[x, 16] = (90, 150, 230, 255) if rnd.random() < 0.5 else (170, 210, 255, 255)
-    img.save(OUT + 'checkpoint.png')
+            low = max(0.0, (y / H - 0.74)) / 0.26             # 아래로 갈수록 이끼가 많다
+            patch = max(0.0, (p3[x, y] / 255 - 0.58)) * 2.2
+            a = max(tfa[x, y] / 255 * 0.7, low * 0.85 * (0.55 + p2[x, y] / 255 * 0.6), patch * 0.55)
+            ma[x, y] = int(255 * min(1.0, a))
+    moss_alpha = moss_alpha.filter(ImageFilter.GaussianBlur(1.4))
+    stone.paste(moss_col, (0, 0), moss_alpha)
+    # 갈라진 금과 덩굴
+    detail = ImageDraw.Draw(stone)
+    for sx in (12.8, 19.0, 11.0):
+        x, y = X(sx), Y(rnd.uniform(33, 44))
+        for _ in range(rnd.randint(7, 11)):
+            nx, ny = x + rnd.uniform(-1.3, 1.3) * u * 0.6, y + Y(rnd.uniform(0.9, 1.6))
+            detail.line((x, y, nx, ny), fill=(20, 23, 38), width=2 * SS // 1)
+            x, y = nx, ny
+    for sx in (6.2, 8.0, 23.4, 25.2):
+        x, y = X(sx), Y(30.5)
+        for _ in range(rnd.randint(5, 9)):
+            nx, ny = x + rnd.uniform(-0.5, 0.5) * u * 0.5, y + Y(rnd.uniform(0.9, 1.4))
+            detail.line((x, y, nx, ny), fill=(64, 124, 76), width=3 * SS // 1)
+            x, y = nx, ny
+    # 그릇 안쪽 (불이 타는 곳)
+    inner = ImageDraw.Draw(stone)
+    inner.ellipse((X(4.5), Y(15.7), X(27.5), Y(18.3)), fill=(20, 24, 40))
+    inner.ellipse((X(8), Y(16.2), X(24), Y(17.9)), fill=(96, 150, 230))
+    # 돌 쌓은 이음매 (가로줄)와 세로 이음매
+    joints = ImageDraw.Draw(stone)
+    for y0 in (35.5, 39.5, 54.0):
+        joints.line((X(9.5), Y(y0), X(22.6), Y(y0)), fill=(30, 34, 52), width=SS)
+    for y0, xs in ((63.0, (9, 18, 24)), (59.0, (14, 20)), (33.5, (14,)), (37.5, (17,))):
+        for xv in xs:
+            joints.line((X(xv), Y(y0 - 1.6), X(xv), Y(y0 + 1.6)), fill=(30, 34, 52), width=SS)
+    joints.line((X(4.2), Y(65.0), X(27.8), Y(65.0)), fill=(30, 34, 52), width=SS)
+    joints.line((X(7.2), Y(61.0), X(24.8), Y(61.0)), fill=(30, 34, 52), width=SS)
+    # 왼쪽 모서리는 밝게, 오른쪽 모서리는 어둡게 (입체감)
+    from PIL import ImageChops
+    shifted_r = ImageChops.offset(mask, 4 * SS, 0)
+    shifted_l = ImageChops.offset(mask, -4 * SS, 0)
+    left_rim = ImageChops.subtract(mask, shifted_r).filter(ImageFilter.GaussianBlur(1.5)).point(lambda v: min(255, v * 2))
+    right_rim = ImageChops.subtract(mask, shifted_l).filter(ImageFilter.GaussianBlur(1.5)).point(lambda v: min(255, v * 2))
+    stone.paste(Image.new('RGB', (W, H), (150, 162, 198)), (0, 0), left_rim.point(lambda v: v // 3))
+    stone.paste(Image.new('RGB', (W, H), (14, 16, 30)), (0, 0), right_rim.point(lambda v: v // 2))
+    stone = stone.filter(ImageFilter.GaussianBlur(0.5))
+
+    # 윤곽 (어두운 테두리, 부드럽게)
+    edge = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.0))
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    outline = Image.new('RGBA', (W, H), (14, 16, 28, 255))
+    out.paste(outline, (0, 0), edge)
+    out.paste(stone.convert('RGBA'), (0, 0), mask)
+    out.resize((OUTW, OUTH), Image.LANCZOS).save(OUT + 'checkpoint.png')
 
 
 if __name__ == '__main__':
