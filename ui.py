@@ -21,7 +21,6 @@ KO_PATH = next((p for p in KO_FONT_PATHS if os.path.exists(p)), None)     # 없�
 TEXT = {
     'start': ('게임 시작', 'START'), 'settings': ('설정', 'SETTINGS'), 'info': ('정보', 'INFO'),
     'back': ('뒤로', 'BACK'), 'bgm': ('배경음악', 'MUSIC'), 'sfx': ('효과음', 'SOUND'),
-    'subtitle': ('그림자는 숲의 끝으로', 'Into the end of the forest'),
     'resume': ('게임 재개', 'RESUME'), 'lobby': ('로비로 이동', 'MAIN MENU'), 'quit': ('게임 종료', 'QUIT'),
     'paused': ('일시정지', 'PAUSED'),
 }

@@ -137,8 +137,6 @@ def draw_title():
     w, h = camera.canvas_w, camera.canvas_h
     bob = math.sin(age * 1.0) * h * 0.003
     ui.draw_text('SHADOW', False, w / 2, h * 0.72 + bob, 0.17, (214, 228, 255))
-    text, korean = ui.label('subtitle')
-    ui.draw_text(text, korean, w / 2, h * 0.62 + bob, 0.042, (170, 195, 235))
 
 
 def draw_info():
