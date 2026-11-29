@@ -53,11 +53,11 @@ def init():
     ui.load_images()
     background = Background()
     w, h = camera.canvas_w, camera.canvas_h
-    bw = h * 0.50
-    main_buttons = [ui.Button('start', w / 2, h * 0.50, bw, start_game),
-                    ui.Button('settings', w / 2, h * 0.38, bw, lambda: go('SETTINGS')),
+    bw = h * 0.333                        # 버튼 가로 (처음의 2/3)
+    main_buttons = [ui.Button('start', w / 2, h * 0.47, bw, start_game),
+                    ui.Button('settings', w / 2, h * 0.365, bw, lambda: go('SETTINGS')),
                     ui.Button('info', w / 2, h * 0.26, bw, lambda: go('INFO')),
-                    ui.Button('quit', w / 2, h * 0.14, bw, game_framework.quit)]
+                    ui.Button('quit', w / 2, h * 0.155, bw, game_framework.quit)]
     info_panel = ui.InfoPanel(lambda: go('MAIN'))
     settings_panel = ui.SettingsPanel(lambda: go('MAIN'))
     screen, age, fade, starting = 'MAIN', 0.0, 0.0, False
@@ -119,7 +119,7 @@ def draw_background():
 def draw_title():
     w, h = camera.canvas_w, camera.canvas_h
     bob = math.sin(age * 1.0) * h * 0.003
-    ui.draw_text('SHADOW', False, w / 2, h * 0.72 + bob, 0.14, (214, 228, 255))
+    ui.draw_text('SHADOW', False, w / 2, h * 0.74 + bob, 0.20, (214, 228, 255))
 
 
 def render():

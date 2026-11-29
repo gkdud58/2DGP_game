@@ -169,7 +169,7 @@ def draw_panel(title_key):
 def back_button(on_back):
     w, h = camera.canvas_w, camera.canvas_h
     pw, ph = panel_size()
-    return Button('back', w / 2, h / 2 - ph * 0.36, h * 0.30, on_back)
+    return Button('back', w / 2, h / 2 - ph * 0.36, h * 0.20, on_back)
 
 
 class SettingsPanel:
@@ -261,7 +261,7 @@ class InfoPanel:
 
     def __init__(self, on_back):
         w, h = camera.canvas_w, camera.canvas_h
-        self.buttons = [Button('back', w / 2, h * 0.12, h * 0.30, on_back)]
+        self.buttons = [Button('back', w / 2, h * 0.12, h * 0.20, on_back)]
 
     def handle_event(self, event):
         handle_buttons(event, self.buttons)

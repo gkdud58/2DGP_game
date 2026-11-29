@@ -43,8 +43,8 @@ def init():
     global menu_buttons, settings_panel, info_panel, screen
     ui.load_images()
     w, h = camera.canvas_w, camera.canvas_h
-    bw = h * 0.50
-    ys = (0.62, 0.50, 0.38, 0.26, 0.14)
+    bw = h * 0.333                            # 버튼 가로 (처음의 2/3)
+    ys = (0.60, 0.50, 0.40, 0.30, 0.20)
     menu_buttons = [ui.Button('resume', w / 2, h * ys[0], bw, resume_game),
                     ui.Button('settings', w / 2, h * ys[1], bw, lambda: go('SETTINGS')),
                     ui.Button('info', w / 2, h * ys[2], bw, lambda: go('INFO')),
