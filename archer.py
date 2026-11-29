@@ -24,10 +24,10 @@ class Archer(Mob):
     WALK_SPEED_MPS = 2.2
     DETECT_M = 18.0
     ATTACK_TIME = 0.90
-    ATTACK_COOLDOWN = 2.0
+    ATTACK_COOLDOWN = 1.6
     images = None
 
-    def __init__(self, x, player, facing=-1, y=0.0, bounds=None, shoot_interval=2.0):
+    def __init__(self, x, player, facing=-1, y=0.0, bounds=None, shoot_interval=1.6):
         super().__init__(x, player, facing, y, bounds)
         self.shoot_interval = shoot_interval
         self.cooldown = 0.6               # 처음 눈에 띄고 바로 쏘지 않는다

@@ -4,7 +4,7 @@ from enemy_attack import MeleeHit
 from mob import Mob
 
 PROWL_M = 8.0             # 이 거리 안에서 돌진 준비를 시작한다
-WINDUP = 0.50             # 웅크리는 예고 시간 (초). 이때 멈춰서 몸을 낮춘다
+WINDUP = 0.42             # 웅크리는 예고 시간 (초). 이때 멈춰서 몸을 낮춘다
 CHARGE_M = 6.0            # 돌진 거리 (m)
 CHARGE_TIME = 0.25        # 돌진에 걸리는 시간 (초) -> 24m/s
 BITE_REACH_M = 1.6
@@ -33,7 +33,7 @@ class Vampire(Mob):
     WALK_SPEED_MPS = 3.4
     DETECT_M = 14.0
     ATTACK_TIME = ATTACK_TIME
-    ATTACK_COOLDOWN = 1.4
+    ATTACK_COOLDOWN = 1.0
     DEATH_TIME = 0.9
     images = None
 

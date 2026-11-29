@@ -7,7 +7,7 @@ from mob import Mob
 # ---- 능력치 (거리는 미터, 시간은 초) ----
 ATTACK_RANGE_M = 2.0      # 이 거리 안이면 칼을 휘두른다
 STOP_M = 1.6              # 이 거리까지만 다가간다 (겹치지 않게)
-HIT_START = 0.30          # 칼이 닿는 순간 (4번째 프레임부터). 그전에는 준비 동작이라 점프로 피하거나 패링할 수 있다
+HIT_START = 0.26          # 칼이 닿는 순간 (4번째 프레임부터). 그전에는 준비 동작이라 점프로 피하거나 패링할 수 있다
 HIT_LIFE = 0.15           # 판정이 유지되는 시간
 ATTACK_REACH_M = 2.4      # 칼이 닿는 거리
 ATTACK_DAMAGE = 1
@@ -25,9 +25,10 @@ class Soldier(Mob):
               'ATTACK': (_base + 'Attack01.png', 6), 'HURT': (_base + 'Hurt.png', 4),
               'STUN': (_base + 'Hurt.png', 4), 'DEAD': (_base + 'Death.png', 4)}
     MAX_HP = 3
-    WALK_SPEED_MPS = 2.6
+    WALK_SPEED_MPS = 3.0
+    DETECT_M = 16.0
     ATTACK_TIME = 0.60
-    ATTACK_COOLDOWN = 1.2
+    ATTACK_COOLDOWN = 0.9
     images = None
 
     def __init__(self, x, player, facing=-1, y=0.0, bounds=None):

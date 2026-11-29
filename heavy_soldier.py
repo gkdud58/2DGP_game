@@ -31,7 +31,7 @@ class HeavySoldier(Mob):
     MAX_HP = 5
     WALK_SPEED_MPS = 1.9
     ATTACK_TIME = 1.10
-    ATTACK_COOLDOWN = 1.6
+    ATTACK_COOLDOWN = 1.2
     DEATH_TIME = 1.0
     images = None
 
