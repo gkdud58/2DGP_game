@@ -4,29 +4,32 @@
 """
 from pico2d import load_music
 
+import settings
+
 FOREST = 'Resources/Sounds/Nordic Exploration  Forgotten Forest.wav'
-VOLUME = 45               # 0~128. 효과음이 묻히지 않도록 낮게
+VOLUME = 45               # 0~128 (설정 음량이 기본값일 때). 효과음이 묻히지 않도록 낮게
 
 current = None            # 지금 재생 중인 곡 경로
 music = None
 
 
-def play(path=FOREST, volume=VOLUME):
+def play(path=FOREST, volume=None):
     global current, music
     if current == path:
         return
     try:
         music = load_music(path)
-        music.set_volume(volume)
+        music.set_volume(int(VOLUME * settings.bgm_scale()) if volume is None else volume)
         music.repeat_play()
         current = path
     except Exception:
         current = None
 
 
-def set_volume(volume):
+def apply_settings():
+    """설정 화면에서 음량을 바꿨을 때 지금 재생 중인 곡에 바로 반영한다."""
     if music is not None:
         try:
-            music.set_volume(volume)
+            music.set_volume(min(128, int(VOLUME * settings.bgm_scale())))
         except Exception:
             pass

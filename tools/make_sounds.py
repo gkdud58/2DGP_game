@@ -141,6 +141,11 @@ def make():
     write('boss_roar', mix(tone(1.0, 95, 55, shape='saw', decay=1.6, vib=0.05), gain(noise(0.9, decay=2.0, lowpass=0.9), 1.4)), 0.9)
     # 승리: 밝은 세 음
     write('victory', mix(tone(0.6, 784, 784, decay=3), delay(tone(0.6, 988, 988, decay=3), 0.18), delay(tone(0.9, 1175, 1175, decay=2.5), 0.36)), 0.65)
+    # ---- 타이틀 ----
+    # 버튼에 마우스를 올림: 가볍고 짧은 틱
+    write('hover', mix(tone(0.07, 1500, 1900, decay=9), gain(tone(0.05, 3000, 3000, decay=14), 0.3)), 0.5)
+    # 버튼을 누름: 조금 낮고 묵직한 딸깍
+    write('click', mix(tone(0.12, 700, 420, decay=9), gain(noise(0.03, decay=20, lowpass=0.5), 0.6)), 0.7)
     print('ok', len(os.listdir(OUT)), 'files')
 
 
