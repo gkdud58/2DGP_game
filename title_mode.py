@@ -41,8 +41,8 @@ def go(name):
 def start_game():
     global starting
     starting = True
-    import stage
-    stage.seen_hints.clear()                          # 새 게임: 안내를 처음부터 다시 보여 준다
+    import hint_mode
+    hint_mode.seen.clear()                            # 새 게임: 안내를 처음부터 다시 보여 준다
 
 
 def init():

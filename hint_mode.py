@@ -15,17 +15,24 @@ import game_world
 import sound
 import ui
 
-title = ''
-text = ''
+lines_in = []             # 보여 줄 문장들
 age = 0.0
-lines = []
+lines = []                # 창 폭에 맞춰 줄바꿈한 결과
+seen = set()              # 이미 보여 준 안내 (죽어서 다시 시작해도 같은 안내를 또 띄우지 않는다. 새 게임을 시작하면 비운다)
 
 
-def show(title_text, body_text):
-    """안내 창을 연다 (게임 진행 중 어디서든 부를 수 있다)."""
-    global title, text
-    title, text = title_text, body_text
+def show(texts):
+    """안내 창을 연다. texts: 문장 목록 (또는 문장 하나)."""
+    global lines_in
+    lines_in = [texts] if isinstance(texts, str) else list(texts)
     game_framework.push_mode(sys.modules[__name__])
+
+
+def show_once(key, texts):
+    """key 로 처음 부를 때만 안내 창을 연다."""
+    if key not in seen:
+        seen.add(key)
+        show(texts)
 
 
 def wrap(body, size, max_width):
@@ -48,7 +55,9 @@ def init():
     ui.load_images()
     age = 0.0
     _, size = fonts.get(camera.canvas_h * 0.030)
-    lines = wrap(text, size, camera.canvas_h * 1.0 * 0.80)
+    lines = []
+    for sentence in lines_in:
+        lines += wrap(sentence, size, camera.canvas_h * 1.0 * 0.80)
     sound.play('click')
 
 
@@ -86,12 +95,10 @@ def render():
     ui.dim(0.55)
     w, h = camera.canvas_w, camera.canvas_h
     pw = h * 1.0
-    ph = h * (0.30 + 0.05 * len(lines))
+    ph = h * (0.26 + 0.055 * len(lines))
     ui.images['panel'].draw(w / 2, h / 2, pw, ph)
     top = h / 2 + ph / 2
-    if title:
-        ui.draw_text(title, True, w / 2, top - ph * 0.17, 0.034, (150, 200, 255))
-    y = top - ph * 0.40
+    y = top - ph * 0.27
     for line in lines:
         ui.draw_text(line, True, w / 2, y, 0.030, (232, 238, 250), shadow=False)
         y -= h * 0.055

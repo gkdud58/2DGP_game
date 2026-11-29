@@ -20,8 +20,6 @@ from soldier import Soldier
 from soul_orb import SoulOrb
 from vampire import Vampire
 
-seen_hints = set()          # 이미 보여 준 안내 (죽어서 다시 시작해도 같은 안내를 또 띄우지 않는다. 새 게임을 시작하면 비운다)
-
 ENEMY_TYPES = {'soldier': Soldier, 'archer': Archer, 'heavy': HeavySoldier, 'vampire': Vampire}
 M = camera.meters
 
@@ -97,17 +95,11 @@ class Stage:
     def start_x(self):
         return level.checkpoint_x if level.checkpoint_x is not None else 0.0
 
-    # ---- 구간 안내와 혼 구슬 지급 ----
+    # ---- 시작 안내와 혼 구슬 지급 ----
     def update(self):
         px = self.player.x
-        for sec in self.sections:
-            if M(sec['x'][0]) <= px < M(sec['x'][1]):
-                if sec is not self.current:
-                    self.current = sec
-                    if sec['id'] not in seen_hints and sec.get('hint'):
-                        seen_hints.add(sec['id'])
-                        hint_mode.show(sec.get('name', ''), sec['hint'])      # 화면 가운데에 안내를 띄우고 게임을 멈춘다 (E 로 계속)
-                break
+        # 게임을 처음 시작할 때의 조작 안내 (화면 가운데, 게임이 멈추고 E 로 넘어간다)
+        hint_mode.show_once('start', ['A, D : 이동', 'Space : 점프', 'Double Space : 대쉬'])
         for pickup in self.pickups[:]:
             if px >= pickup[0] - M(6.0):                      # 구간 입구에서 혼 구슬을 준다
                 self.pickups.remove(pickup)

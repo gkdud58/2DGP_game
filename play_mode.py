@@ -11,7 +11,7 @@ import level
 from background import Background
 from character import Character
 from clone import Clone
-from hud import SoulGauge, HeartBar, GameOverBanner, Notice, BossBar, EndingBanner
+from hud import SoulGauge, HeartBar, GameOverBanner, BossBar, EndingBanner
 from stage import Stage
 
 STAGE_PATH = 'Resources/map/stage1.json'
@@ -45,8 +45,8 @@ def ending():
 def restart():
     """마지막 체크포인트에서 다시 시작한다 (모드를 finish -> init 으로 다시 돌린다. 체크포인트는 level 에 남아 있다)."""
     if ending():
-        import stage as stage_module
-        stage_module.seen_hints.clear()              # 엔딩 뒤 새로 시작하면 안내도 처음부터
+        import hint_mode
+        hint_mode.seen.clear()                       # 엔딩 뒤 새로 시작하면 안내도 처음부터
     game_framework.change_mode(sys.modules[__name__])
 
 
@@ -74,7 +74,6 @@ def init():
 
     game_world.add_object(SoulGauge(character), 3)
     game_world.add_object(HeartBar(character), 3)
-    game_world.add_object(Notice(), 3)
     if stage.boss_room is not None:
         game_world.add_object(BossBar(stage.boss_room), 3)
         game_world.add_object(EndingBanner(stage.boss_room), 3)
@@ -99,7 +98,6 @@ def finish():
     game_world.clear()
     Clone.current = None              # 남아 있던 분신 참조를 지운다
     game_framework.slow_left = 0.0    # 슬로우 모션도 초기화
-    Notice.current = None
     camera.unlock()
     character = None
     stage = None

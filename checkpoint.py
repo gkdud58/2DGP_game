@@ -8,7 +8,7 @@ import game_framework
 import level
 import sound
 from character import MAX_HP
-from hud import Notice
+import hint_mode
 
 LAMP_W, LAMP_H = 32.0, 64.0   # 석등 그림 크기 (월드 픽셀)
 FLAME_HEIGHT = 58.0           # 불꽃이 떠 있는 높이 (월드 픽셀)
@@ -32,7 +32,6 @@ class Checkpoint:
         self.player = player
         self.age = 0.0
         self.guards = []                  # 이 구간의 적들. 모두 쓰러져야 켜진다
-        self.warn_cd = 0.0
         self.lit = level.checkpoint_x is not None and level.checkpoint_x >= x     # 이미 켠 석등은 켜진 채로 시작
 
     def enemies_left(self):
@@ -40,18 +39,18 @@ class Checkpoint:
 
     def update(self):
         self.age += game_framework.frame_time
-        self.warn_cd = max(0.0, self.warn_cd - game_framework.frame_time)
+        if not self.player.dead and self.player.x >= self.x:
+            # 처음으로 체크포인트에 도착했을 때 한 번 안내한다 (화면 가운데, E 로 넘어간다)
+            hint_mode.show_once('checkpoint', ['체크포인트에 도착했습니다.',
+                                               '이 구간의 적을 모두 쓰러뜨리면 불이 켜지고 저장됩니다.',
+                                               '쓰러지면 마지막 체크포인트에서 다시 시작합니다.'])
         if not self.lit and not self.player.dead and self.player.x >= self.x:
             if self.enemies_left() > 0:
-                if self.warn_cd <= 0.0:                   # 아직 못 켠다: 남은 적이 있다고 알려 준다
-                    self.warn_cd = 4.0
-                    Notice.show(f'이 구간의 적을 모두 쓰러뜨리세요 (남은 적 {self.enemies_left()})', 3.0)
-                return
+                return                                    # 아직 못 켠다
             self.lit = True
             if level.checkpoint_x is None or self.x > level.checkpoint_x:
                 level.set_checkpoint(self.x)
             self.player.hp = MAX_HP
-            Notice.show('CHECKPOINT')
             sound.play('checkpoint')
 
     def draw(self):
