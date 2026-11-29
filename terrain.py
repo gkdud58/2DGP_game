@@ -6,9 +6,12 @@ import camera
 import game_framework
 import level
 
-PLATFORM_SRC_H = 16       # 발판 그림 높이 (도트)
-PLATFORM_CAP = 8          # 양쪽 끝 장식 폭 (도트). 가운데만 늘어난다
-DOT = 2.0                 # 그림 도트 하나를 월드 픽셀 몇 개로 그리는가
+PLATFORM_SRC_H = 32       # 발판 그림 높이 (도트). 배경 바닥의 풀밭 띠를 잘라 만든 그림 (tools/make_field_assets.py)
+PLATFORM_CAP = 16         # 양쪽 끝 폭 (도트)
+PLATFORM_MID = 64         # 가운데 조각 폭 (도트). 길이에 맞게 반복해서 이어 붙인다
+PLATFORM_SRC_W = PLATFORM_CAP * 2 + PLATFORM_MID
+DOT = 520 / 380           # 도트 하나를 월드 픽셀 몇 개로 그리는가: 배경 그림(세로 380 을 520 에 맞춤)과 같은 크기로 보이게
+GRASS_ROW = 3             # 그림에서 바닥선(발이 닿는 곳)에 맞출 줄. 풀 끝에서 3줄 아래
 PIT_TOP = 26.0            # 구멍 덮개의 윗면 높이 (바닥 기준 월드 픽셀). 배경의 풀밭 윗선에 맞춘다
 PIT_TILE = 32             # 구멍 그림 폭 (도트)
 
@@ -59,16 +62,19 @@ class Platform:
         left, right = camera.to_screen_x(s.x0), camera.to_screen_x(s.x1)
         if right < 0 or left > camera.canvas_w:
             return
-        scale = camera.scale
-        cap = PLATFORM_CAP * DOT * scale
-        h = PLATFORM_SRC_H * DOT * scale
-        y0 = camera.to_screen_y(s.h) - h              # 면(윗선)에서 아래로 두께만큼
+        dot = DOT * camera.scale
+        cap, tile, h = PLATFORM_CAP * dot, PLATFORM_MID * dot, PLATFORM_SRC_H * dot
+        y0 = camera.to_screen_y(s.h) + GRASS_ROW * dot - h      # 풀밭 줄이 면 높이에 오도록
         image = Platform.image
         image.clip_draw_to_origin(0, 0, PLATFORM_CAP, PLATFORM_SRC_H, left, y0, cap, h)
-        mid = right - left - 2 * cap
-        if mid > 0:
-            image.clip_draw_to_origin(PLATFORM_CAP, 0, 48 - 2 * PLATFORM_CAP, PLATFORM_SRC_H, left + cap, y0, mid, h)
-        image.clip_draw_to_origin(48 - PLATFORM_CAP, 0, PLATFORM_CAP, PLATFORM_SRC_H, right - cap, y0, cap, h)
+        x = left + cap
+        stop = right - cap
+        while x < stop - 0.5:                                    # 가운데 조각을 반복
+            width = min(tile, stop - x)
+            image.clip_draw_to_origin(PLATFORM_CAP, 0, max(1, int(round(PLATFORM_MID * width / tile))),
+                                      PLATFORM_SRC_H, x, y0, width, h)
+            x += tile
+        image.clip_draw_to_origin(PLATFORM_SRC_W - PLATFORM_CAP, 0, PLATFORM_CAP, PLATFORM_SRC_H, right - cap, y0, cap, h)
 
 
 class MovingPlatform(Platform):

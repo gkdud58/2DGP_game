@@ -8,32 +8,38 @@ random.seed(7)
 
 
 def platform():
-    """돌 발판: 48x16. 왼쪽 8 / 가운데 32(늘려 쓴다) / 오른쪽 8. 위쪽에 이끼."""
-    W, H = 48, 16
-    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    """발판: 배경 맨 앞 바닥(Layer_0001, Layer_0000)의 풀밭 띠를 잘라서 만든다. 96x32.
+    왼쪽 끝 16 / 가운데 64(반복해서 이어 붙인다) / 오른쪽 끝 16. 아래쪽은 흙이 들쭉날쭉 늘어지고, 양 끝은 둥글게 깎는다."""
+    base = Image.new('RGBA', (928, 793), (0, 0, 0, 0))
+    for name in ('Layer_0001_8', 'Layer_0000_9'):
+        base = Image.alpha_composite(base, Image.open('Resources/Background/' + name + '.png').convert('RGBA'))
+    ROW0 = 722                                   # 풀 끝이 시작하는 줄 (바닥선 725 바로 위)
+    H, MID, CAP = 32, 64, 16
+    slab = base.crop((200, ROW0, 200 + MID, ROW0 + H))     # 가운데 조각
+    # 양끝이 이어질 때 어색하지 않도록, 왼쪽 끝은 같은 띠의 앞부분, 오른쪽 끝은 뒷부분에서 가져온다
+    left = base.crop((200 - CAP, ROW0, 200, ROW0 + H))
+    right = base.crop((200 + MID, ROW0, 200 + MID + CAP, ROW0 + H))
+    img = Image.new('RGBA', (CAP + MID + CAP, H), (0, 0, 0, 0))
+    img.paste(left, (0, 0)); img.paste(slab, (CAP, 0)); img.paste(right, (CAP + MID, 0))
     px = img.load()
+    W = img.width
     for x in range(W):
+        # 아래로 늘어진 흙의 길이 (들쭉날쭉)
+        depth = 22 + int(3.0 * math.sin(x * 0.55) + 2.0 * math.sin(x * 1.3 + 1.0))
+        # 양 끝 둥글게
+        edge = min(x, W - 1 - x)
+        if edge < 8:
+            depth -= int((8 - edge) ** 1.2)
+            if edge < 2:
+                depth = min(depth, 12)
         for y in range(H):
-            edge = min(x, W - 1 - x)
-            if y >= H - 1 - max(0, 3 - edge) and edge < 3:    # 아래 모서리 둥글게
-                continue
-            if edge == 0 and y > 12:
-                continue
-            if y == 0:
-                c = (112, 168, 104, 255)          # 이끼 윗면
-            elif y <= 2:
-                c = (62, 112, 84, 255)
-            elif y == H - 1:
-                c = (18, 22, 36, 255)             # 아래 그늘
-            elif y >= H - 3:
-                c = (28, 34, 52, 255)
-            else:
-                shade = 44 + (6 if (x * 7 + y * 13) % 11 == 0 else 0) + (4 if (x + y) % 5 == 0 else 0)
-                c = (shade - 6, shade + 2, shade + 24, 255)
-            px[x, y] = c
-    for x in range(0, W, 3):                     # 이끼가 늘어진 자국
-        if random.random() < 0.5:
-            px[x, 3] = (62, 112, 84, 255)
+            if y > depth:
+                px[x, y] = (0, 0, 0, 0)
+    for y in range(H):                           # 가장자리 한 줄을 어둡게 해서 윤곽을 살린다
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a and (y + 1 >= H or px[x, y + 1][3] == 0) and y > 8:
+                px[x, y] = (10, 14, 28, 255)
     img.save(OUT + 'platform.png')
 
 
