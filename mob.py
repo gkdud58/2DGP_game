@@ -86,6 +86,7 @@ class Mob:
         if self.hp <= 0:
             self.state = 'DEAD'
             sound.play('enemy_die')
+            game_world.remove_collision_object(self)      # 쓰러진 몸은 맞지도 막지도 않는다 (판정이 바로 사라진다)
             if self.DROPS_SOUL:
                 game_world.add_object(SoulOrb(self.x, self.y + 35.0, self.player), 2)    # 쓰러지면 혼 구슬
         else:
