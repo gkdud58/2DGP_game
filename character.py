@@ -282,6 +282,8 @@ class Character:
         self.coyote = 0.0
 
     def start_dash(self, target_x, target_y):
+        # 벽 너머로는 갈 수 없으니 목표를 벽 안으로 당겨 둔다 (그렇지 않으면 벽에 막혀 목표에 영영 닿지 못하고 대시가 끝나지 않는다)
+        target_x = level.clamp(target_x, BODY_HALF_WIDTH)
         self.dash_target_x, self.dash_target_y = target_x, target_y
         if target_x != self.x:
             self.face_dir = 1 if target_x > self.x else -1
