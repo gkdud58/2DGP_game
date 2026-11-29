@@ -1,3 +1,5 @@
+import os
+
 from pico2d import load_image, load_font
 
 import camera
@@ -92,3 +94,47 @@ class GameOverBanner:
         w, h = camera.canvas_w, camera.canvas_h
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
         GameOverBanner.font_big.draw(w / 2 - h * 0.09 * 0.6 * 3, h * 0.5, 'Press R', (230, 235, 255))
+
+
+class Notice:
+    """화면 위쪽 가운데에 잠깐 뜨는 안내 문구 (구간 이름 · 조작 힌트 · 체크포인트).
+
+    Notice.show('문구') 로 띄운다. 한글은 시스템에 한글 글꼴이 있을 때만 보인다 (영어 문구는 늘 보인다).
+    """
+    current = None            # 지금 떠 있는 Notice 객체 (한 개만 쓴다)
+    font = None
+    font_ko = None
+
+    def __init__(self):
+        if Notice.font is None:
+            Notice.font = load_font('Resources/font/ENCR10B.TTF', max(14, int(camera.canvas_h * 0.045)))
+            for path in ('C:/Windows/Fonts/malgun.ttf', 'C:/Windows/Fonts/malgunbd.ttf'):
+                if os.path.exists(path):
+                    Notice.font_ko = load_font(path, max(14, int(camera.canvas_h * 0.04)))
+                    break
+        self.lines = []           # [문구, 남은 시간, 전체 시간]
+        Notice.current = self
+
+    @staticmethod
+    def show(text, seconds=3.0):
+        if Notice.current is not None and text:
+            Notice.current.lines = [[text, seconds, seconds]]
+
+    def update(self):
+        import game_framework
+        for line in self.lines:
+            line[1] -= game_framework.frame_time
+        self.lines = [line for line in self.lines if line[1] > 0.0]
+
+    def draw(self):
+        for text, left, total in self.lines:
+            ascii_only = all(ord(c) < 128 for c in text)
+            font = Notice.font if ascii_only else Notice.font_ko
+            if font is None:
+                continue
+            fade = min(1.0, left / 0.6, (total - left) / 0.3 + 0.2)       # 나타날 때와 사라질 때 부드럽게
+            point = camera.canvas_h * (0.045 if ascii_only else 0.04)
+            width = len(text) * point * (0.6 if ascii_only else 0.95)
+            shade = int(255 * max(0.0, min(1.0, fade)))
+            font.draw(camera.canvas_w / 2 - width / 2, camera.canvas_h * 0.86, text,
+                      (shade, shade, min(255, shade + 10)))
