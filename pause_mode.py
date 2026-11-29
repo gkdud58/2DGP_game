@@ -16,7 +16,8 @@ import ui
 
 menu_buttons = []
 settings_panel = None
-screen = 'MENU'           # MENU SETTINGS
+info_panel = None
+screen = 'MENU'           # MENU SETTINGS INFO
 
 
 def go(name):
@@ -39,16 +40,18 @@ def quit_game():
 
 
 def init():
-    global menu_buttons, settings_panel, screen
+    global menu_buttons, settings_panel, info_panel, screen
     ui.load_images()
     w, h = camera.canvas_w, camera.canvas_h
     bw = h * 0.50
-    ys = (0.56, 0.44, 0.32, 0.20)
+    ys = (0.62, 0.50, 0.38, 0.26, 0.14)
     menu_buttons = [ui.Button('resume', w / 2, h * ys[0], bw, resume_game),
                     ui.Button('settings', w / 2, h * ys[1], bw, lambda: go('SETTINGS')),
-                    ui.Button('lobby', w / 2, h * ys[2], bw, to_lobby),
-                    ui.Button('quit', w / 2, h * ys[3], bw, quit_game)]
+                    ui.Button('info', w / 2, h * ys[2], bw, lambda: go('INFO')),
+                    ui.Button('lobby', w / 2, h * ys[3], bw, to_lobby),
+                    ui.Button('quit', w / 2, h * ys[4], bw, quit_game)]
     settings_panel = ui.SettingsPanel(lambda: go('MENU'))
+    info_panel = ui.InfoPanel(lambda: go('MENU'))
     screen = 'MENU'
 
 
@@ -71,15 +74,17 @@ def handle_events():
             return
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             sound.play('click')
-            if screen == 'SETTINGS':
+            if screen != 'MENU':
                 go('MENU')
             else:
                 resume_game()
                 return
         elif screen == 'MENU':
             ui.handle_buttons(event, menu_buttons)
-        else:
+        elif screen == 'SETTINGS':
             settings_panel.handle_event(event)
+        else:
+            info_panel.handle_event(event)
         if not game_framework.running or game_framework.stack[-1] is not sys.modules[__name__]:
             return                            # 메뉴가 닫혔다 (재개 · 로비): 남은 입력은 무시
 
@@ -94,9 +99,11 @@ def render():
     ui.dim(0.6)
     w, h = camera.canvas_w, camera.canvas_h
     if screen == 'MENU':
-        ui.draw_text(*ui.label('paused'), w / 2, h * 0.72, 0.10, (214, 228, 255))
+        ui.draw_text(*ui.label('paused'), w / 2, h * 0.77, 0.08, (214, 228, 255))
         for button in menu_buttons:
             button.draw()
-    else:
+    elif screen == 'SETTINGS':
         settings_panel.draw()
+    else:
+        info_panel.draw()
     update_canvas()
