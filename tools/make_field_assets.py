@@ -35,11 +35,16 @@ def platform():
         for y in range(H):
             if y > depth:
                 px[x, y] = (0, 0, 0, 0)
+    for y in range(H):                           # 어두운 흙을 조금 밝은 청회색으로 바꿔서 어두운 구멍과 구분되게 한다
+        for x in range(W):
+            r, g, b, al = px[x, y]
+            if al and r + g + b < 90 and y > 6:
+                px[x, y] = (40, 52, 82, 255) if (x + y) % 7 else (50, 64, 98, 255)
     for y in range(H):                           # 가장자리 한 줄을 어둡게 해서 윤곽을 살린다
         for x in range(W):
             r, g, b, a = px[x, y]
             if a and (y + 1 >= H or px[x, y + 1][3] == 0) and y > 8:
-                px[x, y] = (10, 14, 28, 255)
+                px[x, y] = (8, 12, 24, 255)
     img.save(OUT + 'platform.png')
 
 
