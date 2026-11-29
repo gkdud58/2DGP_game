@@ -1,5 +1,6 @@
 """보스방에 쓰는 그림을 만든다: 붉은 보호막(파란 보호막을 붉게 물들임), 사슬 고리, 문 방벽, 번개 예고 표시."""
 import math
+import random
 import os
 
 from PIL import Image, ImageDraw
@@ -60,7 +61,53 @@ def thunder_mark():
     img.save(OUT + 'thunder_mark.png')
 
 
+def shield_arc():
+    """보호막 조각 한 개: 120x120 도트. 위쪽 중앙에 있는 100도짜리 호. 룬 표시가 박혀 있고 양 끝이 뾰족하다.
+    게임에서 세 개를 120도씩 돌려 놓아 하나의 보호막처럼 보이게 하고, 하나씩 깨뜨린다."""
+    N = 120
+    c = (N - 1) / 2.0
+    R_OUT, R_IN = 57.0, 47.0
+    half = math.radians(50)
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    px = img.load()
+    rnd = random.Random(14)
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - c, c - y                      # 위쪽이 +y
+            r = math.hypot(dx, dy)
+            th = math.atan2(dy, dx)
+            d = abs((th - math.pi / 2 + math.pi) % (2 * math.pi) - math.pi)      # 위쪽 중앙에서 벌어진 각도
+            if d > half:
+                continue
+            taper = 1.0 - (d / half) ** 3 * 0.75                  # 양 끝으로 갈수록 얇다
+            mid = (R_OUT + R_IN) / 2
+            width = (R_OUT - R_IN) / 2 * taper
+            off = abs(r - mid)
+            if off > width + 0.4:
+                continue
+            k = off / max(width, 0.5)                           # 0 가운데 ~ 1 가장자리
+            light = 0.5 + 0.5 * math.cos(th - math.radians(125))     # 왼쪽 위에서 빛이 온다
+            if k > 0.82:
+                col = (70, 14, 30)                             # 윤곽
+            elif k > 0.5:
+                col = (150, 30, 54) if light < 0.6 else (190, 44, 70)
+            else:
+                col = (230, 70, 92) if light < 0.6 else (255, 130, 140)
+            if rnd.random() < 0.07:                            # 도트 질감
+                col = tuple(min(255, int(v * 1.18)) for v in col)
+            px[x, y] = col + (255,)
+    # 룬 표시: 호 위에 박힌 밝은 마름모 네 개
+    for ang in (-30, -10, 10, 30):
+        a = math.radians(90 + ang)
+        cx_, cy_ = c + math.cos(a) * (R_OUT + R_IN) / 2, c - math.sin(a) * (R_OUT + R_IN) / 2
+        for ox, oy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            x, y = int(round(cx_ + ox)), int(round(cy_ + oy))
+            if 0 <= x < N and 0 <= y < N and px[x, y][3]:
+                px[x, y] = (255, 240, 244, 255) if abs(ox) + abs(oy) <= 1 else (255, 150, 164, 255)
+    img.save(OUT + 'shield_arc.png')
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    shield(); chain(); door(); thunder_mark()
+    shield(); chain(); door(); thunder_mark(); shield_arc()
     print('ok')
