@@ -53,7 +53,7 @@ FLAME_FLARE = 0.4         # 쏘는 순간 커지는 정도 (0.4 = 최대 1.4배)
 JUMP_FRAME = 2            # 점프 전용 스프라이트가 없어서 달리기 3번째 프레임 고정
 BODY_HALF_WIDTH = 18.0    # 피격 판정 반너비 (배경 원본 픽셀)
 MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
-MAX_HP = 3                # 체력(하트) 개수
+MAX_HP = 5                # 체력(하트) 개수 (처음엔 3)
 FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
 FALL_INVINCIBLE = 1.0     # 구멍에서 돌아온 뒤 무적 시간 (초)
 COYOTE_TIME = 0.12         # 발판 끝을 넘은 뒤에도 이 시간 안에는 Space 가 일반 점프로 먹힌다 (초)
@@ -87,6 +87,8 @@ class Walk:
     def do(self, c):
         dt = game_framework.frame_time
         c.frame = (c.frame + RUN_FPS * dt) % RUN_FRAMES
+        if c.dir != 0 and not c.attacking:
+            c.face_dir = c.dir               # 걷는 방향을 바라본다 (분신으로 돌아간 뒤 뒤로 걷는 것을 막는다)
         c.x += c.dir * camera.meters(RUN_SPEED_MPS) * dt
         c.stand()
 
@@ -100,6 +102,8 @@ class Jump:
 
     def do(self, c):
         dt = game_framework.frame_time
+        if c.dir != 0 and not c.attacking:
+            c.face_dir = c.dir               # 공중에서도 누르고 있는 방향을 바라본다
         c.x += c.dir * camera.meters(RUN_SPEED_MPS) * dt
         c.vy -= camera.meters(GRAVITY_MPS2) * dt
         before = c.y
