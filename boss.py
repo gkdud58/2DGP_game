@@ -82,6 +82,9 @@ THUNDER_TIME = 0.5
 THUNDER_HIT = (0.1, 0.32)  # 번개가 해를 입히는 시간대 (시작 후 초)
 THUNDER_HALF = 40.0
 THUNDER_DAMAGE = 1
+THUNDER_RINGS = 3          # 주인공 양옆으로 퍼져 나가는 번개의 겹 수
+THUNDER_SPACING_M = 3.0    # 번개 사이 간격 (m)
+THUNDER_RING_DELAY = 0.22  # 한 겹 바깥으로 갈 때마다 늦어지는 시간 (초)
 THUNDER_CAST_AT = 0.45    # 번개를 부르는 시전 시작 후 시간
 
 
@@ -293,13 +296,13 @@ class ThunderStrike:
     mark = None
     damage = THUNDER_DAMAGE
 
-    def __init__(self, x):
+    def __init__(self, x, delay=0.0):
         if ThunderStrike.frames is None:
             ThunderStrike.frames = [load_image(f'Resources/thunder/{i:02d}.png') for i in range(1, 10)]
             ThunderStrike.mark = load_image('Resources/boss/thunder_mark.png')
             SDL_SetTextureBlendMode(ThunderStrike.mark.texture, SDL_BLENDMODE_ADD)
         self.x = x
-        self.age = 0.0
+        self.age = -delay                    # 음수면 아직 나타나지 않고 기다린다 (바깥으로 퍼져 나가는 번개용)
         self.struck = False
         self.hit_done = False
         game_world.add_collision_pair('enemy_attack:clone', self, None)
@@ -332,6 +335,8 @@ class ThunderStrike:
 
     def draw(self):
         sx = camera.to_screen_x(self.x)
+        if self.age < 0.0:
+            return
         if self.age < THUNDER_WARN:                              # 예고: 바닥의 표시가 점점 진해진다
             p = self.age / THUNDER_WARN
             ThunderStrike.mark.opacify(0.3 + 0.7 * p)
@@ -523,11 +528,16 @@ class Necromancer:
         self.facing = 1 if self.target().x > self.x else -1
 
     def thunder_targets(self):
-        """번개가 떨어질 자리: 주인공 위치와, 도망칠 곳을 막는 근처 한 곳."""
+        """번개가 떨어질 자리: (x, 기다릴 시간). 주인공 위치에서 시작해 양옆으로 차례차례 퍼져 나간다."""
         px = self.player.x
-        other = px + random.choice((-1, 1)) * M(random.uniform(4.0, 7.0))
-        other = max(M(ROOM_MIN_M + 2.0), min(M(ROOM_MAX_M - 2.0), other))
-        return [px, other]
+        lo, hi = M(ROOM_MIN_M + 1.0), M(ROOM_MAX_M - 1.0)
+        targets = [(max(lo, min(hi, px)), 0.0)]
+        for ring in range(1, THUNDER_RINGS + 1):
+            for side in (-1, 1):
+                x = px + side * ring * M(THUNDER_SPACING_M)
+                if lo <= x <= hi:
+                    targets.append((x, ring * THUNDER_RING_DELAY))
+        return targets
 
     def start_thunder(self):
         self.state, self.timer = 'CAST', 0.0
@@ -600,8 +610,8 @@ class Necromancer:
                 self.fire_cd = FIRE_COOLDOWN[self.phase]
             if self.casting_thunder and not self.thunder_done and self.timer >= THUNDER_CAST_AT:
                 self.thunder_done = True
-                for x in self.thunder_targets():
-                    game_world.add_object(ThunderStrike(x), 2)
+                for x, delay in self.thunder_targets():
+                    game_world.add_object(ThunderStrike(x, delay), 2)
             if self.timer >= CAST_TIME[FIRE_ROW[self.phase]]:
                 self.state, self.timer = 'IDLE', 0.0
                 self.idle_time = 0.5
