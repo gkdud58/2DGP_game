@@ -352,7 +352,6 @@ class ThunderStrike:
 class Necromancer:
     """보스 네크로맨서. 사슬이 있는 동안 무적이고, 기절했을 때만 피해를 입는다."""
     image = None
-    stun_image = None
     shield = None
     chain_image = None
     arc_images = None
@@ -361,7 +360,6 @@ class Necromancer:
     def __init__(self, room, player):
         if Necromancer.image is None:
             Necromancer.image = load_image(SHEET)
-            Necromancer.stun_image = load_image('Resources/boss/stun.png')
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_images = [load_image('Resources/boss/shield_arc.png'), load_image('Resources/boss/shield_arc_1.png'),
@@ -740,7 +738,11 @@ class Necromancer:
         w, h = FRAME_W * SCALE * camera.scale, FRAME_H * SCALE * camera.scale
         sy = camera.to_screen_y(self.y + (FRAME_H / 2 - FOOT_OFFSET) * SCALE)
         flip = 'h' if self.facing < 0 else ''
-        wobble = 0.0
+        if self.state == 'STUN':
+            wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
+            Necromancer.image.opacify(0.7 + 0.3 * math.sin(self.age * 20))
+        else:
+            wobble = 0.0
         sx = camera.to_screen_x(self.x + wobble)
         if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
             shade = max(0.0, 1.0 - self.y / M(7.0))
@@ -749,11 +751,7 @@ class Necromancer:
             Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
             Necromancer.ground_shadow.opacify(1.0)
         tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
-        if self.state == 'STUN':                                                 # 기절: 무릎을 꿇고 고개를 숙인 그림 (tools/make_boss_stun.py)
-            kneel = 4 if self.flash > 0.0 else int(self.age * 2.5) % 4
-            Necromancer.stun_image.clip_composite_draw(kneel * FRAME_W, 0, FRAME_W, FRAME_H, 0.0, flip, sx, sy, w, h)
-        else:
-            Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
+        Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
             alpha = (0.15 + 0.06 * math.sin(self.age * 4)) * (1.0 - 0.3 * self.arc_stage())     # 얇은 막. 부서질수록 더 옅어진다
