@@ -144,7 +144,7 @@ class BlueFlameCharge:
             self.fire()
 
     def fire(self):
-        sound.play('flame_fire')
+        sound.play('blue_shot')           # 푸른 화염 발사 소리 (보스의 불덩이 flame_fire 와 다르게)
         for x, y, dx, dy in self.muzzles():
             game_world.add_object(BlueFlame(x, y, dx, dy), 2)
         game_world.remove_object(self)
