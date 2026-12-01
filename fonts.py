@@ -48,3 +48,24 @@ def text_width(text, size):
         else:
             total += 0.58
     return total * size
+
+
+TITLE_PATH = 'Resources/font/CinzelDecorative-Bold.ttf'      # 타이틀 제목 전용 글꼴 (도트가 아닌 부드러운 장식 글꼴)
+_title_cache = {}
+
+
+def get_title(size):
+    """(제목용 글꼴, 글자 크기). 도트 글꼴이 아니라서 크기를 맞추지 않고 그대로 쓴다."""
+    size = max(8, int(size))
+    if size not in _title_cache:
+        _title_cache[size] = load_font(TITLE_PATH, size)
+    return _title_cache[size], size
+
+
+def measure(font, text):
+    """글꼴로 글자를 그렸을 때의 가로 폭(픽셀). 글자 사이 간격까지 정확히 잰다."""
+    from ctypes import byref, c_int
+    from sdl2 import sdlttf
+    w, h = c_int(0), c_int(0)
+    sdlttf.TTF_SizeUTF8(font.font, text.encode('utf-8'), byref(w), byref(h))
+    return w.value
