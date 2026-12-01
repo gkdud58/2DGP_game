@@ -6,6 +6,6 @@ Galmuri11.ttf
 Galmuri9.ttf
   Same family (9-dot version), same license. Used together with Galmuri11 so small text can be sized in steps of 9.
 
-CinzelDecorative-Bold.ttf
-  Cinzel Decorative Bold - used for the title logo only. SIL Open Font License 1.1.
-  Downloaded from https://github.com/google/fonts (ofl/cinzeldecorative).
+Almendra-Bold.ttf
+  Almendra Bold - used for the title logo only. SIL Open Font License 1.1.
+  Downloaded from https://github.com/google/fonts (ofl/almendra).

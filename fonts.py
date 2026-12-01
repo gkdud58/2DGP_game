@@ -50,7 +50,7 @@ def text_width(text, size):
     return total * size
 
 
-TITLE_PATH = 'Resources/font/CinzelDecorative-Bold.ttf'      # 타이틀 제목 전용 글꼴 (도트가 아닌 부드러운 장식 글꼴)
+TITLE_PATH = 'Resources/font/Almendra-Bold.ttf'      # 타이틀 제목 전용 글꼴 (도트가 아닌 중세풍 글꼴)
 _title_cache = {}
 
 
