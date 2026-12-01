@@ -1,74 +1,118 @@
+import math
+
 from pico2d import load_image
+from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 
 import camera
 import fonts
 import game_framework
 from character import MAX_SOULS, MAX_HP
 
-VESSEL_SRC = 128.0        # 그릇 그림 크기 (px)
-VESSEL_BOTTOM = 14.0      # 그림에서 그릇 안쪽 아래 끝 (px, 아래가 0)
-VESSEL_TOP = 114.0        # 그림에서 그릇 안쪽 위 끝
+VESSEL_SRC = 256.0        # 구슬 그림 크기 (px). tools/make_hud_assets.py 로 만든 부드러운 그림
+VESSEL_BOTTOM = 36.0      # 그림에서 유리 안쪽 아래 끝 (px, 아래가 0)
+VESSEL_TOP = 220.0        # 그림에서 유리 안쪽 위 끝
+VESSEL_RADIUS = 92.0      # 유리 안쪽 반지름 (그림 px). 액체 윗면의 가로 폭을 구할 때 쓴다
 VESSEL_FILL_SPEED = 1.6   # 채워지고 줄어드는 속도 (그릇 전체 대비 초당 비율)
 
 
 def hud_metrics():
-    """화면 왼쪽 위 HUD 배치: 그릇 크기, 그릇 중심 좌표."""
-    size = camera.canvas_h * 0.13
-    return size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.025 - size / 2
+    """화면 왼쪽 위 HUD 배치: 구슬 크기, 구슬 중심 좌표."""
+    size = camera.canvas_h * 0.15
+    return size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.02 - size / 2
 
 
 class SoulGauge:
-    """화면 왼쪽 위의 혼 게이지. 물병(그릇)에 푸른 혼이 차오르는 모양이고, 가진 혼 구슬 수에 맞춰 부드럽게 오르내린다."""
-    back = fill = front = None
+    """화면 왼쪽 위의 혼 게이지: 은빛 테두리의 유리 구슬에 푸른 혼이 차오른다.
+
+    가진 혼 구슬 수에 맞춰 액체 높이가 부드럽게 오르내리고, 윗면은 살짝 일렁이며, 가득 차면 구슬이 은은하게 빛난다.
+    """
+    images = None
 
     def __init__(self, owner):
-        if SoulGauge.back is None:
-            SoulGauge.back = load_image('Resources/ui/vessel_back.png')
-            SoulGauge.fill = load_image('Resources/ui/vessel_fill.png')
-            SoulGauge.front = load_image('Resources/ui/vessel_front.png')
+        if SoulGauge.images is None:
+            SoulGauge.images = {name: load_image(f'Resources/ui/hud/{name}.png')
+                                for name in ('orb_back', 'orb_fill', 'orb_front', 'orb_shine', 'liquid_line')}
+            glow = load_image('Resources/effect/soul_glow.png')
+            SDL_SetTextureBlendMode(glow.texture, SDL_BLENDMODE_ADD)
+            SoulGauge.images['glow'] = glow
         self.owner = owner
         self.level = owner.souls / MAX_SOULS          # 지금 그려지는 높이 (0~1)
+        self.age = 0.0
 
     def update(self):
+        self.age += game_framework.real_frame_time
         goal = self.owner.souls / MAX_SOULS
         step = VESSEL_FILL_SPEED * game_framework.frame_time
         self.level += max(-step, min(step, goal - self.level))
 
     def draw(self):
+        img = SoulGauge.images
         size, cx, cy = hud_metrics()
         k = size / VESSEL_SRC
-        SoulGauge.back.draw(cx, cy, size, size)
+        if self.owner.souls >= MAX_SOULS:                       # 가득 차면 은은히 빛난다
+            pulse = 0.55 + 0.25 * math.sin(self.age * 3.0)
+            img['glow'].opacify(pulse)
+            img['glow'].draw(cx, cy, size * 1.45, size * 1.45)
+            img['glow'].opacify(1.0)
+        img['orb_back'].draw(cx, cy, size, size)
         level_px = VESSEL_BOTTOM + (VESSEL_TOP - VESSEL_BOTTOM) * self.level
         if self.level > 0.0:
             bottom = cy - size / 2
-            SoulGauge.fill.clip_draw(0, 0, int(VESSEL_SRC), max(1, int(level_px)),
-                                     cx, bottom + level_px * k / 2, size, level_px * k)
-        SoulGauge.front.draw(cx, cy, size, size)
+            img['orb_fill'].clip_draw(0, 0, int(VESSEL_SRC), max(1, int(level_px)),
+                                      cx, bottom + level_px * k / 2, size, level_px * k)
+            # 액체 윗면: 그 높이에서의 구슬 안쪽 폭만큼 밝은 선을 얹고, 살짝 일렁이게 한다
+            dy = level_px - VESSEL_SRC / 2
+            if abs(dy) < VESSEL_RADIUS - 2:
+                chord = 2.0 * math.sqrt(VESSEL_RADIUS ** 2 - dy ** 2) * k
+                bob = math.sin(self.age * 2.6) * 1.2 * k
+                img['liquid_line'].draw(cx, bottom + level_px * k + bob, chord * (0.97 + 0.03 * math.sin(self.age * 3.1)), 14 * k)
+        img['orb_shine'].draw(cx, cy, size, size)
+        img['orb_front'].draw(cx, cy, size, size)
 
 
 class HeartBar:
-    """혼 게이지 그릇 오른쪽의 체력 하트. 남은 체력만큼 붉은 하트가 켜진다."""
+    """구슬 오른쪽의 체력 하트: 윤기 나는 붉은 하트가 남은 체력만큼 켜진다. 체력이 1이면 마지막 하트가 두근거린다."""
     full = None
     empty = None
 
     def __init__(self, owner):
         if HeartBar.full is None:
-            HeartBar.full = load_image('Resources/ui/heart.png')
-            HeartBar.empty = load_image('Resources/ui/heart_empty.png')
+            HeartBar.full = load_image('Resources/ui/hud/heart_full.png')
+            HeartBar.empty = load_image('Resources/ui/hud/heart_empty.png')
         self.owner = owner
+        self.age = 0.0
+        self.shown = owner.hp                  # 화면에 그려지는 하트 수 (잃은 하트는 잠깐 커지며 사라진다)
+        self.pop = 0.0
 
     def update(self):
-        pass
+        self.age += game_framework.real_frame_time
+        if self.owner.hp < self.shown:
+            self.pop = 0.35                    # 체력을 잃었다: 사라지는 하트를 잠깐 보여 준다
+            self.shown = self.owner.hp
+        elif self.owner.hp > self.shown:
+            self.shown = self.owner.hp
+        self.pop = max(0.0, self.pop - game_framework.real_frame_time)
 
     def draw(self):
         vessel, vx, vy = hud_metrics()
-        size = vessel * 0.42
-        gap = size * 1.05
-        x0 = vx + vessel / 2 + size * 0.2 + size / 2
-        y = vy + vessel * 0.12                         # 그릇 윗부분 높이에 맞춘다
+        w = vessel * 0.38
+        h = w * 116 / 128
+        gap = w * 1.04
+        x0 = vx + vessel / 2 + w * 0.15 + w / 2
+        y = vy + vessel * 0.06
+        hp = self.owner.hp
         for i in range(MAX_HP):
-            image = HeartBar.full if i < self.owner.hp else HeartBar.empty
-            image.draw(x0 + i * gap, y, size * 15 / 16, size * 13 / 16)
+            alive = i < hp
+            image = HeartBar.full if alive else HeartBar.empty
+            scale = 1.0
+            if alive and hp == 1 and i == 0:                       # 마지막 하트가 두근거린다
+                scale = 1.0 + 0.10 * max(0.0, math.sin(self.age * 7.0)) ** 2
+            if not alive and i == hp and self.pop > 0.0:            # 방금 잃은 하트: 붉은 하트가 커지며 사라진다
+                p = self.pop / 0.35
+                HeartBar.full.opacify(p)
+                HeartBar.full.draw(x0 + i * gap, y, w * (1.0 + 0.5 * (1 - p)), h * (1.0 + 0.5 * (1 - p)))
+                HeartBar.full.opacify(1.0)
+            image.draw(x0 + i * gap, y, w * scale, h * scale)
 
 
 def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
