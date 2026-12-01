@@ -146,14 +146,19 @@ def make():
     write('hover', mix(tone(0.07, 1500, 1900, decay=9), gain(tone(0.05, 3000, 3000, decay=14), 0.3)), 0.5)
     # 버튼을 누름: 조금 낮고 묵직한 딸깍
     write('click', mix(tone(0.12, 700, 420, decay=9), gain(noise(0.03, decay=20, lowpass=0.5), 0.6)), 0.7)
-    # 푸른 화염 폭발: 낮은 쿵 대신 맑게 터지는 마법 폭발 (번쩍하는 높은 잡음 + 유리처럼 흩어지는 울림 + 가벼운 저음)
-    burst = mix(gain(noise(0.18, decay=14, lowpass=0.05), 1.0),
-                gain(noise(0.45, decay=6.0, lowpass=0.55), 0.8),
-                tone(0.32, 160, 60, decay=8),
-                delay(tone(0.5, 1568, 1568, decay=6, vib=0.03), 0.02),
-                delay(tone(0.45, 2349, 2349, decay=7), 0.05),
-                delay(tone(0.4, 3136, 3136, decay=9), 0.09))
-    write('blue_burst', burst, 0.9)
+    # 푸른 화염 폭발: 묵직한 저음의 쿵 + 길게 깔리는 울림 위에 맑은 마법 파편음이 살짝 얹힌다
+    burst = mix(tone(0.55, 85, 28, decay=4.5),                                     # 깊고 긴 쿵
+                gain(tone(0.35, 150, 55, shape='saw', decay=7), 0.55),               # 거친 저음 몸통
+                gain(noise(0.7, decay=3.6, lowpass=0.93), 2.4),                     # 낮게 우르르 깔리는 울림
+                gain(noise(0.16, decay=14, lowpass=0.35), 0.8),                     # 터지는 순간의 둔탁한 타격
+                gain(delay(tone(0.4, 1568, 1568, decay=8), 0.03), 0.35),              # 맑은 마법 파편음 (작게)
+                gain(delay(tone(0.35, 2349, 2349, decay=10), 0.07), 0.25))
+    write('blue_burst', burst, 0.95)
+    # 푸른 화염 발사(E): 보스의 불덩이 소리(flame_fire)와 다른, 낮게 깔리다 쏘아 올라가는 '우웅 - 슈웅'
+    n = int(RATE * 0.42)
+    rise = [math.sin(2 * math.pi * (110 * (i / RATE) + 620 * (i / RATE) ** 2)) * math.sin(math.pi * min(1.0, i / n)) ** 0.7 * math.exp(-2.2 * i / n)
+            for i in range(n)]
+    write('blue_shot', mix(rise, gain(sweep_noise(0.3, 0.92, 0.35, decay=2.0), 0.8), gain(tone(0.12, 1900, 900, decay=10), 0.35)), 0.85)
     print('ok', len(os.listdir(OUT)), 'files')
 
 
