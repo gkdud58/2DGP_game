@@ -71,28 +71,65 @@ class HeartBar:
             image.draw(x0 + i * gap, y, size * 15 / 16, size * 13 / 16)
 
 
+def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
+    """여러 조각으로 나뉜 한 줄을 가운데 맞춤으로 그린다. 조각마다 색을 따로 줄 수 있다.
+
+    segments: [(글자, 색 또는 None), ...]  (None 이면 기본 색)
+    """
+    w, h = camera.canvas_w, camera.canvas_h
+    font, size = fonts.get(min(h * size_frac, w * size_frac * 0.72))
+    widths = [fonts.measure(font, text) for text, _ in segments]
+    x = w / 2 - sum(widths) / 2
+    for (text, color), width in zip(segments, widths):
+        color = tuple(int(c * fade) for c in (color or normal))
+        font.draw(x + max(2, size // 14), y - max(2, size // 14), text, (4, 8, 18))
+        font.draw(x, y, text, color)
+        x += width
+
+
 class GameOverBanner:
-    """체력이 0이 되면 화면을 어둡게 하고 패배 문구와 재시작 안내를 보여준다."""
+    """체력이 0이 되면 나오는 패배 화면: 문구와 [마지막 체크포인트] [로비로 돌아가기] 버튼.
+
+    [마지막 체크포인트] 는 R 키로도 누를 수 있다.
+    """
     shade = None
-    font_big = None
-    font_small = None
+    RED = (255, 0, 0)
+    LINE1 = (('\u201c그림자는 당신을 다시 ', None), ('지배', RED), ('하였습니다.\u201d', None))
+    LINE2 = (('게임 ', None), ('재시작', RED), ('...', None))
 
     def __init__(self, owner):
+        import ui
         if GameOverBanner.shade is None:
             GameOverBanner.shade = load_image('Resources/ui/dark.png')
-            GameOverBanner.font_big, _ = fonts.get(camera.canvas_h * 0.07)
+        ui.load_images()
         self.owner = owner
+        self.age = 0.0
+        self.buttons = []                 # play_mode 가 init 에서 채운다 (다시 시작 / 로비 동작을 알고 있어야 해서)
+        self.ui = ui
+
+    def set_actions(self, on_checkpoint, on_lobby):
+        w, h = camera.canvas_w, camera.canvas_h
+        bw = h * 0.50
+        self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.355, bw, on_checkpoint),
+                        self.ui.Button('to_lobby', w / 2, h * 0.225, bw, on_lobby)]
 
     def update(self):
-        pass
+        if self.owner.dead:
+            self.age += game_framework.real_frame_time
 
     def draw(self):
         if not self.owner.dead:
             return
         w, h = camera.canvas_w, camera.canvas_h
+        fade = min(1.0, self.age / 0.8)
+        GameOverBanner.shade.opacify(min(1.0, fade * 1.2))
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
-        font, size = fonts.get(h * 0.07)
-        font.draw(w / 2 - fonts.text_width('Press R', size) / 2, h * 0.5, 'Press R', (230, 235, 255))
+        GameOverBanner.shade.opacify(1.0)
+        draw_segments(self.LINE1, h * 0.62, 0.064, fade)
+        draw_segments(self.LINE2, h * 0.50, 0.040, fade)
+        if fade >= 1.0:
+            for button in self.buttons:
+                button.draw()
 
 
 def boss_max_hp():
@@ -162,16 +199,8 @@ class EndingBanner:
 
     def draw_line2(self, y, fade):
         """강조할 낱말만 색을 바꿔 한 줄로 이어서 그린다."""
-        w, h = camera.canvas_w, camera.canvas_h
-        font, size = fonts.get(min(h * 0.036, w * 0.026))
-        widths = [fonts.measure(font, text) for text, _ in self.LINE2]
-        x = w / 2 - sum(widths) / 2
-        for (text, strong), width in zip(self.LINE2, widths):
-            color = (84, 140, 255) if strong else (226, 235, 250)
-            color = tuple(int(c * fade) for c in color)
-            font.draw(x + max(1, size // 14), y - max(1, size // 14), text, (4, 8, 18))
-            font.draw(x, y, text, color)
-            x += width
+        blue = (84, 140, 255)
+        draw_segments([(text, blue if strong else None) for text, strong in self.LINE2], y, 0.036, fade, (226, 235, 250))
 
     def draw(self):
         if not self.room.won:

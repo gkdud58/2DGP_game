@@ -20,6 +20,7 @@ STAGE_PATH = 'Resources/map/stage1.json'
 character = None
 stage = None
 ending_banner = None
+gameover_banner = None
 key_block = 0.0            # 안내 창을 E 로 닫은 직후 잠깐 E 입력을 무시한다 (누른 채로 있어도 푸른 화염이 나가지 않게)
 
 
@@ -32,6 +33,11 @@ def handle_events():
             import pause_mode
             game_framework.push_mode(pause_mode)      # ESC: 일시정지 메뉴 (재개 · 설정 · 로비 · 종료)
             return
+        elif character.dead and gameover_banner is not None and event.type in ui.MOUSE_EVENTS:
+            if gameover_banner.age >= 0.8:           # 문구가 다 나온 뒤에 버튼을 누를 수 있다
+                ui.handle_buttons(event, gameover_banner.buttons)
+            if game_framework.stack[-1] is not sys.modules[__name__]:
+                return
         elif ending() and ending_banner is not None and event.type in ui.MOUSE_EVENTS:
             if ending_banner.age >= 1.2:             # 문구가 다 나온 뒤에 [로비로 돌아가기] 를 누를 수 있다
                 ui.handle_buttons(event, ending_banner.buttons)
@@ -69,6 +75,11 @@ def ending():
     return stage is not None and stage.boss_room is not None and stage.boss_room.won
 
 
+def to_lobby():
+    import pause_mode
+    pause_mode.to_lobby()
+
+
 def restart():
     """마지막 체크포인트에서 다시 시작한다 (모드를 finish -> init 으로 다시 돌린다. 체크포인트는 level 에 남아 있다)."""
     if ending():
@@ -78,7 +89,7 @@ def restart():
 
 
 def init():
-    global character, stage, ending_banner
+    global character, stage, ending_banner, gameover_banner
     camera.init()
     bgm.play()                        # 배경음악 (이미 재생 중이면 그대로 둔다)
 
@@ -105,7 +116,9 @@ def init():
         game_world.add_object(BossBar(stage.boss_room), 3)
         ending_banner = EndingBanner(stage.boss_room)
         game_world.add_object(ending_banner, 3)
-    game_world.add_object(GameOverBanner(character), 3)
+    gameover_banner = GameOverBanner(character)
+    gameover_banner.set_actions(restart, to_lobby)       # [마지막 체크포인트] 와 [로비로 돌아가기]
+    game_world.add_object(gameover_banner, 3)
 
 
 def pause():
@@ -122,7 +135,7 @@ def resume():
 
 
 def finish():
-    global character, stage, ending_banner
+    global character, stage, ending_banner, gameover_banner
     game_world.clear()
     Clone.current = None              # 남아 있던 분신 참조를 지운다
     game_framework.slow_left = 0.0    # 슬로우 모션도 초기화
@@ -130,6 +143,7 @@ def finish():
     character = None
     stage = None
     ending_banner = None
+    gameover_banner = None
 
 
 def update():
