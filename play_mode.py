@@ -1,7 +1,7 @@
 import sys
 
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_p, SDL_GetModState, KMOD_CTRL
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_p, SDL_GetModState, KMOD_CTRL
 
 import camera
 import game_framework
@@ -21,6 +21,7 @@ character = None
 stage = None
 ending_banner = None
 gameover_banner = None
+CHEAT_KEYS = (SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7)
 key_block = 0.0            # 안내 창을 E 로 닫은 직후 잠깐 E 입력을 무시한다 (누른 채로 있어도 푸른 화염이 나가지 않게)
 
 
@@ -45,8 +46,12 @@ def handle_events():
                 return
         elif event.type == SDL_KEYDOWN and event.key == SDLK_r and (character.dead or ending()):
             restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
-        elif event.type == SDL_KEYDOWN and event.key == SDLK_1 and SDL_GetModState() & KMOD_CTRL:
-            warp_to_boss()            # 개발용: Ctrl+1 로 보스방으로 바로 간다
+        elif event.type == SDL_KEYDOWN and event.key in CHEAT_KEYS and SDL_GetModState() & KMOD_CTRL:
+            number = CHEAT_KEYS.index(event.key) + 1
+            if number <= 6:
+                warp_to_checkpoint(number)   # 개발용: Ctrl+1 ~ 6 으로 체크포인트 1 ~ 6 으로 간다
+                return
+            warp_to_boss()                   # 개발용: Ctrl+7 로 보스방으로 바로 간다
         elif event.type == SDL_KEYDOWN and event.key == SDLK_p:
             cheat_clear()             # 개발용: P 로 게임을 클리어한 것으로 한다 (엔딩 화면)
         elif key_block > 0.0 and event.type == SDL_KEYDOWN and event.key == SDLK_e:
@@ -71,6 +76,20 @@ def cheat_clear():
             if isinstance(o, Mob) or type(o).__name__ in ('Fireball', 'ThunderStrike', 'BatRam', 'EnemyOrb', 'EnemyArrow', 'MeleeHit'):
                 game_world.remove_object(o)
     room.on_boss_dead()
+
+
+def warp_to_checkpoint(number):
+    """[개발용] Ctrl+1 ~ 6: 그 번호의 체크포인트에서 다시 시작한 것처럼 이동한다.
+    그 체크포인트가 켜진 상태이고, 앞에서 처치한 적은 다시 나오지 않으며, 체력과 혼 구슬이 가득 찬다."""
+    if stage is None:
+        return
+    lamps = sorted(stage.checkpoints.values(), key=lambda lamp: lamp.x)
+    if not 1 <= number <= len(lamps):
+        return
+    level.set_checkpoint(lamps[number - 1].x)
+    restart()                                        # 체크포인트에서 다시 시작하는 것과 같은 과정
+    character.hp = MAX_HP
+    character.souls = MAX_SOULS
 
 
 def warp_to_boss():
