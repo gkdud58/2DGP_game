@@ -17,10 +17,11 @@ VESSEL_FILL_SPEED = 1.6   # 채워지고 줄어드는 속도 (그릇 전체 대�
 BG_DOT_DIV = 380.0        # 배경 그림은 세로 380도트를 화면 높이에 맞춘다: 한 도트 = 화면 높이 / 380 픽셀. HUD도 같은 도트 크기로 그린다
 
 # 액체가 찰랑거리는 정도 (도트 단위)
-WAVE_A1 = 0.9             # 천천히 크게 일렁이는 물결 높이
-WAVE_A2 = 0.5             # 빠르게 잔물결치는 높이
-SLOSH_GAIN = 4.0          # 주인공이 달리거나 멈출 때 액체가 한쪽으로 쏠리는 정도
-BOB_GAIN = 0.5           # 점프 · 착지할 때 액체가 위아래로 출렁이는 정도
+HEART_SCALE = 0.7         # 하트 크기 배율 (1.0 이 배경 도트 크기 그대로)
+WAVE_A1 = 0.4             # 천천히 크게 일렁이는 물결 높이
+WAVE_A2 = 0.2             # 빠르게 잔물결치는 높이
+SLOSH_GAIN = 1.2          # 주인공이 달리거나 멈출 때 액체가 한쪽으로 쏠리는 정도
+BOB_GAIN = 0.15           # 점프 · 착지할 때 액체가 위아래로 출렁이는 정도
 SLOSH_K, SLOSH_C = 38.0, 3.6   # 쏠린 액체가 제자리로 돌아오는 탄성과 감쇠 (작은 감쇠 = 오래 찰랑)
 
 
@@ -152,6 +153,7 @@ class HeartBar:
     def draw(self):
         vdot, vessel, vx, vy = hud_metrics()
         dot = bg_dot()
+        dot *= HEART_SCALE
         w, h = 26 * dot, 23 * dot
         gap = w + dot * 6                      # 하트 사이 간격
         x0 = vx + vessel / 2 + dot * 5 + w / 2
@@ -243,8 +245,8 @@ class BossBar:
     이름 아래에 남은 보호막 조각(마름모)이 붙는다. 보스전이 시작된 뒤에만 보인다.
     """
     images = None
-    LAG_HOLD = 0.55            # 깎인 뒤 흰 막대가 그대로 머무는 시간 (초)
-    LAG_SPEED = 0.45           # 그다음 흰 막대가 줄어드는 속도 (체력바 전체 대비 초당 비율)
+    LAG_HOLD = 0.25            # 깎인 뒤 흰 막대가 그대로 머무는 시간 (초)
+    LAG_SPEED = 1.2          # 그다음 흰 막대가 줄어드는 속도 (체력바 전체 대비 초당 비율)
 
     def __init__(self, room):
         if BossBar.images is None:
