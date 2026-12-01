@@ -8,30 +8,37 @@ import fonts
 import game_framework
 from character import MAX_SOULS, MAX_HP
 
-VESSEL_SRC = 256.0        # 구슬 그림 크기 (px). tools/make_hud_assets.py 로 만든 부드러운 그림
-VESSEL_BOTTOM = 36.0      # 그림에서 유리 안쪽 아래 끝 (px, 아래가 0)
-VESSEL_TOP = 220.0        # 그림에서 유리 안쪽 위 끝
-VESSEL_RADIUS = 92.0      # 유리 안쪽 반지름 (그림 px). 액체 윗면의 가로 폭을 구할 때 쓴다
+HP_DIR = 'Resources/ui/hud_px/'    # 도트 그림 (tools/make_hud_pixel_assets.py)
+VESSEL_SRC = 48.0         # 구슬 그림 크기 (도트)
+VESSEL_BOTTOM = 8.0       # 그림에서 유리 안쪽 아래 끝 (도트, 아래가 0)
+VESSEL_TOP = 40.0         # 그림에서 유리 안쪽 위 끝
+VESSEL_RADIUS = 15.5      # 유리 안쪽 반지름 (도트). 액체 윗면의 가로 폭을 구할 때 쓴다
 VESSEL_FILL_SPEED = 1.6   # 채워지고 줄어드는 속도 (그릇 전체 대비 초당 비율)
 
 
+def dot_size(frac_of_height, dots):
+    """그림 한 변이 dots 도트일 때, 화면 높이의 frac_of_height 쯤 되도록 하는 정수 배율 (도트가 번지지 않게 정수로)."""
+    return max(2, int(round(camera.canvas_h * frac_of_height / dots)))
+
+
 def hud_metrics():
-    """화면 왼쪽 위 HUD 배치: 구슬 크기, 구슬 중심 좌표."""
-    size = camera.canvas_h * 0.15
-    return size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.02 - size / 2
+    """화면 왼쪽 위 HUD 배치: (한 도트의 화면 픽셀, 구슬 크기, 구슬 중심 x, y)."""
+    dot = dot_size(0.15, VESSEL_SRC)
+    size = dot * VESSEL_SRC
+    return dot, size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.02 - size / 2
 
 
 class SoulGauge:
-    """화면 왼쪽 위의 혼 게이지: 은빛 테두리의 유리 구슬에 푸른 혼이 차오른다.
+    """화면 왼쪽 위의 혼 게이지: 은빛 테두리와 푸른 보석이 달린 도트 유리 구슬에 푸른 혼이 차오른다.
 
-    가진 혼 구슬 수에 맞춰 액체 높이가 부드럽게 오르내리고, 윗면은 살짝 일렁이며, 가득 차면 구슬이 은은하게 빛난다.
+    가진 혼 구슬 수에 맞춰 액체 높이가 부드럽게 오르내리고, 가득 차면 구슬이 은은하게 빛난다.
     """
     images = None
 
     def __init__(self, owner):
         if SoulGauge.images is None:
-            SoulGauge.images = {name: load_image(f'Resources/ui/hud/{name}.png')
-                                for name in ('orb_back', 'orb_fill', 'orb_front', 'orb_shine', 'liquid_line')}
+            SoulGauge.images = {name: load_image(f'{HP_DIR}{name}.png')
+                                for name in ('vessel_back', 'vessel_fill', 'vessel_front', 'vessel_shine', 'vessel_line')}
             glow = load_image('Resources/effect/soul_glow.png')
             SDL_SetTextureBlendMode(glow.texture, SDL_BLENDMODE_ADD)
             SoulGauge.images['glow'] = glow
@@ -47,70 +54,66 @@ class SoulGauge:
 
     def draw(self):
         img = SoulGauge.images
-        size, cx, cy = hud_metrics()
-        k = size / VESSEL_SRC
+        dot, size, cx, cy = hud_metrics()
         if self.owner.souls >= MAX_SOULS:                       # 가득 차면 은은히 빛난다
-            pulse = 0.55 + 0.25 * math.sin(self.age * 3.0)
+            pulse = 0.5 + 0.25 * math.sin(self.age * 3.0)
             img['glow'].opacify(pulse)
-            img['glow'].draw(cx, cy, size * 1.45, size * 1.45)
+            img['glow'].draw(cx, cy, size * 1.5, size * 1.5)
             img['glow'].opacify(1.0)
-        img['orb_back'].draw(cx, cy, size, size)
-        level_px = VESSEL_BOTTOM + (VESSEL_TOP - VESSEL_BOTTOM) * self.level
-        if self.level > 0.0:
+        img['vessel_back'].draw(cx, cy, size, size)
+        # 액체는 도트 단위로 잘라서 (한 줄씩) 높이를 맞춘다
+        level_rows = int(round(VESSEL_BOTTOM + (VESSEL_TOP - VESSEL_BOTTOM) * self.level))
+        if self.level > 0.0 and level_rows > 0:
             bottom = cy - size / 2
-            img['orb_fill'].clip_draw(0, 0, int(VESSEL_SRC), max(1, int(level_px)),
-                                      cx, bottom + level_px * k / 2, size, level_px * k)
-            # 액체 윗면: 그 높이에서의 구슬 안쪽 폭만큼 밝은 선을 얹고, 살짝 일렁이게 한다
-            dy = level_px - VESSEL_SRC / 2
-            if abs(dy) < VESSEL_RADIUS - 2:
-                chord = 2.0 * math.sqrt(VESSEL_RADIUS ** 2 - dy ** 2) * k
-                bob = math.sin(self.age * 2.6) * 1.2 * k
-                img['liquid_line'].draw(cx, bottom + level_px * k + bob, chord * (0.97 + 0.03 * math.sin(self.age * 3.1)), 14 * k)
-        img['orb_shine'].draw(cx, cy, size, size)
-        img['orb_front'].draw(cx, cy, size, size)
+            img['vessel_fill'].clip_draw(0, 0, int(VESSEL_SRC), level_rows, cx, bottom + level_rows * dot / 2, size, level_rows * dot)
+            dy = level_rows - VESSEL_SRC / 2
+            if abs(dy) < VESSEL_RADIUS - 1:                     # 액체 윗면의 밝은 한 줄 (그 높이의 안쪽 폭만큼)
+                chord = max(2, int(2.0 * math.sqrt(VESSEL_RADIUS ** 2 - dy ** 2)))
+                img['vessel_line'].draw(cx, bottom + level_rows * dot - dot / 2, chord * dot, dot)
+        img['vessel_shine'].draw(cx, cy, size, size)
+        img['vessel_front'].draw(cx, cy, size, size)
 
 
 class HeartBar:
-    """구슬 오른쪽의 체력 하트: 윤기 나는 붉은 하트가 남은 체력만큼 켜진다. 체력이 1이면 마지막 하트가 두근거린다."""
+    """구슬 오른쪽의 체력 하트(도트): 남은 체력만큼 붉은 하트가 켜진다. 체력을 잃으면 그 하트가 커지며 사라지고,
+    체력이 1이면 마지막 하트가 두근거린다."""
     full = None
     empty = None
 
     def __init__(self, owner):
         if HeartBar.full is None:
-            HeartBar.full = load_image('Resources/ui/hud/heart_full.png')
-            HeartBar.empty = load_image('Resources/ui/hud/heart_empty.png')
+            HeartBar.full = load_image(HP_DIR + 'heart_full.png')
+            HeartBar.empty = load_image(HP_DIR + 'heart_empty.png')
         self.owner = owner
         self.age = 0.0
-        self.shown = owner.hp                  # 화면에 그려지는 하트 수 (잃은 하트는 잠깐 커지며 사라진다)
+        self.shown = owner.hp                  # 화면에 그려지는 하트 수
         self.pop = 0.0
 
     def update(self):
         self.age += game_framework.real_frame_time
         if self.owner.hp < self.shown:
             self.pop = 0.35                    # 체력을 잃었다: 사라지는 하트를 잠깐 보여 준다
-            self.shown = self.owner.hp
-        elif self.owner.hp > self.shown:
-            self.shown = self.owner.hp
+        self.shown = self.owner.hp
         self.pop = max(0.0, self.pop - game_framework.real_frame_time)
 
     def draw(self):
-        vessel, vx, vy = hud_metrics()
-        w = vessel * 0.38
-        h = w * 116 / 128
-        gap = w * 1.04
-        x0 = vx + vessel / 2 + w * 0.15 + w / 2
-        y = vy + vessel * 0.06
+        vdot, vessel, vx, vy = hud_metrics()
+        dot = dot_size(0.045, 16)
+        w, h = 16 * dot, 14 * dot
+        gap = w + dot * 2
+        x0 = vx + vessel / 2 + dot * 3 + w / 2
+        y = vy + vessel * 0.05
         hp = self.owner.hp
         for i in range(MAX_HP):
             alive = i < hp
             image = HeartBar.full if alive else HeartBar.empty
             scale = 1.0
-            if alive and hp == 1 and i == 0:                       # 마지막 하트가 두근거린다
-                scale = 1.0 + 0.10 * max(0.0, math.sin(self.age * 7.0)) ** 2
+            if alive and hp == 1 and i == 0:                       # 마지막 하트가 두근거린다 (도트가 번지지 않게 한 칸씩 커진다)
+                scale = 1.0 + (1.0 / 16) * (1 if math.sin(self.age * 7.0) > 0.55 else 0)
             if not alive and i == hp and self.pop > 0.0:            # 방금 잃은 하트: 붉은 하트가 커지며 사라진다
                 p = self.pop / 0.35
                 HeartBar.full.opacify(p)
-                HeartBar.full.draw(x0 + i * gap, y, w * (1.0 + 0.5 * (1 - p)), h * (1.0 + 0.5 * (1 - p)))
+                HeartBar.full.draw(x0 + i * gap, y, w * (1.0 + 0.4 * (1 - p)), h * (1.0 + 0.4 * (1 - p)))
                 HeartBar.full.opacify(1.0)
             image.draw(x0 + i * gap, y, w * scale, h * scale)
 
@@ -182,37 +185,77 @@ def boss_max_hp():
 
 
 class BossBar:
-    """보스 체력바 (화면 아래 가운데). 이름 옆에 남은 사슬 개수가 붙는다. 보스전이 시작된 뒤에만 보인다."""
-    pixels = None
+    """보스 체력바: 화면 위쪽 가운데의 도트 강철 틀. 붉은 체력이 깎이면 방금 깎인 만큼이 흰색으로 남았다가 뒤늦게 줄어든다.
+
+    이름 아래에 남은 보호막 조각(마름모)이 붙는다. 보스전이 시작된 뒤에만 보인다.
+    """
+    images = None
+    LAG_HOLD = 0.55            # 깎인 뒤 흰 막대가 그대로 머무는 시간 (초)
+    LAG_SPEED = 0.45           # 그다음 흰 막대가 줄어드는 속도 (체력바 전체 대비 초당 비율)
 
     def __init__(self, room):
-        if BossBar.pixels is None:
-            BossBar.pixels = {name: load_image(f'Resources/ui/{name}.png') for name in ('dark', 'red', 'gray', 'blue')}
+        if BossBar.images is None:
+            BossBar.images = {name: load_image(f'{HP_DIR}{name}.png') for name in (
+                'boss_frame_left', 'boss_frame_right', 'boss_frame_mid', 'boss_fill', 'boss_lag', 'boss_slot', 'pip_on', 'pip_off')}
         self.room = room
+        self.lag = 1.0         # 흰 막대가 가리키는 체력 비율
+        self.hold = 0.0
+        self.last_ratio = 1.0
+
+    def ratio(self):
+        return max(0.0, self.room.boss.hp / boss_max_hp())
 
     def update(self):
-        pass
+        dt = game_framework.real_frame_time
+        ratio = self.ratio()
+        if ratio < self.last_ratio - 1e-6:             # 체력이 깎였다: 흰 막대는 이전 값에 머문다
+            self.hold = self.LAG_HOLD
+        self.last_ratio = ratio
+        if self.hold > 0.0:
+            self.hold -= dt
+        elif self.lag > ratio:
+            self.lag = max(ratio, self.lag - self.LAG_SPEED * dt)
+        if self.lag < ratio:                           # 체력이 늘었으면 바로 따라간다
+            self.lag = ratio
 
     def draw(self):
         room = self.room
         if room.state != 'FIGHT':
             return
         boss = room.boss
+        img = BossBar.images
         w, h = camera.canvas_w, camera.canvas_h
-        bar_w, bar_h = w * 0.42, h * 0.022
-        cx, cy = w / 2, h * 0.065
-        BossBar.pixels['dark'].draw(cx, cy, bar_w + 6, bar_h + 6)
-        ratio = max(0.0, boss.hp / boss_max_hp())
-        if ratio > 0.0:
-            BossBar.pixels['red'].draw(cx - bar_w / 2 + bar_w * ratio / 2, cy, bar_w * ratio, bar_h)
-        if not boss.vulnerable() and boss.is_alive():
-            BossBar.pixels['gray'].draw(cx, cy, bar_w, bar_h * 0.35)      # 사슬 보호 중: 막대 위에 회색 줄
-        font, _ = fonts.get(h * 0.026)
-        font.draw(cx - bar_w / 2, cy + bar_h + h * 0.022, 'NECROMANCER', (235, 205, 215))
-        pip = h * 0.02
-        for i in range(3):                                               # 사슬 개수
-            image = BossBar.pixels['red'] if i < boss.chains else BossBar.pixels['dark']
-            image.draw(cx + bar_w / 2 - (2 - i) * pip * 1.5 - pip / 2, cy + bar_h + h * 0.024, pip, pip)
+        dot = max(2, int(round(h / 240.0)))                   # 한 도트의 화면 픽셀 (정수)
+        tiles = max(4, int((w * 0.34 / dot - 32) // 8))      # 가운데 조각 개수 (틀 길이는 32 + 8 * 조각 도트)
+        total = 32 + 8 * tiles
+        x_left = w / 2 - total * dot / 2
+        top = h - h * 0.03                                     # 화면 위쪽
+        y_bottom = top - 14 * dot
+        slot_x0, slot_x1 = 12, total - 12                      # 체력이 들어가는 칸의 가로 범위 (도트)
+        slot_w = slot_x1 - slot_x0
+
+        def put(image, x_dots, w_dots, y_dots, h_dots):
+            image.draw(x_left + (x_dots + w_dots / 2) * dot, y_bottom + (y_dots + h_dots / 2) * dot, w_dots * dot, h_dots * dot)
+
+        put(img['boss_slot'], slot_x0, slot_w, 4, 6)           # 칸의 어두운 바닥 (y 는 아래에서부터 센 도트)
+        lag_w = int(round(slot_w * self.lag))
+        fill_w = int(round(slot_w * self.ratio()))
+        if lag_w > fill_w:
+            put(img['boss_lag'], slot_x0 + fill_w, lag_w - fill_w, 4, 6)     # 방금 깎인 부분: 흰색
+        if fill_w > 0:
+            put(img['boss_fill'], slot_x0, fill_w, 4, 6)
+        put(img['boss_frame_left'], 0, 16, 0, 14)
+        put(img['boss_frame_right'], total - 16, 16, 0, 14)
+        for k in range(tiles):
+            put(img['boss_frame_mid'], 16 + 8 * k, 8, 0, 14)
+        font, size = fonts.get(h * 0.024)                      # 이름과 보호막 조각 표시
+        name = 'NECROMANCER'
+        font.draw(w / 2 - fonts.measure(font, name) / 2 + 2, y_bottom - size * 0.9 - 2, name, (6, 4, 12))
+        font.draw(w / 2 - fonts.measure(font, name) / 2, y_bottom - size * 0.9, name, (240, 214, 222))
+        pip = 7 * dot
+        for i in range(3):
+            image = img['pip_on'] if i < boss.chains else img['pip_off']
+            image.draw(x_left + total * dot - 16 * dot - (2 - i) * (pip + dot) - pip / 2, y_bottom - size * 0.9 + size * 0.2, pip, pip)
 
 
 class EndingBanner:
