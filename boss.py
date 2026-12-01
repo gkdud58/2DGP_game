@@ -12,7 +12,7 @@ import random
 from collections import deque
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
+from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_ADD
 
 import bgm
 import camera
@@ -107,6 +107,8 @@ class Fireball:
     def __init__(self, x, y, target, turn_rate):
         if Fireball.images is None:
             Fireball.images = [load_image(f'Resources/fireball_purple/{i:02d}.png') for i in range(1, 7)]      # 어두운 보라색 마법
+            for image in Fireball.images:
+                SDL_SetTextureColorMod(image.texture, 110, 60, 140)       # 더 어둡게 눌러 거의 검보라로
         self.x, self.y = x, y
         self.turn_rate = turn_rate
         self.age = 0.0
