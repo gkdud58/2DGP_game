@@ -120,29 +120,16 @@ def draw_background():
 
 
 TITLE = 'SHADOW'
-TITLE_SHAKE = 0.010        # 글자가 흔들리는 폭 (화면 높이 대비)
 
 
 def draw_title():
-    """제목: 부드러운 장식 글꼴로, 글자마다 따로 살짝살짝 흔들린다 (그림자가 일렁이는 느낌)."""
+    """제목: 중세풍 글꼴로 가만히 그린다 (흔들림 없음)."""
     w, h = camera.canvas_w, camera.canvas_h
     font, size = fonts.get_title(h * 0.17)
-    tracking = size * 0.06                                          # 글자 사이를 조금 벌려 겹치지 않게
-    total = fonts.measure(font, TITLE) + tracking * (len(TITLE) - 1)
-    left = w / 2 - total / 2
-    base_y = h * 0.74
-    amp = h * TITLE_SHAKE
-    for i, ch in enumerate(TITLE):
-        x = left + fonts.measure(font, TITLE[:i]) + tracking * i   # 앞 글자까지의 폭 (글자 사이 간격 반영)
-        cw = fonts.measure(font, ch)
-        # 천천히 출렁이는 움직임 + 가끔 파르르 떠는 잔떨림 (글자마다 시간차)
-        dy = math.sin(age * 1.7 + i * 0.9) * amp * 0.7 + math.sin(age * 6.5 + i * 2.3) * amp * 0.25
-        dx = math.sin(age * 1.3 + i * 1.7) * amp * 0.45
-        glow = 0.88 + 0.12 * math.sin(age * 2.1 + i * 1.1)         # 밝기도 살짝 일렁인다
-        color = (int(214 * glow), int(228 * glow), int(255 * glow))
-        gx = x + dx
-        font.draw(gx + size * 0.03, base_y + dy - size * 0.03, ch, (4, 8, 18))     # 그림자
-        font.draw(gx, base_y + dy, ch, color)
+    x = w / 2 - fonts.measure(font, TITLE) / 2
+    y = h * 0.74
+    font.draw(x + size * 0.03, y - size * 0.03, TITLE, (4, 8, 18))          # 그림자
+    font.draw(x, y, TITLE, (214, 228, 255))
 
 
 def render():
