@@ -1,7 +1,7 @@
 import math
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
+from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_ADD
 
 import camera
 import fonts
@@ -239,6 +239,10 @@ def boss_max_hp():
     return float(BOSS_MAX_HP)
 
 
+BOSS_TINT = {'boss_fill': (170, 120, 125), 'boss_lag': (170, 170, 170),
+             'boss_frame_left': (150, 150, 155), 'boss_frame_right': (150, 150, 155), 'boss_frame_mid': (150, 150, 155)}
+
+
 class BossBar:
     """보스 체력바: 화면 위쪽 가운데의 도트 강철 틀. 붉은 체력이 깎이면 방금 깎인 만큼이 흰색으로 남았다가 뒤늦게 줄어든다.
 
@@ -252,6 +256,8 @@ class BossBar:
         if BossBar.images is None:
             BossBar.images = {name: load_image(f'{HP_DIR}{name}.png') for name in (
                 'boss_frame_left', 'boss_frame_right', 'boss_frame_mid', 'boss_fill', 'boss_lag', 'boss_slot', 'pip_on', 'pip_off')}
+        for name, tint in BOSS_TINT.items():                # 너무 쨍하지 않게 색을 어둡게 눌러 준다
+            SDL_SetTextureColorMod(BossBar.images[name].texture, *tint)
         self.room = room
         self.lag = 1.0         # 흰 막대가 가리키는 체력 비율
         self.hold = 0.0
