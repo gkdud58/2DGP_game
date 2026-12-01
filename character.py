@@ -56,6 +56,10 @@ MAX_SOULS = 5             # 혼 구슬을 가질 수 있는 최대 개수
 MAX_HP = 5                # 체력(하트) 개수 (처음엔 3)
 FALL_DAMAGE = 1           # 구멍에 빠졌을 때 깎이는 체력
 FALL_INVINCIBLE = 1.0     # 구멍에서 돌아온 뒤 무적 시간 (초)
+TAKEOFF_TIME = 0.09        # 점프 직전 몸을 웅크렸다 펴는 시간 (초)
+LAND_TIME = 0.11           # 착지할 때 몸이 눌렸다 펴지는 시간 (초)
+DASH_MIN_TIME = 0.13       # 공중 대시가 걸리는 최소 시간 (초). 부드럽게 보이도록 처음보다 조금 길게
+DASH_GHOST_LIFE = 0.20     # 대시 잔상이 남는 시간 (초)
 COYOTE_TIME = 0.12         # 발판 끝을 넘은 뒤에도 이 시간 안에는 Space 가 일반 점프로 먹힌다 (초)
 SAFE_MARGIN_M = 1.0       # 발판 가장자리에서 이만큼 안쪽에 서 있어야 '안전한 자리'로 기록한다
 HIT_INVINCIBLE_TIME = 1.0   # 맞은 뒤 무적 시간 (초, 깜빡인다)
@@ -116,6 +120,7 @@ class Jump:
                 c.air_dash_used = False      # 착지하면 공중 대시를 다시 쓸 수 있다
                 c.jumped = False
                 c.surface = surface
+                c.land_timer = LAND_TIME          # 착지: 몸이 잠깐 눌린다
                 c.land()
 
     def draw(self, c):
@@ -126,20 +131,23 @@ class Dash:
     """혼 가르기: 목표 지점까지 빠르게 날아간다. 이동 중에는 무적."""
 
     def enter(self, c):
-        pass
+        c.dash_from = (c.x, c.y)
+        dist = math.hypot(c.dash_target_x - c.x, c.dash_target_y - c.y)
+        c.dash_time = 0.0
+        c.dash_duration = max(DASH_MIN_TIME, dist / camera.meters(DASH_SPEED_MPS * 0.8))
 
     def do(self, c):
-        dx = c.dash_target_x - c.x
-        dy = c.dash_target_y - c.y
-        dist = math.hypot(dx, dy)
-        step = camera.meters(DASH_SPEED_MPS) * game_framework.frame_time
-        if dist <= step:
+        dt = game_framework.frame_time
+        c.dash_time += dt
+        p = min(1.0, c.dash_time / c.dash_duration)
+        e = 1.0 - (1.0 - p) ** 3          # 처음엔 빠르게 튀어 나가고 끝에서 부드럽게 멈춘다 (뚝뚝 끊기는 느낌을 줄인다)
+        c.ghosts.append([c.x, c.y, c.face_dir, 0.0])
+        c.x = c.dash_from[0] + (c.dash_target_x - c.dash_from[0]) * e
+        c.y = c.dash_from[1] + (c.dash_target_y - c.dash_from[1]) * e
+        if p >= 1.0:
             c.x, c.y = c.dash_target_x, c.dash_target_y
             c.vy = 0.0                    # 공중에 도착하면 그 자리에서부터 떨어진다
             c.end_dash()
-        else:
-            c.x += dx / dist * step
-            c.y += dy / dist * step
 
     def draw(self, c):
         c.draw_body(JUMP_FRAME)
@@ -178,6 +186,11 @@ class Character:
         self.safe = (0.0, 0.0)    # 마지막으로 안정적으로 서 있던 자리 (x, 높이). 구멍에 빠지면 여기로 돌아온다
         self.jumped = False       # 점프해서 떠 있는 중인가 (발판 끝을 넘어 떨어지는 중이면 False). 공중 대시는 점프한 뒤에만 쓴다
         self.coyote = 0.0         # 발판 끝을 넘은 뒤 일반 점프가 가능한 남은 시간
+        self.pose_sx = 1.0        # 몸을 늘이고 누르는 정도 (가로, 세로 배율). 점프 · 착지 · 대시 때 달라진다
+        self.pose_sy = 1.0
+        self.takeoff_timer = 0.0  # 점프 직후 웅크림이 남은 시간
+        self.land_timer = 0.0     # 착지 직후 눌림이 남은 시간
+        self.ghosts = []          # 대시 잔상 [x, y, 바라보는 방향, 지난 시간]
         self.air_dash_used = False   # 이번 점프에서 공중 대시를 이미 썼는지 (착지하면 다시 쓸 수 있다)
         self.souls = 0            # 가지고 있는 혼 구슬
         # 이름 -> 스킬. 키 배치: Q 분신, E 푸른 화염, 우클릭 패링, 공중에서 Space 한 번 더 = 대시 (이동 A/D, 점프 Space, 평타 좌클릭)
@@ -276,6 +289,7 @@ class Character:
         sound.play('jump')
         self.air_dash_used = False
         self.jumped = True
+        self.takeoff_timer = TAKEOFF_TIME
         self.jump()
 
     def coyote_jump(self):
@@ -284,6 +298,7 @@ class Character:
         sound.play('jump')
         self.air_dash_used = False
         self.jumped = True
+        self.takeoff_timer = TAKEOFF_TIME
         self.coyote = 0.0
 
     def start_dash(self, target_x, target_y):
@@ -337,7 +352,7 @@ class Character:
         else:
             forward, up = FLAME_WALK
         return (self.x + self.face_dir * forward * SPRITE_SCALE,
-                self.y + self.BODY_HEIGHT / 2 + up * SPRITE_SCALE)
+                self.y + (self.BODY_HEIGHT / 2 + up * SPRITE_SCALE) * self.pose_sy)
 
     def attack(self, target):
         """마법 평타. target: 마우스가 가리키는 월드 위치. 머리 옆 불꽃에서 그쪽으로 마법탄을 쏜다."""
@@ -443,8 +458,36 @@ class Character:
         self.x = level.trench_limit(prev_x, self.x, self.y, BODY_HALF_WIDTH)     # 얕은 홈의 벽
         self.x = level.clamp(self.x, BODY_HALF_WIDTH)      # 월드 끝 벽
         self.remember_safe_spot()
+        self.update_pose(dt)
         if self.state != 'DASH' and self.y < -camera.meters(level.FALL_DEPTH_M):
             self.fall_respawn()                            # 구멍 아래로 떨어졌다
+
+    def update_pose(self, dt):
+        """몸을 늘이고 누르는 자세(squash & stretch): 점프 전 웅크림, 오를 때 길게, 내려올 때 조금 길게, 착지할 때 눌림, 대시할 때 옆으로 길게."""
+        self.takeoff_timer = max(0.0, self.takeoff_timer - dt)
+        self.land_timer = max(0.0, self.land_timer - dt)
+        tx, ty = 1.0, 1.0
+        if self.state == 'DASH':
+            tx, ty = 1.5, 0.80
+        elif self.state == 'JUMP':
+            if self.takeoff_timer > 0.0:
+                k = self.takeoff_timer / TAKEOFF_TIME
+                tx, ty = 1.0 + 0.14 * k, 1.0 - 0.20 * k          # 박차기 전 웅크림
+            elif self.vy > 0.0:
+                k = min(1.0, self.vy / camera.meters(JUMP_SPEED_MPS))
+                tx, ty = 1.0 - 0.09 * k, 1.0 + 0.13 * k          # 솟구칠 땐 길게
+            else:
+                k = min(1.0, -self.vy / camera.meters(24.0))
+                tx, ty = 1.0 - 0.05 * k, 1.0 + 0.08 * k          # 떨어질 땐 조금 길게
+        elif self.land_timer > 0.0:
+            k = self.land_timer / LAND_TIME
+            tx, ty = 1.0 + 0.16 * k, 1.0 - 0.22 * k              # 착지: 눌렸다 펴진다
+        blend = min(1.0, 28.0 * dt)
+        self.pose_sx += (tx - self.pose_sx) * blend
+        self.pose_sy += (ty - self.pose_sy) * blend
+        for g in self.ghosts:
+            g[3] += dt
+        self.ghosts = [g for g in self.ghosts if g[3] < DASH_GHOST_LIFE]
 
     def get_bb(self):
         return (self.x - BODY_HALF_WIDTH, self.y,
@@ -453,14 +496,20 @@ class Character:
     def handle_collision(self, group, other):
         pass
 
-    def draw_body(self, frame_index, image=None):
+    def draw_body(self, frame_index, image=None, x=None, y=None, face=None, sx=None, sy=None):
+        """몸을 그린다. 발 위치는 그대로 두고 자세 배율(sx, sy)만큼 늘이거나 누른다."""
+        sx = self.pose_sx if sx is None else sx
+        sy = self.pose_sy if sy is None else sy
+        x = self.x if x is None else x
+        y = self.y if y is None else y
+        face = self.face_dir if face is None else face
         size = FRAME_W * SPRITE_SCALE * camera.scale
-        screen_x = camera.to_screen_x(self.x)
-        screen_y = camera.to_screen_y(self.y + self.BODY_HEIGHT / 2 - FOOT_PAD_DOTS * SPRITE_SCALE)
+        screen_x = camera.to_screen_x(x)
+        screen_y = camera.to_screen_y(y + self.BODY_HEIGHT / 2 * sy - FOOT_PAD_DOTS * SPRITE_SCALE)
         # 원본 스프라이트는 오른쪽을 보고 있다. 왼쪽일 때만 뒤집는다.
-        flip = 'h' if self.face_dir < 0 else ''
+        flip = 'h' if face < 0 else ''
         (image or self.image).clip_composite_draw(frame_index * FRAME_W, 0, FRAME_W, FRAME_H,
-                                                  0, flip, screen_x, screen_y, size, size)
+                                                  0, flip, screen_x, screen_y, size * sx, size * sy)
 
     def cast_frame_index(self):
         """지금 시전 진행도에 맞는 hitmotion 프레임 번호"""
@@ -470,12 +519,12 @@ class Character:
     def draw_cast_body(self):
         """마법을 쏘는 동안에는 hitmotion 시트의 몸통 프레임을 그린다."""
         index = self.cast_frame_index()
-        size_w = CAST_FRAME_W * SPRITE_SCALE * camera.scale
-        size_h = FRAME_H * SPRITE_SCALE * camera.scale
+        size_w = CAST_FRAME_W * SPRITE_SCALE * camera.scale * self.pose_sx
+        size_h = FRAME_H * SPRITE_SCALE * camera.scale * self.pose_sy
         flip = 'h' if self.face_dir < 0 else ''
         self.cast_image.clip_composite_draw(index * CAST_FRAME_W, 0, CAST_FRAME_W, FRAME_H,
                                             0, flip, camera.to_screen_x(self.x),
-                                            camera.to_screen_y(self.y + self.BODY_HEIGHT / 2 - FOOT_PAD_DOTS * SPRITE_SCALE),
+                                            camera.to_screen_y(self.y + self.BODY_HEIGHT / 2 * self.pose_sy - FOOT_PAD_DOTS * SPRITE_SCALE),
                                             size_w, size_h)
 
     def flame_wobble(self):
@@ -498,7 +547,16 @@ class Character:
         self.flame_image.composite_draw(0, 'h' if self.face_dir < 0 else '',
                                         camera.to_screen_x(x + wobble_x), camera.to_screen_y(y + wobble_y - FOOT_PAD_DOTS * SPRITE_SCALE), w, h)
 
+    def draw_ghosts(self):
+        """대시 잔상: 지나온 자리에 점점 옅어지는 모습을 남겨 움직임이 끊겨 보이지 않게 이어 준다."""
+        for x, y, face, age in self.ghosts:
+            alpha = 0.5 * (1.0 - age / DASH_GHOST_LIFE)
+            self.image.opacify(alpha)
+            self.draw_body(JUMP_FRAME, None, x, y, face, 1.45, 0.82)
+        self.image.opacify(1.0)
+
     def draw(self):
+        self.draw_ghosts()
         if self.dead:
             alpha = 0.4                                   # 쓰러지면 흐려진다
         elif self.hurt_timer > 0.0 and int(self.hurt_timer * BLINK_HZ * 2) % 2 == 0:
