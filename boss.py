@@ -12,7 +12,7 @@ import random
 from collections import deque
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_ADD
+from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_SetTextureScaleMode, SDL_ScaleModeLinear, SDL_BLENDMODE_ADD
 
 import bgm
 import camera
@@ -38,7 +38,8 @@ DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 # ---- 보스 ----
 MAX_HP = 45               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다 (30 -> 45)
 PHASE2_HP = MAX_HP // 3   # 체력이 1/3 이 되면 곧바로 2페이즈 (기절 중이어도)
-SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
+SHEET = 'Resources/boss/Necromancer_smooth.png'      # 원본을 K배로 키워 부드럽게 한 것 (tools/make_boss_smooth.py)
+SHEET_K = 2
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
 SHEET_ROWS = 7
@@ -109,9 +110,7 @@ class Fireball:
 
     def __init__(self, x, y, target, turn_rate):
         if Fireball.images is None:
-            Fireball.images = [load_image(f'Resources/fireball_purple/{i:02d}.png') for i in range(1, 7)]      # 어두운 보라색 마법
-            for image in Fireball.images:
-                SDL_SetTextureColorMod(image.texture, 28, 26, 32)         # 검은색
+            Fireball.images = [load_image(f'Resources/fireball/{i:02d}.png') for i in range(1, 7)]      # 붉은 마법
         self.x, self.y = x, y
         self.turn_rate = turn_rate
         self.age = 0.0
@@ -362,6 +361,7 @@ class Necromancer:
     def __init__(self, room, player):
         if Necromancer.image is None:
             Necromancer.image = load_image(SHEET)
+            SDL_SetTextureScaleMode(Necromancer.image.texture, SDL_ScaleModeLinear)      # 늘려 그릴 때 도트가 각지지 않게 부드럽게
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_images = [load_image('Resources/boss/shield_arc.png'), load_image('Resources/boss/shield_arc_1.png'),
@@ -753,7 +753,7 @@ class Necromancer:
             Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
             Necromancer.ground_shadow.opacify(1.0)
         tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
-        Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
+        Necromancer.image.clip_composite_draw(frame * FRAME_W * SHEET_K, src_y * SHEET_K, FRAME_W * SHEET_K, FRAME_H * SHEET_K, tilt, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
             alpha = (0.15 + 0.06 * math.sin(self.age * 4)) * (1.0 - 0.3 * self.arc_stage())     # 얇은 막. 부서질수록 더 옅어진다
