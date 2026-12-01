@@ -62,7 +62,7 @@ class Parry:
 
     def __init__(self, owner):
         if Parry.images is None:
-            Parry.images = [load_image(f'Resources/shield/{i:02d}.png') for i in range(1, 13)]
+            Parry.images = [load_image(f'Resources/shield_bubble/{i:02d}.png') for i in range(1, 13)]
         self.owner = owner
         self.age = 0.0
         self.success = False
@@ -96,9 +96,9 @@ class Parry:
 
     def draw(self):
         frame = min(int(self.age / PARRY_TIME * len(Parry.images)), len(Parry.images) - 1)
-        size = 115 * camera.scale
+        size = 170 * camera.scale
         o = self.owner
-        Parry.images[frame].opacify(0.85)
+        Parry.images[frame].opacify(1.0)
         Parry.images[frame].draw(camera.to_screen_x(o.x),
                                  camera.to_screen_y(o.y + o.BODY_HEIGHT / 2), size, size)
         Parry.images[frame].opacify(1.0)
