@@ -291,13 +291,14 @@ class BossBar:
         tiles = max(4, int((w * 0.5 / dot - 2 * cap) // tile))      # 가운데 조각 개수
         total = 2 * cap + tile * tiles
         x_left = w / 2 - total * dot / 2
-        y_bottom = h * 0.075                                  # 화면 아래쪽 (이름은 그 아래)
+        y_bottom = h * 0.05                                  # 화면 아래쪽 (이름은 그 아래)
         slot_x0, slot_x1 = cap - 6, total - (cap - 6)          # 체력이 들어가는 칸의 가로 범위 (도트)
         slot_w = slot_x1 - slot_x0
+        THIN = 0.65                                            # 체력바를 세로로 얇게 (1.0 이 원래 두께)
         slot_y, slot_h = 6, 10                                 # 칸의 세로 위치(아래에서부터)와 높이 (도트)
 
         def put(image, x_dots, w_dots, y_dots, h_dots):
-            image.draw(x_left + (x_dots + w_dots / 2) * dot, y_bottom + (y_dots + h_dots / 2) * dot, w_dots * dot + 0.6, h_dots * dot)
+            image.draw(x_left + (x_dots + w_dots / 2) * dot, y_bottom + (y_dots + h_dots / 2) * dot * THIN, w_dots * dot + 0.6, h_dots * dot * THIN)
 
         put(img['boss_slot'], slot_x0, slot_w, slot_y, slot_h)  # 칸의 어두운 바닥
         lag_w = slot_w * self.lag
