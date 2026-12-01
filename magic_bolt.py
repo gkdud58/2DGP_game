@@ -14,10 +14,10 @@ BOLT_RANGE_M = 14.0       # 사거리 (미터). 이만큼 날아가면 사라진
 BOLT_DAMAGE = 1
 BOLT_SLOWMO = 0.0         # 적을 맞췄을 때 느려지는 시간 (실제 초). 0 이면 맞아도 멈칫하지 않는다
 BOLT_HALF = 9.0           # 판정 반크기 (배경 원본 픽셀)
-BOLT_FRAMES = 4
-BOLT_FPS = 16.0
-BOLT_DRAW_W = 56.0        # 그림 크기 (배경 원본 픽셀). 원본은 64x32
-HEAD_RATIO = 50 / 64      # 그림에서 밝은 머리가 있는 가로 위치
+BOLT_FRAMES = 6           # blueflame.png 는 64x64 프레임 6장 (푸른 불꽃, 오른쪽을 향함)
+BOLT_FPS = 18.0
+BOLT_DRAW_W = 44.0        # 그림 크기 (배경 원본 픽셀, 정사각형). 푸른 화염(E)의 절반쯤으로 작게
+HEAD_RATIO = 54 / 64      # 그림에서 불꽃 머리(앞쪽 끝)가 있는 가로 위치
 
 SPARK_COUNT = 11          # 맞았을 때 튀는 스파크 개수
 SPARK_LIFE = (0.16, 0.32) # 스파크 하나가 보이는 시간 범위 (초)
@@ -75,7 +75,7 @@ class MagicBolt:
 
     def __init__(self, x, y, dir_x, dir_y):
         if MagicBolt.image is None:
-            MagicBolt.image = load_image('Resources/effect/magic_bolt.png')
+            MagicBolt.image = load_image('Resources/effect/blueflame.png')
         self.x, self.y = x, y             # y는 바닥에서의 높이(중심)
         self.dir_x, self.dir_y = dir_x, dir_y     # 길이 1인 방향
         self.angle = math.atan2(dir_y, dir_x)
@@ -114,10 +114,10 @@ class MagicBolt:
     def draw(self):
         frame = int(self.age * BOLT_FPS) % BOLT_FRAMES
         w = BOLT_DRAW_W * camera.scale
-        h = w / 2
+        h = w                             # 프레임이 정사각형
         # 밝은 머리가 판정 위치에 오도록 그림 중심을 뒤로 민다
         back = BOLT_DRAW_W * (HEAD_RATIO - 0.5)
         cx = self.x - self.dir_x * back
         cy = self.y - self.dir_y * back
-        MagicBolt.image.clip_composite_draw(frame * 64, 0, 64, 32, self.angle, '',
+        MagicBolt.image.clip_composite_draw(frame * 64, 0, 64, 64, self.angle, '',
                                             camera.to_screen_x(cx), camera.to_screen_y(cy), w, h)
