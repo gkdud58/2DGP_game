@@ -38,8 +38,8 @@ class Bat(Mob):
               'STUN': (_base + 'hurt.png', 3), 'DEAD': (_base + 'death.png', 4)}
     FRAME_W = FRAME_H = 87
     SCALE = 1.1
-    HALF_WIDTH = 34.0
-    HEIGHT = 42.0
+    HALF_WIDTH = 26.0
+    HEIGHT = 32.0
     MAX_HP = 2
     WALK_SPEED_MPS = FLY_SPEED_MPS
     LEASH_M = 10000.0

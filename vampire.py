@@ -27,8 +27,8 @@ class Vampire(Mob):
     FRAME_W = FRAME_H = 32
     SCALE = 3.05              # 병사(2.7)와 같은 키로 보이도록 (흡혈귀 몸 16.3도트 x 3.05)
     FOOT_OFFSET = 3
-    HALF_WIDTH = 22.0         # 병사와 같은 판정
-    HEIGHT = 63.0
+    HALF_WIDTH = 16.0         # 병사와 같은 판정
+    HEIGHT = 48.0
     MAX_HP = 3
     WALK_SPEED_MPS = 3.8
     DETECT_M = 14.0

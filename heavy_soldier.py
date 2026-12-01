@@ -26,8 +26,8 @@ class HeavySoldier(Mob):
     FRAME_W = FRAME_H = 32
     SCALE = 3.3               # 병사(2.7)와 같은 키로 보이도록 (해골 몸 15.3도트 x 3.3)
     FOOT_OFFSET = 3
-    HALF_WIDTH = 22.0         # 병사와 같은 판정
-    HEIGHT = 63.0
+    HALF_WIDTH = 16.0         # 병사와 같은 판정
+    HEIGHT = 48.0
     MAX_HP = 5
     WALK_SPEED_MPS = 2.3
     ATTACK_TIME = 1.10
