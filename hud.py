@@ -13,6 +13,7 @@ VESSEL_SRC = 48.0         # 구슬 그림 크기 (도트)
 VESSEL_BOTTOM = 8.0       # 그림에서 유리 안쪽 아래 끝 (도트, 아래가 0)
 VESSEL_TOP = 40.0         # 그림에서 유리 안쪽 위 끝
 VESSEL_RADIUS = 15.5      # 유리 안쪽 반지름 (도트). 액체 윗면의 가로 폭을 구할 때 쓴다
+VESSEL_SCALE = 1.25       # 혼 그릇을 이만큼 더 크게 그린다 (1.0 이면 원래 크기)
 VESSEL_FILL_SPEED = 1.6   # 채워지고 줄어드는 속도 (그릇 전체 대비 초당 비율)
 
 
@@ -23,7 +24,7 @@ def dot_size(frac_of_height, dots):
 
 def hud_metrics():
     """화면 왼쪽 위 HUD 배치: (한 도트의 화면 픽셀, 구슬 크기, 구슬 중심 x, y)."""
-    dot = dot_size(0.15, VESSEL_SRC)
+    dot = dot_size(0.15, VESSEL_SRC) * VESSEL_SCALE      # 정수 배율에 1.25 를 곱한다 (마나통을 조금 크게)
     size = dot * VESSEL_SRC
     return dot, size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.02 - size / 2
 
@@ -100,7 +101,7 @@ class HeartBar:
         vdot, vessel, vx, vy = hud_metrics()
         dot = dot_size(0.045, 16)
         w, h = 16 * dot, 14 * dot
-        gap = w + dot * 2
+        gap = w + dot * 4                    # 하트 사이 간격 (처음엔 도트 2칸)
         x0 = vx + vessel / 2 + dot * 3 + w / 2
         y = vy + vessel * 0.05
         hp = self.owner.hp
