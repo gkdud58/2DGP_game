@@ -146,6 +146,14 @@ def make():
     write('hover', mix(tone(0.07, 1500, 1900, decay=9), gain(tone(0.05, 3000, 3000, decay=14), 0.3)), 0.5)
     # 버튼을 누름: 조금 낮고 묵직한 딸깍
     write('click', mix(tone(0.12, 700, 420, decay=9), gain(noise(0.03, decay=20, lowpass=0.5), 0.6)), 0.7)
+    # 푸른 화염 폭발: 낮은 쿵 대신 맑게 터지는 마법 폭발 (번쩍하는 높은 잡음 + 유리처럼 흩어지는 울림 + 가벼운 저음)
+    burst = mix(gain(noise(0.18, decay=14, lowpass=0.05), 1.0),
+                gain(noise(0.45, decay=6.0, lowpass=0.55), 0.8),
+                tone(0.32, 160, 60, decay=8),
+                delay(tone(0.5, 1568, 1568, decay=6, vib=0.03), 0.02),
+                delay(tone(0.45, 2349, 2349, decay=7), 0.05),
+                delay(tone(0.4, 3136, 3136, decay=9), 0.09))
+    write('blue_burst', burst, 0.9)
     print('ok', len(os.listdir(OUT)), 'files')
 
 

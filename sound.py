@@ -12,7 +12,7 @@ VOLUME = {                # 이름 -> 음량 (0~128). 적어 두지 않은 소�
     'explosion': 80, 'parry': 70, 'hurt': 75, 'soul': 45, 'enemy_die': 55, 'swing': 40, 'arrow': 45,
     'block': 55, 'jump': 30, 'checkpoint': 55,
     'thunder': 85, 'chain_break': 65, 'portal': 55, 'boss_roar': 80, 'victory': 60,
-    'hover': 40, 'click': 60,
+    'hover': 40, 'click': 60, 'blue_burst': 75,
 }
 DEFAULT = 60
 
