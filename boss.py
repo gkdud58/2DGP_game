@@ -42,11 +42,11 @@ SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
 SHEET_ROWS = 7
-SCALE = 2.4               # 그림 확대 (도트 1개 = 월드 픽셀 2.4개). 처음엔 2.2, 한때 1.9
+SCALE = 2.9               # 그림 확대 (도트 1개 = 월드 픽셀 2.4개). 처음엔 2.2, 한때 1.9
 FOOT_OFFSET = 13          # 프레임 아래쪽 빈 공간 (도트)
-HALF_WIDTH = 50.0
-HEIGHT = 142.0
-BODY_CENTER = 76.0        # 보호막이 붙는 몸 중심 높이 (보스 발 기준)
+HALF_WIDTH = 60.0
+HEIGHT = 172.0
+BODY_CENTER = 92.0        # 보호막이 붙는 몸 중심 높이 (보스 발 기준)
 HOVER_M = 3.0             # 공중에 떠 있는 높이 (m, 보스 발 기준). 여기서 위아래로 천천히 출렁인다
 HOVER_BOB_M = 0.45
 RISE_MPS = 3.5            # 다시 떠오르는 속도 (m/s)
@@ -93,7 +93,7 @@ FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클�
 FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
 
 
-SHIELD_SIZE = 205.0       # 붉은 보호막 지름 (월드 픽셀)
+SHIELD_SIZE = 248.0       # 붉은 보호막 지름 (월드 픽셀)
 ARC_SPIN = 0.9            # 보호막 조각이 도는 속도 (rad/s)
 ARC_BREAK_TIME = 0.5      # 조각이 깨져 흩어지는 시간 (초)
 
@@ -111,7 +111,7 @@ class Fireball:
         if Fireball.images is None:
             Fireball.images = [load_image(f'Resources/fireball_purple/{i:02d}.png') for i in range(1, 7)]      # 어두운 보라색 마법
             for image in Fireball.images:
-                SDL_SetTextureColorMod(image.texture, 110, 60, 140)       # 더 어둡게 눌러 거의 검보라로
+                SDL_SetTextureColorMod(image.texture, 28, 26, 32)         # 검은색
         self.x, self.y = x, y
         self.turn_rate = turn_rate
         self.age = 0.0
@@ -167,7 +167,7 @@ class Fireball:
 
     def draw(self):
         image = Fireball.images[int(self.age * 12) % len(Fireball.images)]
-        size = 64 * 1.4 * camera.scale
+        size = 64 * 0.9 * camera.scale
         # 원본 그림은 오른쪽으로 날아간다: 날아가는 각도만큼 돌려서 그린다
         image.composite_draw(self.angle, '', camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
 
@@ -559,7 +559,7 @@ class Necromancer:
         target = self.target()
         direction = 1 if target.x > self.x else -1
         self.facing = direction
-        ball = Fireball(self.x + direction * 70.0, self.y + BODY_CENTER + height, target, FIREBALL_TURN[self.phase])
+        ball = Fireball(self.x + direction * 84.0, self.y + BODY_CENTER + height, target, FIREBALL_TURN[self.phase])
         ball.player_ref = self.player
         game_world.add_object(ball, 2)
         sound.play('flame_fire')
