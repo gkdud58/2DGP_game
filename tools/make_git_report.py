@@ -10,7 +10,7 @@ import pathlib
 import subprocess
 import time
 
-OUT_HTML = 'git-activity-report.html'
+OUT_HTML = 'git-audit-report.html'      # 저장소에 포함해서 제출하는 통계 보고서
 OUT_PDF = 'Git개발활동보고서.pdf'
 BROWSERS = (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
             r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
@@ -153,7 +153,6 @@ li {{ margin-bottom: 7px; }}
     if not os.path.exists(pdf):
         print('PDF 를 만들지 못했다:', result.stderr[-400:])
         return
-    os.remove(OUT_HTML)
     print('saved', OUT_PDF)
 
 
