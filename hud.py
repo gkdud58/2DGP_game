@@ -135,25 +135,43 @@ class BossBar:
 
 
 class EndingBanner:
-    """보스를 쓰러뜨리면 나오는 엔딩 문구."""
+    """보스를 쓰러뜨려 게임을 끝냈을 때 나오는 엔딩 문구와 [로비로 돌아가기] 버튼."""
     shade = None
+    LINE1 = '“그림자는 마지막 혼을 놓아주고 사라졌다.”'
+    # 둘째 줄: (글자, 강조 여부). 강조한 낱말은 파란색으로 보인다
+    LINE2 = (('주인공은 그렇게 ', False), ('네크로맨서', True), ('의 지배에 벗어나 ', False),
+             ('안식', True), ('을 되찾았습니다.', False))
 
     def __init__(self, room):
+        import ui
         if EndingBanner.shade is None:
             EndingBanner.shade = load_image('Resources/ui/dark.png')
+        ui.load_images()
         self.room = room
         self.age = 0.0
+        self.buttons = [ui.Button('to_lobby', camera.canvas_w / 2, camera.canvas_h * 0.30, camera.canvas_h * 0.42, self.go_lobby)]
+
+    @staticmethod
+    def go_lobby():
+        import pause_mode
+        pause_mode.to_lobby()                   # 게임 장면을 끝내고 타이틀(로비)로
 
     def update(self):
         if self.room.won:
             self.age += game_framework.real_frame_time
 
-    @staticmethod
-    def centered(text, y_frac, size_frac, color):
-        font, size = fonts.get(camera.canvas_h * size_frac)
-        x = camera.canvas_w / 2 - fonts.text_width(text, size) / 2
-        font.draw(x + max(2, size // 12), camera.canvas_h * y_frac - max(2, size // 12), text, (4, 8, 18))
-        font.draw(x, camera.canvas_h * y_frac, text, color)
+    def draw_line2(self, y, fade):
+        """강조할 낱말만 색을 바꿔 한 줄로 이어서 그린다."""
+        w, h = camera.canvas_w, camera.canvas_h
+        font, size = fonts.get(min(h * 0.036, w * 0.026))
+        widths = [fonts.measure(font, text) for text, _ in self.LINE2]
+        x = w / 2 - sum(widths) / 2
+        for (text, strong), width in zip(self.LINE2, widths):
+            color = (84, 140, 255) if strong else (226, 235, 250)
+            color = tuple(int(c * fade) for c in color)
+            font.draw(x + max(1, size // 14), y - max(1, size // 14), text, (4, 8, 18))
+            font.draw(x, y, text, color)
+            x += width
 
     def draw(self):
         if not self.room.won:
@@ -163,7 +181,14 @@ class EndingBanner:
         EndingBanner.shade.opacify(fade)
         EndingBanner.shade.draw(w / 2, h / 2, w, h)
         EndingBanner.shade.opacify(1.0)
-        shade = int(255 * fade)
-        self.centered('VICTORY', 0.58, 0.11, (shade, shade, int(shade * 0.85)))
-        self.centered('그림자는 숲의 끝에 닿았다', 0.46, 0.045, (int(190 * fade), int(205 * fade), int(240 * fade)))
-        self.centered('Press R to play again', 0.36, 0.035, (int(140 * fade), int(200 * fade), int(255 * fade)))
+        # 첫째 줄: 크고 굵은 문장, 흰빛이 도는 하늘색
+        font, size = fonts.get(min(h * 0.064, w * 0.043))
+        x = w / 2 - fonts.measure(font, self.LINE1) / 2
+        y = h * 0.60
+        shade = tuple(int(c * fade) for c in (236, 243, 255))
+        font.draw(x + max(2, size // 14), y - max(2, size // 14), self.LINE1, (4, 8, 18))
+        font.draw(x, y, self.LINE1, shade)
+        self.draw_line2(h * 0.48, fade)
+        if fade >= 1.0:
+            for button in self.buttons:
+                button.draw()

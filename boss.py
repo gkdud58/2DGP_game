@@ -794,6 +794,7 @@ class BossRoom:
 
     def on_boss_dead(self):
         self.state = 'WON'
+        self.player.victory = True                   # 엔딩 화면에서는 더 이상 맞지 않는다
         self.win_timer = 0.0
         level.lock_walls(-4.0, ROOM_MAX_M, sealed=False)      # 문이 열린다
         camera.unlock()

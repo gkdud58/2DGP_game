@@ -169,6 +169,7 @@ class Character:
         self.cast_dir = (1.0, 0.0)  # 지금 시전의 발사 방향 (불꽃 반동에 쓴다)
         self.parrying = False     # 패링 중인지
         self.hp = MAX_HP          # 체력(하트)
+        self.victory = False      # 보스를 쓰러뜨려 게임을 끝냈으면 True: 엔딩 화면에서는 더 이상 맞지 않는다
         self.dead = False         # 체력이 0이 되면 True: 조작할 수 없고 패배 화면이 나온다
         self.hurt_timer = 0.0     # 맞은 뒤 무적 시간이 남은 만큼 (초)
         self.knock_time = 0.0     # 넉백이 남은 시간
@@ -298,7 +299,7 @@ class Character:
 
         from_x: 공격이 온 곳의 x (그 반대쪽으로 밀려난다)
         """
-        if self.dead or self.invincible or self.parrying:
+        if self.dead or self.victory or self.invincible or self.parrying:
             return False
         self.hp = max(0, self.hp - damage)
         sound.play('hurt')

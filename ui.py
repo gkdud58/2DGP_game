@@ -19,7 +19,7 @@ KO_PATH = fonts.PATH      # 게임에 넣은 도트 한글 글꼴이라 어느 �
 TEXT = {
     'start': ('게임 시작', 'START'), 'settings': ('설정', 'SETTINGS'), 'info': ('정보', 'INFO'),
     'back': ('뒤로', 'BACK'), 'bgm': ('배경음악', 'MUSIC'), 'sfx': ('효과음', 'SOUND'),
-    'resume': ('게임 재개', 'RESUME'), 'lobby': ('로비로 이동', 'MAIN MENU'), 'quit': ('게임 종료', 'QUIT'),
+    'to_lobby': ('로비로 돌아가기', 'BACK TO MENU'), 'resume': ('게임 재개', 'RESUME'), 'lobby': ('로비로 이동', 'MAIN MENU'), 'quit': ('게임 종료', 'QUIT'),
     'paused': ('일시정지', 'PAUSED'),
 }
 
