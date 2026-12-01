@@ -1,7 +1,7 @@
 import sys
 
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDL_GetModState, KMOD_CTRL
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_p, SDL_GetModState, KMOD_CTRL
 
 import camera
 import game_framework
@@ -47,10 +47,30 @@ def handle_events():
             restart()                 # 쓰러졌을 때 R 로 마지막 체크포인트에서(엔딩 뒤에는 처음부터) 다시 시작
         elif event.type == SDL_KEYDOWN and event.key == SDLK_1 and SDL_GetModState() & KMOD_CTRL:
             warp_to_boss()            # 개발용: Ctrl+1 로 보스방으로 바로 간다
+        elif event.type == SDL_KEYDOWN and event.key == SDLK_p:
+            cheat_clear()             # 개발용: P 로 게임을 클리어한 것으로 한다 (엔딩 화면)
         elif key_block > 0.0 and event.type == SDL_KEYDOWN and event.key == SDLK_e:
             continue
         else:
             character.handle_event(event)
+
+
+def cheat_clear():
+    """[개발용] P: 보스와 적을 모두 없애고 게임을 클리어한 것으로 한다. 엔딩 문구와 [로비로 돌아가기] 가 나온다."""
+    room = stage.boss_room if stage is not None else None
+    if room is None or room.state == 'WON' or character.dead:
+        return
+    from mob import Mob
+    boss = room.boss
+    boss.clear_minions()
+    boss.state = 'DEAD'
+    game_world.remove_collision_object(boss)
+    game_world.remove_object(boss)
+    for layer in game_world.world[1:3]:                      # 적과 날아다니는 공격을 모두 치운다
+        for o in layer[:]:
+            if isinstance(o, Mob) or type(o).__name__ in ('Fireball', 'ThunderStrike', 'BatRam', 'EnemyOrb', 'EnemyArrow', 'MeleeHit'):
+                game_world.remove_object(o)
+    room.on_boss_dead()
 
 
 def warp_to_boss():
