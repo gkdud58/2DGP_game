@@ -18,68 +18,14 @@ VESSEL_FILL_SPEED = 1.6   # 채워지고 줄어드는 속도 (그릇 전체 대�
 
 def dot_size(frac_of_height, dots):
     """그림 한 변이 dots 도트일 때, 화면 높이의 frac_of_height 쯤 되도록 하는 정수 배율 (도트가 번지지 않게 정수로)."""
-    return max(2, int(camera.canvas_h * frac_of_height / dots + 0.5))
-
-
-HUD_SIZE = 0.20           # 구슬 크기: 화면 높이에 대한 비율 (처음엔 0.15). 큰 화면에서도 잘 보이도록 키웠다
-HEART_SIZE = 0.06         # 하트 한 개 가로: 화면 높이에 대한 비율 (처음엔 0.045)
-PLATE_DOTS = 6            # 받침 모서리 크기 (도트)
-PLATE_PAD = 4             # 받침 안쪽 여백 (도트)
+    return max(2, int(round(camera.canvas_h * frac_of_height / dots)))
 
 
 def hud_metrics():
-    """화면 왼쪽 위 HUD 배치: (한 도트의 화면 픽셀, 구슬 크기, 구슬 중심 x, y). 받침의 안쪽 여백만큼 들어가 있다."""
-    dot = dot_size(HUD_SIZE, VESSEL_SRC)
+    """화면 왼쪽 위 HUD 배치: (한 도트의 화면 픽셀, 구슬 크기, 구슬 중심 x, y)."""
+    dot = dot_size(0.15, VESSEL_SRC)
     size = dot * VESSEL_SRC
-    pad = PLATE_PAD * dot_size(HEART_SIZE, 16)
-    margin = camera.canvas_h * 0.012
-    return dot, size, margin + pad + size / 2, camera.canvas_h - margin - pad - size / 2
-
-
-def heart_layout():
-    """하트 배치: (한 도트의 화면 픽셀, 하트 가로, 세로, 하트 사이 간격, 첫 하트 중심 x, 하트 중심 y)."""
-    vdot, vessel, vx, vy = hud_metrics()
-    dot = dot_size(HEART_SIZE, 16)
-    w, h = 16 * dot, 14 * dot
-    gap = w + dot * 2
-    x0 = vx + vessel / 2 + dot * 3 + w / 2
-    return dot, w, h, gap, x0, vy + vessel * 0.05
-
-
-def plate_rect():
-    """구슬과 하트를 감싸는 받침의 (왼쪽, 아래, 오른쪽, 위) 화면 좌표."""
-    vdot, vessel, vx, vy = hud_metrics()
-    dot, w, h, gap, x0, hy = heart_layout()
-    pad = PLATE_PAD * dot
-    margin = camera.canvas_h * 0.012
-    right = x0 + (MAX_HP - 1) * gap + w / 2 + pad
-    return margin, vy - vessel / 2 - pad, right, camera.canvas_h - margin
-
-
-class HudPlate:
-    """왼쪽 위 HUD(혼 그릇과 체력) 뒤에 까는 어두운 반투명 받침. 어두운 숲 배경에서도 또렷하게 읽히게 한다."""
-    image = None
-
-    def __init__(self):
-        if HudPlate.image is None:
-            HudPlate.image = load_image(HP_DIR + 'hud_plate.png')
-
-    def update(self):
-        pass
-
-    def draw(self):
-        left, bottom, right, top = plate_rect()
-        dot = dot_size(HEART_SIZE, 16)
-        c = PLATE_DOTS
-        c_px = c * dot
-        mid_w, mid_h = right - left - 2 * c_px, top - bottom - 2 * c_px
-        xs = ((0, c, left, c_px), (c, c, left + c_px, mid_w), (2 * c, c, right - c_px, c_px))     # (원본 x, 폭, 화면 x, 화면 폭)
-        ys = ((0, c, top - c_px, c_px), (c, c, bottom + c_px, mid_h), (2 * c, c, bottom, c_px))   # 원본 위쪽부터 (원본 y 는 아래에서 센다)
-        img = HudPlate.image
-        for sy, sh, dy, dh in ys:
-            for sx, sw, dx, dw in xs:
-                if dw > 0 and dh > 0:
-                    img.clip_draw(sx, 18 - sy - sh, sw, sh, dx + dw / 2, dy + dh / 2, dw, dh)
+    return dot, size, camera.canvas_w * 0.02 + size / 2, camera.canvas_h - camera.canvas_h * 0.02 - size / 2
 
 
 class SoulGauge:
@@ -151,7 +97,12 @@ class HeartBar:
         self.pop = max(0.0, self.pop - game_framework.real_frame_time)
 
     def draw(self):
-        dot, w, h, gap, x0, y = heart_layout()
+        vdot, vessel, vx, vy = hud_metrics()
+        dot = dot_size(0.045, 16)
+        w, h = 16 * dot, 14 * dot
+        gap = w + dot * 2
+        x0 = vx + vessel / 2 + dot * 3 + w / 2
+        y = vy + vessel * 0.05
         hp = self.owner.hp
         for i in range(MAX_HP):
             alive = i < hp
@@ -275,9 +226,9 @@ class BossBar:
         img = BossBar.images
         w, h = camera.canvas_w, camera.canvas_h
         dot = max(2, int(round(h / 240.0)))                   # 한 도트의 화면 픽셀 (정수)
-        tiles = max(4, int((w * 0.28 / dot - 32) // 8))      # 가운데 조각 개수 (틀 길이는 32 + 8 * 조각 도트)
+        tiles = max(4, int((w * 0.34 / dot - 32) // 8))      # 가운데 조각 개수 (틀 길이는 32 + 8 * 조각 도트)
         total = 32 + 8 * tiles
-        x_left = max(w / 2 - total * dot / 2, plate_rect()[2] + dot * 3)     # 화면이 좁으면 왼쪽 위 HUD 받침과 겹치지 않게 오른쪽으로 민다
+        x_left = w / 2 - total * dot / 2
         top = h - h * 0.03                                     # 화면 위쪽
         y_bottom = top - 14 * dot
         slot_x0, slot_x1 = 12, total - 12                      # 체력이 들어가는 칸의 가로 범위 (도트)

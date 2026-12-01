@@ -12,7 +12,7 @@ from background import Background
 from character import Character, MAX_HP, MAX_SOULS
 from clone import Clone
 import ui
-from hud import HudPlate, SoulGauge, HeartBar, GameOverBanner, BossBar, EndingBanner
+from hud import SoulGauge, HeartBar, GameOverBanner, BossBar, EndingBanner
 from stage import Stage
 
 STAGE_PATH = 'Resources/map/stage1.json'
@@ -149,7 +149,6 @@ def init():
     game_world.add_collision_pair('enemy_attack:player', None, character)
     game_world.add_collision_pair('hazard:player', None, character)
 
-    game_world.add_object(HudPlate(), 3)             # HUD 뒤의 어두운 받침 (먼저 그려야 한다)
     game_world.add_object(SoulGauge(character), 3)
     game_world.add_object(HeartBar(character), 3)
     if stage.boss_room is not None:
