@@ -12,7 +12,7 @@ import random
 from collections import deque
 
 from pico2d import load_image
-from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_SetTextureScaleMode, SDL_ScaleModeLinear, SDL_BLENDMODE_ADD
+from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_ADD
 
 import bgm
 import camera
@@ -38,16 +38,16 @@ DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 # ---- 보스 ----
 MAX_HP = 45               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다 (30 -> 45)
 PHASE2_HP = MAX_HP // 3   # 체력이 1/3 이 되면 곧바로 2페이즈 (기절 중이어도)
-SHEET = 'Resources/boss/Necromancer_smooth.png'      # 원본을 K배로 키워 부드럽게 한 것 (tools/make_boss_smooth.py)
-SHEET_K = 2
+SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
+SHEET_K = 1
 FRAME_W, FRAME_H = 160, 128
 ROWS = {'IDLE': (0, 8), 'MOVE': (1, 8), 'CAST': (2, 13), 'CAST2': (3, 13), 'SUMMON': (4, 17), 'HURT': (5, 5), 'DEAD': (6, 9)}
 SHEET_ROWS = 7
-SCALE = 2.9               # 그림 확대 (도트 1개 = 월드 픽셀 2.4개). 처음엔 2.2, 한때 1.9
+SCALE = 2.4               # 그림 확대 (도트 1개 = 월드 픽셀 2.4개). 처음엔 2.2, 한때 1.9
 FOOT_OFFSET = 13          # 프레임 아래쪽 빈 공간 (도트)
-HALF_WIDTH = 60.0
-HEIGHT = 172.0
-BODY_CENTER = 92.0        # 보호막이 붙는 몸 중심 높이 (보스 발 기준)
+HALF_WIDTH = 50.0
+HEIGHT = 142.0
+BODY_CENTER = 76.0        # 보호막이 붙는 몸 중심 높이 (보스 발 기준)
 HOVER_M = 3.0             # 공중에 떠 있는 높이 (m, 보스 발 기준). 여기서 위아래로 천천히 출렁인다
 HOVER_BOB_M = 0.45
 RISE_MPS = 3.5            # 다시 떠오르는 속도 (m/s)
@@ -55,6 +55,9 @@ FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 
 INTRO_TIME = 2.8
 STUN_TIME = 4.0
+STUN_FALL_TIME = 0.35     # 기절하고 쓰러져 눕기까지 (초)
+STUN_TILT = 1.5           # 누운 각도 (라디안, 약 86도)
+STUN_LIE_CENTER = 14.0    # 누웠을 때 몸 중심 높이 (도트, 발 기준)
 DYING_TIME = 1.6
 WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
 MOVE_SPEED_MPS = 3.0
@@ -94,7 +97,7 @@ FIREBALL_TURN = {1: 1.6, 2: 2.4}     # 방향을 트는 빠르기 (rad/s). 클�
 FIREBALL_LIFE = 5.0       # 이 시간이 지나면 사라진다 (초)
 
 
-SHIELD_SIZE = 248.0       # 붉은 보호막 지름 (월드 픽셀)
+SHIELD_SIZE = 205.0       # 붉은 보호막 지름 (월드 픽셀)
 ARC_SPIN = 0.9            # 보호막 조각이 도는 속도 (rad/s)
 ARC_BREAK_TIME = 0.5      # 조각이 깨져 흩어지는 시간 (초)
 
@@ -361,7 +364,6 @@ class Necromancer:
     def __init__(self, room, player):
         if Necromancer.image is None:
             Necromancer.image = load_image(SHEET)
-            SDL_SetTextureScaleMode(Necromancer.image.texture, SDL_ScaleModeLinear)      # 늘려 그릴 때 도트가 각지지 않게 부드럽게
             Necromancer.shield = load_image('Resources/boss/shield_red.png')
             Necromancer.chain_image = load_image('Resources/boss/chain.png')        # 사슬 병사 머리 위 표시용
             Necromancer.arc_images = [load_image('Resources/boss/shield_arc.png'), load_image('Resources/boss/shield_arc_1.png'),
@@ -559,7 +561,7 @@ class Necromancer:
         target = self.target()
         direction = 1 if target.x > self.x else -1
         self.facing = direction
-        ball = Fireball(self.x + direction * 84.0, self.y + BODY_CENTER + height, target, FIREBALL_TURN[self.phase])
+        ball = Fireball(self.x + direction * 70.0, self.y + BODY_CENTER + height, target, FIREBALL_TURN[self.phase])
         ball.player_ref = self.player
         game_world.add_object(ball, 2)
         sound.play('flame_fire')
@@ -740,11 +742,14 @@ class Necromancer:
         w, h = FRAME_W * SCALE * camera.scale, FRAME_H * SCALE * camera.scale
         sy = camera.to_screen_y(self.y + (FRAME_H / 2 - FOOT_OFFSET) * SCALE)
         flip = 'h' if self.facing < 0 else ''
+        wobble = 0.0
+        lie = 0.0                                                                # 기절하면 땅에 쓰러져 눕는다 (0 = 서 있음, 1 = 완전히 누움)
         if self.state == 'STUN':
-            wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
-            Necromancer.image.opacify(0.7 + 0.3 * math.sin(self.age * 20))
-        else:
-            wobble = 0.0
+            lie = min(1.0, max(0.0, (self.timer - 0.1) / STUN_FALL_TIME))
+            lie = 1 - (1 - lie) ** 2
+            sy -= (FRAME_H / 2 - FOOT_OFFSET - STUN_LIE_CENTER) * SCALE * camera.scale * lie    # 누우면 몸 중심이 땅 가까이로 내려온다
+            if lie >= 1.0:
+                sy += math.sin(self.age * 3.0) * 1.5 * camera.scale                # 누워서 숨 쉬듯 아주 조금 오르내린다
         sx = camera.to_screen_x(self.x + wobble)
         if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
             shade = max(0.0, 1.0 - self.y / M(7.0))
@@ -753,6 +758,8 @@ class Necromancer:
             Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
             Necromancer.ground_shadow.opacify(1.0)
         tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
+        if lie > 0.0:
+            tilt = self.facing * STUN_TILT * lie                                 # 바라보던 반대쪽으로 뒤로 넘어진다
         Necromancer.image.clip_composite_draw(frame * FRAME_W * SHEET_K, src_y * SHEET_K, FRAME_W * SHEET_K, FRAME_H * SHEET_K, tilt, flip, sx, sy, w, h)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
