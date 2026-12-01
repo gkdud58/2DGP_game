@@ -242,6 +242,41 @@ def boss_bar_parts():
         pip.save(OUT + name)
 
 
+def hud_plate():
+    """HUD 뒤에 까는 어두운 반투명 받침: 18x18 도트, 모서리 6 / 가운데 6 (9조각으로 나눠 가로세로로 늘여 쓴다).
+    모서리가 계단식으로 둥글고, 은은한 푸른 테두리와 안쪽 어두운 줄이 있다."""
+    N = 18
+    img = new(N, N)
+    px = img.load()
+    fill = (6, 9, 20, 178)          # 반투명 어두운 남색
+    inner = (14, 20, 40, 190)       # 테두리 안쪽의 약간 밝은 줄
+    border = (70, 88, 130, 215)     # 푸른 테두리
+    corner = (0, 1, 2, 4)           # 모서리에서 잘라낼 칸 수 (계단식 둥근 모서리)
+    for y in range(N):
+        for x in range(N):
+            dx = min(x, N - 1 - x)
+            dy = min(y, N - 1 - y)
+            cut = corner[dy] if dy < 4 else 0
+            cut = max(cut, corner[dx] if dx < 4 else 0) if (dx < 4 and dy < 4) else (cut if dy < 4 else (corner[dx] if dx < 4 else 0))
+            if dx < 4 and dy < 4 and dx + dy < 4 - 1 and (dx < corner[3 - dy] ):
+                continue
+            px[x, y] = fill
+    # 테두리와 안쪽 줄
+    for y in range(N):
+        for x in range(N):
+            if px[x, y][3] == 0:
+                continue
+            edge = (x == 0 or y == 0 or x == N - 1 or y == N - 1 or
+                    px[x - 1, y][3] == 0 or px[x + 1, y][3] == 0 or px[x, y - 1][3] == 0 or px[x, y + 1][3] == 0)
+            if edge:
+                px[x, y] = border
+    for y in range(1, N - 1):
+        for x in range(1, N - 1):
+            if px[x, y] == fill and (px[x - 1, y] == border or px[x + 1, y] == border or px[x, y - 1] == border or px[x, y + 1] == border):
+                px[x, y] = inner
+    img.save(OUT + 'hud_plate.png')
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     vessel_back()
@@ -252,4 +287,5 @@ if __name__ == '__main__':
     hearts()
     boss_frame()
     boss_bar_parts()
+    hud_plate()
     print('ok')
