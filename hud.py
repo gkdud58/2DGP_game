@@ -211,9 +211,9 @@ class GameOverBanner:
 
     def set_actions(self, on_checkpoint, on_lobby):
         w, h = camera.canvas_w, camera.canvas_h
-        bw = h * 0.50
-        self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.355, bw, on_checkpoint),
-                        self.ui.Button('to_lobby', w / 2, h * 0.225, bw, on_lobby)]
+        bw = h * 0.36
+        self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.34, bw, on_checkpoint),
+                        self.ui.Button('to_lobby', w / 2, h * 0.235, bw, on_lobby)]
 
     def update(self):
         if self.owner.dead:
@@ -336,7 +336,7 @@ class EndingBanner:
         ui.load_images()
         self.room = room
         self.age = 0.0
-        self.buttons = [ui.Button('to_lobby', camera.canvas_w / 2, camera.canvas_h * 0.30, camera.canvas_h * 0.42, self.go_lobby)]
+        self.buttons = [ui.Button('to_lobby', camera.canvas_w / 2, camera.canvas_h * 0.30, camera.canvas_h * 0.30, self.go_lobby)]
 
     @staticmethod
     def go_lobby():

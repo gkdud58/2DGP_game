@@ -63,7 +63,7 @@ KEEP_AWAY_M = 7.0         # 주인공이 이만큼 가까워지면 멀어지려 
 CAST_TIME = {'CAST': 0.95, 'CAST2': 0.95}
 FIRE_AT = 0.55            # 시전 시작 후 불덩이가 나가는 순간 (초)
 FIRE_ROW = {1: 'CAST', 2: 'CAST2'}
-FIRE_COOLDOWN = {1: 3.0, 2: 2.0}
+FIRE_COOLDOWN = {1: 1.8, 2: 1.2}
 SECOND_SHOT_DELAY = 0.4   # 2페이즈 두 번째 불덩이
 SUMMON_TIME = 1.5
 SUMMON_AT = 0.7           # 포탈이 열리는 순간
@@ -162,7 +162,7 @@ class Fireball:
 
     def draw(self):
         image = Fireball.images[int(self.age * 12) % len(Fireball.images)]
-        size = 64 * 0.9 * camera.scale
+        size = 64 * 1.4 * camera.scale
         # 원본 그림은 오른쪽으로 날아간다: 날아가는 각도만큼 돌려서 그린다
         image.composite_draw(self.angle, '', camera.to_screen_x(self.x), camera.to_screen_y(self.y), size, size)
 
