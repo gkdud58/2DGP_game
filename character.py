@@ -46,6 +46,8 @@ FLAME_IDLE = [(8.0, 7.0), (8.0, 8.0), (8.0, 8.0),
               (8.0, 7.0), (8.0, 6.0), (8.0, 6.0)]    # 대기: 숨 쉴 때 위아래로 흔들린다
 FLAME_CAST = [(5.0, 7.0), (10.0, 7.0), (14.0, 7.0), (10.0, 7.0)]    # R 충전: 몸이 기울며 앞으로 나간다
 # 마법 평타를 쏠 때 물방울이 흔들리는 정도 (몸은 흔들리지 않는다)
+FLAME_SPRING_K = 330.0      # 물방울이 머리를 따라오는 탄성 (클수록 빨리 따라온다)
+FLAME_SPRING_C = 15.0       # 감쇠 (작을수록 오래 출렁인다). 점프할 때 위아래로 출렁이게 한다
 FLAME_RECOIL = 10.0       # 쏜 반대쪽으로 밀렸다 돌아오는 거리 (배경 원본 픽셀)
 FLAME_SHAKE = 6.0         # 위아래로 떨리는 폭
 FLAME_SHAKE_CYCLES = 2.5  # 시전 동안 떨리는 횟수
@@ -186,6 +188,8 @@ class Character:
         self.safe = (0.0, 0.0)    # 마지막으로 안정적으로 서 있던 자리 (x, 높이). 구멍에 빠지면 여기로 돌아온다
         self.jumped = False       # 점프해서 떠 있는 중인가 (발판 끝을 넘어 떨어지는 중이면 False). 공중 대시는 점프한 뒤에만 쓴다
         self.coyote = 0.0         # 발판 끝을 넘은 뒤 일반 점프가 가능한 남은 시간
+        self.flame_pos = None     # 물방울이 실제로 그려지는 위치 [x, y] (머리 위치를 용수철처럼 따라온다)
+        self.flame_vel = [0.0, 0.0]
         self.pose_sx = 1.0        # 몸을 늘이고 누르는 정도 (가로, 세로 배율). 점프 · 착지 · 대시 때 달라진다
         self.pose_sy = 1.0
         self.takeoff_timer = 0.0  # 점프 직후 웅크림이 남은 시간
@@ -459,8 +463,21 @@ class Character:
         self.x = level.clamp(self.x, BODY_HALF_WIDTH)      # 월드 끝 벽
         self.remember_safe_spot()
         self.update_pose(dt)
+        self.update_flame_spring(dt)
         if self.state != 'DASH' and self.y < -camera.meters(level.FALL_DEPTH_M):
             self.fall_respawn()                            # 구멍 아래로 떨어졌다
+
+    def update_flame_spring(self, dt):
+        """물방울이 머리 위치를 용수철처럼 따라오게 한다: 점프로 솟구치거나 착지할 때 뒤처졌다가 튕기며 출렁인다."""
+        tx, ty = self.flame_position()
+        if self.flame_pos is None or math.hypot(tx - self.flame_pos[0], ty - self.flame_pos[1]) > camera.meters(2.5):
+            self.flame_pos = [tx, ty]                      # 대시나 순간이동으로 멀어지면 바로 붙는다
+            self.flame_vel = [0.0, 0.0]
+            return
+        for axis, target in ((0, tx), (1, ty)):
+            accel = FLAME_SPRING_K * (target - self.flame_pos[axis]) - FLAME_SPRING_C * self.flame_vel[axis]
+            self.flame_vel[axis] += accel * dt
+            self.flame_pos[axis] += self.flame_vel[axis] * dt
 
     def update_pose(self, dt):
         """몸을 늘이고 누르는 자세(squash & stretch): 점프 전 웅크림, 오를 때 길게, 내려올 때 조금 길게, 착지할 때 눌림, 대시할 때 옆으로 길게."""
@@ -539,7 +556,7 @@ class Character:
 
     def draw_flame(self):
         """머리 옆 푸른 불꽃(물방울)을 몸과 따로 그린다."""
-        x, y = self.flame_position()
+        x, y = self.flame_pos if self.flame_pos is not None else self.flame_position()
         wobble_x, wobble_y, flare = self.flame_wobble()
         w = FLAME_W * SPRITE_SCALE * camera.scale * flare
         h = FLAME_H * SPRITE_SCALE * camera.scale * flare
