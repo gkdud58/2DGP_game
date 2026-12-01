@@ -285,7 +285,7 @@ class BossBar:
         tiles = max(4, int((w * 0.28 / dot - 2 * cap) // tile))      # 가운데 조각 개수
         total = 2 * cap + tile * tiles
         x_left = w / 2 - total * dot / 2
-        top = h - h * 0.03                                     # 화면 위쪽
+        top = h - h * 0.09                                   # 화면 위쪽
         y_bottom = top - frame_h * dot
         slot_x0, slot_x1 = cap - 6, total - (cap - 6)          # 체력이 들어가는 칸의 가로 범위 (도트)
         slot_w = slot_x1 - slot_x0
