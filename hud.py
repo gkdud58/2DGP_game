@@ -282,11 +282,10 @@ class BossBar:
         w, h = camera.canvas_w, camera.canvas_h
         dot = bg_dot()                                         # 한 도트의 화면 픽셀 (배경과 같은 크기)
         cap, tile, frame_h = 26, 12, 22
-        tiles = max(4, int((w * 0.28 / dot - 2 * cap) // tile))      # 가운데 조각 개수
+        tiles = max(4, int((w * 0.5 / dot - 2 * cap) // tile))      # 가운데 조각 개수
         total = 2 * cap + tile * tiles
         x_left = w / 2 - total * dot / 2
-        top = h - h * 0.09                                   # 화면 위쪽
-        y_bottom = top - frame_h * dot
+        y_bottom = h * 0.075                                  # 화면 아래쪽 (이름은 그 아래)
         slot_x0, slot_x1 = cap - 6, total - (cap - 6)          # 체력이 들어가는 칸의 가로 범위 (도트)
         slot_w = slot_x1 - slot_x0
         slot_y, slot_h = 6, 10                                 # 칸의 세로 위치(아래에서부터)와 높이 (도트)
