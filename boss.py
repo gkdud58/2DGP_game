@@ -179,6 +179,10 @@ class ChainBat(Bat):
         self.boss.minion_gone(self)                   # 목록에서만 빠진다
 
 
+RAM_SLOWMO = 0.7           # 보라색 박쥐가 박치기하러 날아갈 때 화면 전체가 느려지는 시간 (실제 초)
+RAM_SLOW_SCALE = 0.4      # 그동안의 시간 속도 (0.4 = 40%)
+
+
 class BatRam:
     """보라색 박쥐가 쓰러질 때 보스에게 박치기하러 날아가는 모습. 닿는 순간 보호막 조각이 하나 깨진다."""
     START_SPEED_M = 6.0
@@ -195,6 +199,7 @@ class BatRam:
         self.facing = bat.facing
         self.trail = []                                  # 지나온 자리 [x, y, 밝기]
         sound.play('swing')
+        game_framework.slow_motion(RAM_SLOWMO, RAM_SLOW_SCALE)      # 박치기하는 순간을 살짝 느리게 보여 준다
 
     def update(self):
         dt = game_framework.frame_time
