@@ -41,7 +41,7 @@ class Explosion:
             Explosion.image = load_image('Resources/effect/explosion.png')
         self.x, self.y = x, y             # y는 바닥에서의 높이(중심)
         self.age = 0.0
-        sound.play('explosion')
+        sound.play('blue_burst')          # 푸른 화염 폭발 소리 (보스 쓰러짐 등의 'explosion' 과 다르게)
         game_world.add_collision_pair('explosion:enemy', self, None)
 
     def update(self):
