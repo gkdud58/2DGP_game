@@ -1,7 +1,7 @@
 import sys
 
 from pico2d import *
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_p, SDL_GetModState, KMOD_CTRL
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_0, SDLK_p, SDL_GetModState, KMOD_CTRL
 
 import camera
 import game_framework
@@ -21,7 +21,7 @@ character = None
 stage = None
 ending_banner = None
 gameover_banner = None
-CHEAT_KEYS = (SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7)
+CHEAT_KEYS = (SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_0)
 key_block = 0.0            # 안내 창을 E 로 닫은 직후 잠깐 E 입력을 무시한다 (누른 채로 있어도 푸른 화염이 나가지 않게)
 
 
@@ -50,6 +50,9 @@ def handle_events():
             number = CHEAT_KEYS.index(event.key) + 1
             if number <= 6:
                 warp_to_checkpoint(number)   # 개발용: Ctrl+1 ~ 6 으로 체크포인트 1 ~ 6 으로 간다
+                return
+            if number == 8:
+                boss_to_phase2()             # 개발용: Ctrl+0 으로 보스를 한 대만 맞으면 2페이즈가 되는 체력으로 만든다
                 return
             warp_to_boss()                   # 개발용: Ctrl+7 로 보스방으로 바로 간다
         elif event.type == SDL_KEYDOWN and event.key == SDLK_p:
@@ -108,6 +111,17 @@ def warp_to_boss():
     character.pressed_keys.clear()
     character.refresh_move()
     camera.x = character.x
+
+
+def boss_to_phase2():
+    """[개발용] Ctrl+0: 보스 체력을 2페이즈 직전(한 대만 더 맞으면 2페이즈)으로 만든다. 보스전 전이면 보스방으로 먼저 간다."""
+    room = stage.boss_room if stage is not None else None
+    if room is None or character.dead:
+        return
+    import boss
+    warp_to_boss()
+    if room.boss.is_alive() and room.boss.phase == 1:
+        room.boss.hp = boss.PHASE2_HP + 1
 
 
 def ending():
