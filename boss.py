@@ -818,7 +818,7 @@ class BossRoom:
     def begin_victory(self, boss):
         """보스가 쓰러지기 시작했다: 승리 연출을 시작한다 (보스가 흩어짐 -> 사슬이 끊김 -> 주인공 소멸 -> 엔딩 문구)."""
         self.scene = cutscene.VictoryScene(self, boss, BODY_CENTER, self.player)
-        game_world.add_object(self.scene, 2)
+        game_world.add_object(self.scene, 0)           # 배경 바로 위, 주인공 · 보스 뒤: 사슬이 주인공 앞을 가리지 않는다
 
     def begin_boss_kill(self):
         """주인공이 보스의 공격에 쓰러졌다: 사슬이 박히는 연출 (약 1.5초)."""
