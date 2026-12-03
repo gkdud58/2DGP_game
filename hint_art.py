@@ -1,5 +1,7 @@
 """안내 창에 나오는 귀여운 도형 그림 (원 · 둥근 사각형 · 삼각형에 색을 입혀 조립한다).
 
+시작 안내 다섯 쪽: 'start_space'(점프 · 대쉬), 'start_q'(분신), 'start_e'(푸른 화염), 'start_mouse'(좌클릭 공격 · 우클릭 패링), 'start_combo'.
+보스 안내 한 쪽: 'boss_bats'(박쥐 때문에 고생하는 네크로맨서).
 해골병사 안내 두 쪽: 'heavy_front'(정면은 단단해서 마법탄이 튕겨 나감), 'heavy_back'(뒤를 맞으면 통함).
 체크포인트 안내 세 쪽: 'intro'(석등 + 저장 + 회복), 'skip'(적을 안 잡고 지나감: 저장 X 회복 X),
 'clear'(적을 다 잡고 지나감: 저장 O 회복 O). skip / clear 는 주인공이 적과 석등을 지나가는 모습이 반복해서 움직인다.
@@ -9,6 +11,9 @@ import math
 
 from pico2d import load_image
 from sdl2 import SDL_SetTextureColorMod, SDL_SetHint, SDL_GetHint
+
+import camera
+import ui
 
 shapes = {}
 
@@ -39,7 +44,13 @@ def load():
     SDL_SetHint(b'SDL_RENDER_SCALE_QUALITY', old if old else b'0')
 
 
+ghost = False             # True 면 그리는 도형이 모두 푸르고 반투명해진다 (분신)
+
+
 def shape(name, x, y, w, h, color, angle=0.0, alpha=1.0):
+    if ghost:
+        color = ((color[0] + 90) // 2, (color[1] + 200) // 2, (color[2] + 255) // 2)
+        alpha *= 0.5
     image = shapes[name]
     SDL_SetTextureColorMod(image.texture, color[0], color[1], color[2])
     image.opacify(alpha)
@@ -250,10 +261,250 @@ def draw_heavy(kind, cx, cy, u, t):
         mark(sx, ground + 205 * k, u, False)
 
 
+
+# ---------------------------------------------------------------- 시작 안내 · 보스 안내
+def text_at(x, y, text, size, color):
+    """글자를 (x, y) 가운데에 그린다. size 는 픽셀 크기."""
+    ui.draw_text(text, True, x, y - size * 0.12, size / camera.canvas_h, color, shadow=False)
+
+
+def keycap(x, y, w, h, label, pressed, u):
+    """키보드 키 모양. 눌리면 아래로 내려앉는다."""
+    shape('rrect', x, y - 4 * u, w, h, (40, 48, 80))                                    # 키 아래 두께
+    dip = 5 * u if pressed else 0.0
+    shape('rrect', x, y + 4 * u - dip, w, h, (255, 222, 140) if pressed else (222, 228, 245))
+    text_at(x, y + 4 * u - dip, label, h * 0.5, INK)
+
+
+def mouse_icon(x, y, u, left, right, t):
+    """마우스 그림. 누르는 쪽 버튼이 금색으로 빛난다."""
+    shape('rrect', x, y, 58 * u, 84 * u, (222, 228, 245))
+    for side, on in ((-1, left), (1, right)):
+        shape('rrect', x + side * 14 * u, y + 22 * u, 28 * u, 38 * u, (255, 210, 110) if on else (176, 186, 214))
+    shape('rrect', x, y - 8 * u, 56 * u, 3 * u, (120, 130, 160))
+    shape('rrect', x, y + 22 * u, 3 * u, 40 * u, (120, 130, 160))
+
+
+def plus(x, y, u):
+    shape('rrect', x, y, 22 * u, 6 * u, (200, 210, 235))
+    shape('rrect', x, y, 6 * u, 22 * u, (200, 210, 235))
+
+
+def enemy_orb(x, y, u):
+    shape('circle', x, y, 30 * u, 30 * u, RED, alpha=0.4)
+    shape('circle', x, y, 20 * u, 20 * u, RED)
+    shape('circle', x, y, 9 * u, 9 * u, (255, 190, 190))
+
+
+def bubble(x, y, u, alpha=1.0):
+    """패링 방패 (비눗방울)."""
+    shape('circle', x, y, 96 * u, 96 * u, (150, 210, 255), alpha=0.28 * alpha)
+    shape('circle', x, y, 96 * u, 96 * u, (210, 240, 255), alpha=0.2 * alpha)
+    shape('circle', x - 22 * u, y + 24 * u, 22 * u, 12 * u, WHITE, alpha=0.7 * alpha, angle=0.6)
+
+
+def blue_flame(x, y, u, size, t):
+    """푸른 화염 덩어리."""
+    flick = 1.0 + 0.08 * math.sin(t * 25.0)
+    s = size * flick
+    shape('circle', x, y, s * 1.9, s * 1.9, (70, 130, 255), alpha=0.25)
+    shape('circle', x, y, s * 1.35, s * 1.35, (100, 170, 255), alpha=0.55)
+    shape('circle', x, y, s * 0.8, s * 0.8, (170, 220, 255))
+    shape('circle', x, y, s * 0.4, s * 0.4, WHITE)
+    for i in range(3):
+        a = 1.57 + (i - 1) * 0.55 + math.sin(t * 12 + i) * 0.15
+        shape('tri', x + math.cos(a) * s * 0.7, y + math.sin(a) * s * 0.75, s * 0.4, s * 0.6, (130, 190, 255), a - 1.57, alpha=0.8)
+
+
+def soul_orb(x, y, u):
+    shape('circle', x, y, 24 * u, 24 * u, (120, 200, 255), alpha=0.35)
+    shape('circle', x, y, 14 * u, 14 * u, (190, 235, 255))
+
+
+def ease(a):
+    a = max(0.0, min(1.0, a))
+    return a * a * (3 - 2 * a)
+
+
+def span(p, a, b):
+    """p 가 a ~ b 일 때 0 ~ 1."""
+    return max(0.0, min(1.0, (p - a) / (b - a)))
+
+
+def draw_start(kind, cx, cy, u, t):
+    k = u * 1.6
+    ground = cy - 40 * u
+    key_y = cy - 150 * u
+    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)          # 바닥 선
+    global ghost
+    if kind == 'start_space':
+        p = (t % 3.0) / 3.0
+        tap1, tap2 = p < 0.08, 0.22 <= p < 0.30
+        keycap(cx, key_y, 230 * u, 46 * u, 'SPACE', tap1 or tap2, u)
+        if p < 0.22:                                                                    # 점프
+            a = p / 0.22
+            x, y = -170 + 40 * a, 100 * math.sin(a * math.pi / 2)
+        elif p < 0.30:                                                                  # 공중에서 한 번 더 누름
+            x, y = -130, 100
+        elif p < 0.55:                                                                  # 대쉬: 잔상을 끌며 오른쪽으로
+            a = ease(span(p, 0.30, 0.55))
+            x, y = -130 + 300 * a, 100
+            for i in range(1, 4):                                                       # 잔상
+                ghost_pos = cx + (x - 34 * i * a) * u
+                ghost = True
+                player(ghost_pos, ground + y * u, k, t, False)
+                ghost = False
+        elif p < 0.75:
+            a = span(p, 0.55, 0.75)
+            x, y = 170, 100 * (1 - a * a)
+        else:
+            x, y = 170, 0
+        player(cx + x * u, ground + y * u, k, t, False)
+        if 0.30 <= p < 0.55:
+            for i in range(3):                                                          # 대쉬 줄무늬
+                shape('rrect', cx + (x - 70 - i * 26) * u, ground + (y + 30 + i * 12) * u, 46 * u, 5 * u, WHITE, alpha=0.5)
+    elif kind == 'start_q':
+        p = (t % 3.6) / 3.6
+        pressed = 0.15 <= p < 0.23 or 0.63 <= p < 0.71
+        keycap(cx, key_y, 56 * u, 56 * u, 'Q', pressed, u)
+        spot = -150
+        if p < 0.63:
+            x = spot if p < 0.25 else spot + 300 * ease(span(p, 0.25, 0.60))
+        else:
+            x = (spot + 300) - 300 * ease(span(p, 0.69, 0.78)) if p >= 0.69 else spot + 300
+        moving = 0.25 <= p < 0.60 or 0.69 <= p < 0.78
+        if 0.15 <= p < 0.78:                                                            # 분신: 놓은 자리에 반투명하게 서 있다
+            alpha_k = ease(span(p, 0.15, 0.25)) * (1 - ease(span(p, 0.74, 0.80)))
+            if alpha_k > 0:
+                ghost = True
+                player(cx + spot * u, ground + math.sin(t * 3) * 4 * k, k, t, False)
+                ghost = False
+        if 0.69 <= p < 0.78:                                                            # 분신 자리로 날아가는 줄무늬
+            for i in range(3):
+                shape('rrect', cx + (x + 60 + i * 30) * u, ground + (28 + i * 12) * u, 50 * u, 5 * u, BOLT, alpha=0.6)
+        player(cx + x * u, ground, k, t, moving)
+        if 0.78 <= p < 0.9:
+            burst(cx + spot * u, ground + 40 * k, k, span(p, 0.78, 0.9), BOLT)
+    elif kind == 'start_e':
+        p = (t % 3.6) / 3.6
+        keycap(cx, key_y, 56 * u, 56 * u, 'E', 0.3 <= p < 0.37, u)
+        px = cx - 150 * u
+        player(px, ground, k, t, False)
+        hand = (px + 50 * k, ground + 46 * k)
+        if p < 0.35:                                                                    # 혼 구슬 2개가 주인공 둘레를 돈다
+            for i in range(2):
+                a = t * 3.0 + i * math.pi
+                soul_orb(px + math.cos(a) * 62 * k, ground + 48 * k + math.sin(a) * 18 * k, k)
+        elif p < 0.55:                                                                  # 구슬이 빨려 들어가 화염이 모인다
+            a = span(p, 0.35, 0.55)
+            for i in range(2):
+                ang = t * 3.0 + i * math.pi
+                soul_orb(px + math.cos(ang) * 62 * k * (1 - a) + hand[0] * 0 + (hand[0] - px) * a,
+                         ground + 48 * k + math.sin(ang) * 18 * k * (1 - a) + (hand[1] - ground - 48 * k) * a, k * (1 - 0.5 * a))
+            blue_flame(hand[0], hand[1], k, 34 * k * a, t)
+        elif p < 0.82:                                                                  # 날아간다
+            a = span(p, 0.55, 0.82)
+            blue_flame(hand[0] + a * 300 * u, hand[1], k, 34 * k + 8 * k * a, t)
+        elif p < 0.95:                                                                  # 폭발
+            a = span(p, 0.82, 0.95)
+            bx = hand[0] + 300 * u
+            shape('circle', bx, hand[1], 150 * k * a, 150 * k * a, (100, 170, 255), alpha=0.6 * (1 - a))
+            shape('circle', bx, hand[1], 90 * k * a, 90 * k * a, WHITE, alpha=0.8 * (1 - a))
+            burst(bx, hand[1], k * 1.4, a, (170, 220, 255))
+    elif kind == 'start_mouse':
+        p = (t % 2.4) / 2.4
+        ax, bx = cx - 150 * u, cx + 150 * u
+        shoot = p < 0.12
+        guard = 0.30 <= p < 0.62
+        mouse_icon(ax, cy + 100 * u, k * 0.9, shoot, False, t)
+        mouse_icon(bx, cy + 100 * u, k * 0.9, False, guard, t)
+        player(ax - 70 * u, ground, k, t, False)                                         # 왼쪽: 좌클릭 마법 공격
+        if p < 0.75:
+            a = span(p, 0.0, 0.75)
+            bolt(ax - 32 * u + a * 190 * u, ground + 52 * k, k, 1.0 - 0.5 * a)
+        player(bx - 70 * u, ground, k, t, False)                                         # 오른쪽: 우클릭 패링
+        orb_x = bx + 110 * u - ease(span(p, 0.12, 0.45)) * 125 * u
+        if guard:
+            bubble(bx - 22 * u, ground + 45 * k, k)
+        if p < 0.45:
+            enemy_orb(orb_x, ground + 45 * k, k)
+        elif p < 0.60:
+            burst(bx - 22 * u + 50 * k, ground + 45 * k, k, span(p, 0.45, 0.60), (200, 230, 255))
+        if 0.55 <= p < 0.85:                                                             # 막으면 혼 구슬을 얻는다
+            a = span(p, 0.55, 0.85)
+            soul_orb(bx - 20 * u + (-50 * u) * a, ground + 70 * k + 30 * k * math.sin(a * math.pi), k)
+    elif kind == 'start_combo':
+        icons_y = cy + 150 * u
+        keycap(cx - 190 * u, icons_y, 100 * u, 38 * u, 'SPACE', False, u * 0.9)
+        keycap(cx - 90 * u, icons_y, 44 * u, 44 * u, 'Q', False, u * 0.9)
+        keycap(cx - 20 * u, icons_y, 44 * u, 44 * u, 'E', False, u * 0.9)
+        mouse_icon(cx + 70 * u, icons_y, k * 0.6, True, True, t)
+        for x in (-140, -55, 25):
+            plus(cx + x * u, icons_y, u * 0.8)
+        shape('circle', cx, ground + 60 * k, 220 * k, 150 * k, (255, 222, 140), alpha=0.07)
+        ghost = True
+        player(cx - 110 * u, ground, k, t, False)                                        # 분신
+        ghost = False
+        player(cx + 10 * u, ground + abs(math.sin(t * 3.0)) * 10 * k, k, t, False)
+        blue_flame(cx + 120 * u, ground + 55 * k, k, 22 * k, t)
+        bolt(cx + 80 * u + ((t * 1.5) % 1.0) * 60 * u, ground + 60 * k, k * 0.8)
+        for i, (dx, dy) in enumerate(((-150, 100), (160, 110), (-70, 135), (90, 140), (170, 30))):
+            sparkle(cx + dx * u, ground + dy * k, 24 * u, t, i * 1.3)
+
+
+def draw_boss_bats(cx, cy, u, t):
+    """말 안 듣는 박쥐들 때문에 진땀을 흘리는 네크로맨서."""
+    k = u * 1.3
+    ground = cy - 70 * u
+    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)
+    x = cx - 20 * u + math.sin(t * 2.0) * 4 * u                                          # 머리를 절레절레
+    shape('circle', x, ground + 3 * k, 100 * k, 12 * k, INK, alpha=0.25)
+    shape('tri', x, ground + 62 * k, 120 * k, 124 * k, (60, 44, 100))                   # 망토
+    shape('rrect', x, ground + 8 * k, 100 * k, 16 * k, (44, 32, 78))
+    shape('rrect', x + 66 * k, ground + 78 * k, 7 * k, 150 * k, (120, 84, 60))           # 지팡이
+    glow = 0.7 + 0.3 * math.sin(t * 5.0)
+    shape('circle', x + 66 * k, ground + 158 * k, 44 * k * glow, 44 * k * glow, (170, 120, 255), alpha=0.35)
+    shape('circle', x + 66 * k, ground + 158 * k, 22 * k, 22 * k, (200, 160, 255))
+    shape('circle', x, ground + 128 * k, 84 * k, 80 * k, (74, 54, 120))                  # 두건
+    shape('circle', x, ground + 124 * k, 54 * k, 50 * k, (24, 18, 40))
+    for side in (-1, 1):                                                                 # 지친 눈 (> <)
+        ex = x + side * 13 * k
+        shape('rrect', ex, ground + 128 * k, 16 * k, 5 * k, (255, 226, 120), side * 0.5)
+        shape('rrect', ex, ground + 124 * k, 16 * k, 5 * k, (255, 226, 120), -side * 0.5)
+    shape('rrect', x, ground + 108 * k, 16 * k, 5 * k, (255, 226, 120), alpha=0.8)       # 일자 입
+    for i in range(2):                                                                   # 식은땀
+        a = (t * 0.9 + i * 0.5) % 1.0
+        sx, sy = x - 46 * k - i * 8 * k, ground + 150 * k - a * 40 * k
+        shape('tri', sx, sy + 8 * k, 12 * k, 14 * k, (130, 200, 255), alpha=1 - a)
+        shape('circle', sx, sy, 12 * k, 12 * k, (130, 200, 255), alpha=1 - a)
+    pulse = 0.85 + 0.15 * math.sin(t * 8.0)                                              # 화난 표시 (#)
+    ax, ay = x + 44 * k, ground + 168 * k
+    for dx, dy, ang in ((-5, 0, 0.0), (5, 0, 0.0), (0, -5, math.pi / 2), (0, 5, math.pi / 2)):
+        shape('rrect', ax + dx * k * pulse, ay + dy * k * pulse, 20 * k * pulse, 4.5 * k, RED, ang + math.pi / 2)
+    for i, (rx, ry, w1, w2, ph) in enumerate(((150, 130, 1.3, 2.1, 0.0), (-170, 160, 1.7, 1.1, 2.0), (210, 60, 0.9, 1.9, 4.0))):
+        bat_x = cx + rx * u + math.sin(t * w1 + ph) * 55 * u                             # 제멋대로 날아다니는 박쥐
+        bat_y = ground + ry * k + math.sin(t * w2 + ph) * 40 * k
+        flap = math.sin(t * 16.0 + i)
+        for side in (-1, 1):
+            shape('tri', bat_x + side * 24 * k, bat_y + 6 * k * flap, 34 * k, 28 * k, (92, 72, 130), side * (1.1 + 0.5 * flap))
+        shape('circle', bat_x, bat_y, 32 * k, 30 * k, (52, 40, 78))
+        for side in (-1, 1):
+            shape('tri', bat_x + side * 9 * k, bat_y + 17 * k, 11 * k, 14 * k, (52, 40, 78))
+            shape('circle', bat_x + side * 7 * k, bat_y + 2 * k, 9 * k, 9 * k, WHITE)
+            shape('circle', bat_x + side * 7 * k, bat_y + 1 * k, 4 * k, 4 * k, INK)
+        shape('rrect', bat_x, bat_y - 8 * k, 8 * k, 4 * k, (255, 150, 170))
+
+
 # ---------------------------------------------------------------- 장면
 def draw_scene(kind, cx, cy, u, t):
     """cx, cy: 그림 가운데. kind: 'intro' | 'skip' | 'clear'."""
     load()
+    if kind.startswith('start_'):
+        draw_start(kind, cx, cy, u, t)
+        return
+    if kind == 'boss_bats':
+        draw_boss_bats(cx, cy, u, t)
+        return
     if kind.startswith('heavy'):
         draw_heavy(kind, cx, cy, u, t)
         return
