@@ -18,6 +18,7 @@ import bgm
 import camera
 import game_framework
 import game_world
+import hint_mode
 import level
 import sound
 from clone import Clone
@@ -33,6 +34,10 @@ M = camera.meters
 ROOM_MIN_M, ROOM_MAX_M = 472.0, 502.0
 CENTER_M = 487.0
 TRIGGER_M = 474.0         # 입구를 이만큼 넘으면 문이 닫히고 시작
+HINT_BEFORE_M = 4.0       # 입구 이만큼 앞에서 보스 안내를 한 번 보여 준다
+BOSS_PAGES = [
+    {'art': 'boss_bats', 'lines': [('네크로맨서가 말 안 듣는 박쥐 때문에', 'gold'), ('요즘 고생한다고 합니다', 'gold')]},
+]
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
@@ -788,6 +793,8 @@ class BossRoom:
         dt = game_framework.frame_time
         self.age += dt
         if self.state == 'WAIT':
+            if not self.player.dead and M(TRIGGER_M - HINT_BEFORE_M) <= self.player.x < M(TRIGGER_M):
+                hint_mode.show_pages_once('boss', BOSS_PAGES)           # 보스방 입구 앞에서 한 번만 (보스방으로 바로 이동할 때는 건너뛴다)
             if not self.player.dead and self.player.x >= M(TRIGGER_M):
                 self.begin_fight()
         elif self.state == 'FIGHT':
