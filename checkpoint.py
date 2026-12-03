@@ -16,6 +16,14 @@ LAMP_W, LAMP_H = 24 * DOT, 42 * DOT    # 석등 그림 크기 (24x42 도트)
 FLAME_HEIGHT = LAMP_H + 4.0   # 불꽃이 떠 있는 높이 (월드 픽셀): 화로 위
 
 
+# 처음 체크포인트에 도착했을 때 보여 주는 안내 (E 로 쪽을 넘긴다)
+HINT_PAGES = [
+    {'art': 'intro', 'lines': [('체크포인트', 'gold'), ('체력이 회복되고 게임이 저장되는 구간입니다.', 'n')]},
+    {'art': 'skip', 'lines': [('몬스터를 잡지 않고 체크포인트를 지나가면', 'n'), ('저장 X  ·  회복 X', 'red')]},
+    {'art': 'clear', 'lines': [('몬스터를 모두 잡고 체크포인트를 지나가면', 'n'), ('저장 O  ·  회복 O', 'green')]},
+]
+
+
 class Checkpoint:
     """체크포인트 석등. 주인공이 지나가면 불이 켜지고, 그 자리가 저장된다 (체력도 가득 찬다).
 
@@ -43,9 +51,7 @@ class Checkpoint:
         self.age += game_framework.frame_time
         if not self.player.dead and self.player.x >= self.x:
             # 처음으로 체크포인트에 도착했을 때 한 번 안내한다 (화면 가운데, E 로 넘어간다)
-            hint_mode.show_once('checkpoint', ['체크포인트에 도착했습니다.',
-                                               '이 구간의 적을 모두 쓰러뜨리면 불이 켜지고 저장됩니다.',
-                                               '쓰러지면 마지막 체크포인트에서 다시 시작합니다.'])
+            hint_mode.show_pages_once('checkpoint', HINT_PAGES)
         if not self.lit and not self.player.dead and self.player.x >= self.x:
             if self.enemies_left() > 0:
                 return                                    # 아직 못 켠다
