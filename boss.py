@@ -456,8 +456,6 @@ class Necromancer:
         self.room.begin_victory(self)                  # 승리 연출 시작 (보스방 -> 숲 -> 보스방)
         sound.play('explosion')
         game_world.remove_collision_object(self)
-        for i in range(3):
-            game_world.add_object(SoulOrb(self.x + (i - 1) * 40.0, self.y + BODY_CENTER, self.player), 2)
 
     # ---- 사슬과 병사 ----
     def clear_minions(self):
