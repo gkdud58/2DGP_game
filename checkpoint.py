@@ -6,6 +6,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_BLENDMODE_ADD
 import camera
 import game_framework
 import level
+import save_data
 import sound
 from character import MAX_HP
 import hint_mode
@@ -51,6 +52,7 @@ class Checkpoint:
             self.lit = True
             if level.checkpoint_x is None or self.x > level.checkpoint_x:
                 level.set_checkpoint(self.x)
+                save_data.autosave()                      # 불이 켜지는 순간 저장
             self.player.hp = MAX_HP
             sound.play('checkpoint')
 

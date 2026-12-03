@@ -8,6 +8,7 @@ import game_framework
 import bgm
 import game_world
 import level
+import save_data
 from background import Background
 from character import Character, MAX_HP, MAX_SOULS
 from clone import Clone
@@ -188,6 +189,7 @@ def resume():
 
 
 def finish():
+    save_data.autosave()              # 게임을 끄거나 나갈 때 자동저장 (마지막 체크포인트 + 플레이 시간)
     global character, stage, ending_banner, gameover_banner
     game_world.clear()
     Clone.current = None              # 남아 있던 분신 참조를 지운다
@@ -202,6 +204,7 @@ def finish():
 def update():
     global key_block
     key_block = max(0.0, key_block - game_framework.real_frame_time)
+    save_data.play_time += game_framework.real_frame_time
     game_world.update()
     game_world.handle_collisions()
     camera.follow(character.x)        # 카메라는 주인공을 따라간다
