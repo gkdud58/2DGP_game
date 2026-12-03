@@ -21,7 +21,6 @@ from background import Background, LAYERS, SRC_W, VISIBLE_H
 
 # ---- 빛줄기(Lights 층)만 천천히 오른쪽에서 왼쪽으로 흘러간다. 나머지 배경은 그대로 ----
 LIGHT_SPEED = 14.0        # 흐르는 속도 (화면 높이 720 기준 픽셀/초)
-FADE_TIME = 0.5           # 게임 시작 때 어두워지는 시간 (초)
 
 # ---------------------------------------------------------------- 모드 상태
 background = None
@@ -30,8 +29,6 @@ info_panel = None
 settings_panel = None
 screen = 'MAIN'           # MAIN SETTINGS INFO
 age = 0.0
-fade = 0.0
-starting = False
 
 
 def go(name):
@@ -40,14 +37,12 @@ def go(name):
 
 
 def start_game():
-    global starting
-    starting = True
-    import hint_mode
-    hint_mode.seen.clear()                            # 새 게임: 안내를 처음부터 다시 보여 준다
+    import slot_mode
+    game_framework.change_mode(slot_mode)             # 저장소 화면: 새 게임 또는 저장된 게임 고르기
 
 
 def init():
-    global background, main_buttons, info_panel, settings_panel, screen, age, fade, starting
+    global background, main_buttons, info_panel, settings_panel, screen, age
     camera.init()
     camera.x = 0.0
     settings.load()
@@ -63,7 +58,7 @@ def init():
                     ui.Button('quit', w / 2, h * 0.155, bw, game_framework.quit)]
     info_panel = ui.InfoPanel(lambda: go('MAIN'))
     settings_panel = ui.SettingsPanel(lambda: go('MAIN'))
-    screen, age, fade, starting = 'MAIN', 0.0, 0.0, False
+    screen, age = 'MAIN', 0.0
 
 
 def finish():
@@ -83,8 +78,6 @@ def handle_events():
         if event.type == SDL_QUIT:
             game_framework.quit()
             return
-        if starting:
-            continue
         if event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
             continue                          # 타이틀에서는 ESC 를 눌러도 아무 일도 일어나지 않는다
         elif screen == 'MAIN':
@@ -96,16 +89,11 @@ def handle_events():
 
 
 def update():
-    global age, fade
+    global age
     age += game_framework.real_frame_time
-    if starting:
-        fade += game_framework.real_frame_time / FADE_TIME
-        if fade >= 1.0:
-            import play_mode                          # 필요한 순간에 불러온다 (게임 쪽 준비가 무겁다)
-            game_framework.change_mode(play_mode)
 
 
-def draw_background():
+def draw_background(background, age):
     """게임 배경 그대로. 빛줄기 층(Lights)만 천천히 오른쪽에서 왼쪽으로 움직인다."""
     h, w = camera.canvas_h, camera.canvas_w
     bg_scale = h / VISIBLE_H
@@ -134,7 +122,7 @@ def draw_title():
 
 def render():
     clear_canvas()
-    draw_background()
+    draw_background(background, age)
     ui.dim(0.18)                                      # 글씨가 잘 보이도록 살짝 어둡게
     if screen == 'MAIN':
         draw_title()
@@ -146,7 +134,4 @@ def render():
             settings_panel.draw()
         else:
             info_panel.draw()
-    if starting:                                       # 게임 시작: 화면이 어두워진다
-        ui.dim(min(1.0, fade))
-        ui.dim(min(1.0, fade))
     update_canvas()
