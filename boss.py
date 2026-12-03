@@ -60,7 +60,7 @@ FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 
 INTRO_TIME = 2.8
 STUN_TIME = 4.0
-DYING_TIME = 1.6
+DYING_TIME = 3.0          # 사망 애니메이션(보스 그림의 DEAD 줄: 점점 흩어짐)을 재생하는 시간 = 승리 연출의 첫 장면
 WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
 MOVE_SPEED_MPS = 3.0
 MOVE_MIN_M, MOVE_MAX_M = 485.0, 499.0
@@ -451,8 +451,9 @@ class Necromancer:
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0
+        self.clear_minions()
         self.shots.clear()
-        self.room.begin_victory(self)                  # 승리 연출: 병사들은 지우지 않고 연출이 사슬이 끊길 때 소멸시킨다
+        self.room.begin_victory(self)                  # 승리 연출 시작 (보스방 -> 숲 -> 보스방)
         sound.play('explosion')
         game_world.remove_collision_object(self)
         for i in range(3):
@@ -735,26 +736,6 @@ class Necromancer:
             p = t / ARC_BREAK_TIME
             self.draw_arc(slot, 1.0 + 0.5 * p, 1.0 - p, extra=30.0 * p, stage=max(0, stage - 1))
 
-    def draw_dissolve(self, frame, src_y, sx, sy, w, h, flip):
-        """쓰러질 때 흩어진다: 그림을 세로 줄로 잘라, 줄마다 시간차를 두고 위로 · 옆으로 흩어지며 옅어진다."""
-        columns = 20
-        col_src = FRAME_W // columns
-        col_w = w / columns
-        side = -1.0 if flip else 1.0
-        p = min(1.0, self.timer / DYING_TIME)
-        for i in range(columns):
-            delay = ((i * 7) % columns) / columns * 0.5
-            local = max(0.0, min(1.0, (p - delay) / 0.5))
-            if local >= 1.0:
-                continue
-            off_x = side * ((i + 0.5) * col_w - w / 2)                           # 줄이 원래 있던 자리 (화면 가운데 기준)
-            drift_x = (i - columns / 2 + math.sin(i * 1.7) * 3.0) * 5.0 * local * camera.scale
-            drift_y = local * (40.0 + (i % 5) * 14.0) * camera.scale
-            Necromancer.image.opacify(1.0 - local)
-            Necromancer.image.clip_composite_draw(frame * FRAME_W + i * col_src, src_y, col_src, FRAME_H, 0, flip,
-                                                  sx + off_x + drift_x, sy + drift_y, col_w + 1, h)
-        Necromancer.image.opacify(1.0)
-
     def draw(self):
         if self.state == 'DEAD':
             return
@@ -770,9 +751,6 @@ class Necromancer:
         else:
             wobble = 0.0
         sx = camera.to_screen_x(self.x + wobble)
-        if self.state == 'DYING':
-            self.draw_dissolve(frame, src_y, sx, sy, w, h, flip)
-            return
         if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
             shade = max(0.0, 1.0 - self.y / M(7.0))
             Necromancer.ground_shadow.opacify(0.25 + 0.55 * shade)
