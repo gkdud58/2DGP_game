@@ -24,6 +24,13 @@ from vampire import Vampire
 ENEMY_TYPES = {'soldier': Soldier, 'archer': Archer, 'heavy': HeavySoldier, 'vampire': Vampire}
 M = camera.meters
 
+# 해골병사(중갑병)가 처음 화면에 들어올 때 보여 주는 안내 (E 로 쪽을 넘긴다)
+HEAVY_PAGES = [
+    {'art': 'heavy_front', 'lines': [('해골병사는 정면이', 'gold'), ('단단한 뼈로 이뤄져 있습니다.', 'gold')]},
+    {'art': 'heavy_back', 'lines': [('뒤를 타격해보면 어떨까요?', 'gold')]},
+]
+HEAVY_HINT_RANGE_M = 13.0      # 해골병사가 이 거리 안(화면 안)에 들어오면 안내한다
+
 
 class Stage:
     def __init__(self, path, player):
@@ -35,6 +42,7 @@ class Stage:
         self.pickups = []                 # 아직 주지 않은 혼 구슬 [x, 개수]
         self.checkpoints = {}             # 구간 id -> 그 구간의 체크포인트
         self.boss_room = None             # 보스방 진행 (보스가 있는 스테이지만)
+        self.heavies = []                 # 중갑병(해골병사)들: 처음 가까워지면 안내한다
 
     # ---- 바닥과 발판 ----
     def build_terrain(self):
@@ -88,6 +96,8 @@ class Stage:
                     register_enemy(enemy)
                     enemy.stationary = sec['type'] == 'jump' or e.get('stationary', False)     # 점프 구간의 적은 제자리에 서 있는다
                     spawned.append(enemy)
+                    if isinstance(enemy, HeavySoldier):
+                        self.heavies.append(enemy)
                     if sec['id'] in self.checkpoints:
                         self.checkpoints[sec['id']].guards.append(enemy)      # 이 구간의 적을 다 잡아야 석등이 켜진다
         if any('boss' in sec for sec in self.sections):
@@ -103,6 +113,8 @@ class Stage:
         px = self.player.x
         # 게임을 처음 시작할 때의 조작 안내 (화면 가운데, 게임이 멈추고 E 로 넘어간다)
         hint_mode.show_once('start', ['A, D : 이동', 'Space : 점프', 'Double Space : 대쉬'])
+        if not self.player.dead and any(e.is_alive() and abs(e.x - px) <= M(HEAVY_HINT_RANGE_M) for e in self.heavies):
+            hint_mode.show_pages_once('heavy', HEAVY_PAGES)      # 해골병사가 처음 보이면 한 번만
         for pickup in self.pickups[:]:
             if px >= pickup[0] - M(6.0):                      # 구간 입구에서 혼 구슬을 준다
                 self.pickups.remove(pickup)
