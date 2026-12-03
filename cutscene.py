@@ -2,12 +2,12 @@
 
 승리 연출 (보스방에서 이어서, 글자 없음):
   1. 보스가 사망 애니메이션(보스 그림의 DEAD 줄)대로 점점 흩어진다 (3초). 보스와 주인공은 사슬로 이어져 있다.
-  2. 주인공과의 사슬이 팽팽해졌다가 끊어진다. 주인공에게 줌인하며 주인공의 픽셀이 천천히 흩어져 사라진다 (8초).
+  2. 주인공과의 사슬이 팽팽해졌다가 끊어진다. 화면은 그대로 두고 주인공의 픽셀이 천천히 흩어져 사라진다 (8초).
   그 뒤 엔딩 문구.
 보스에게 쓰러졌을 때(BossKillScene)는 보스와 주인공을 잇는 사슬이 점점 더 깊이 박힌다 (약 1.5초).
 
 사슬은 배경과 같은 차분한 팔레트의 도트 그림(Resources/cutscene/, tools/make_chain_assets.py)이다. 번쩍이는 효과는 쓰지 않는다.
-확대는 게임 장면을 한 장의 그림(렌더 타깃)에 그린 뒤 주인공 둘레를 잘라 크게 다시 그리는 방식이다.
+주인공의 흩어짐은 주인공의 모습을 한 장의 그림(렌더 타깃)에 찍어 두고 작은 덩어리로 나눠 그리는 방식이다.
 """
 import ctypes
 import math
@@ -34,13 +34,8 @@ T_BOSS = 3.0              # 1. 보스가 흩어지는 시간 (보스 사망 애�
 T_PLAYER = 8.0            # 2. 주인공 사슬이 끊기고 주인공이 흩어지는 시간
 
 # ---- 화면 효과 상태 (play_mode.render 가 읽는다) ----
-zoom = 1.0                # 1 이면 확대 없음
-focus = (0.0, 0.0)        # 확대할 때 가운데에 둘 월드 위치 (x, 높이)
-black = 0.0               # 화면을 덮는 어둠 (0~1)
 red_flash = 0.0           # 보스에게 쓰러질 때 화면이 붉게 번쩍이는 정도
 hide_hud = False          # True 면 HUD 를 그리지 않는다 (always_show 인 것만 그린다)
-_target = None
-_target_size = (0, 0)
 _images = {}
 
 
@@ -53,11 +48,8 @@ def img(name):
 
 def reset():
     """연출 상태를 처음으로 되돌린다 (게임 장면을 새로 시작할 때)."""
-    global zoom, focus, black, red_flash, hide_hud, _target
-    zoom, focus, black, red_flash, hide_hud = 1.0, (0.0, 0.0), 0.0, 0.0, False
-    if _target is not None:
-        SDL_DestroyTexture(_target)
-        _target = None
+    global red_flash, hide_hud
+    red_flash, hide_hud = 0.0, False
 
 
 def ease(a):
@@ -83,36 +75,13 @@ def new_target(smooth):
     return tex
 
 
-# ---------------------------------------------------------------- 화면 그리기 (확대 포함)
+# ---------------------------------------------------------------- 화면 그리기
 def render(world):
-    """게임 장면을 그린다. zoom > 1 이면 장면을 한 장에 그린 뒤 focus 둘레를 잘라 크게 보여 준다."""
-    global _target, _target_size
+    """게임 장면을 그린다 (연출 중에는 HUD 를 숨긴다)."""
     w, h = camera.canvas_w, camera.canvas_h
-    if zoom > 1.001:
-        renderer = p2.renderer
-        if _target is None or _target_size != (w, h):
-            if _target is not None:
-                SDL_DestroyTexture(_target)
-            _target, _target_size = new_target(True), (w, h)
-        SDL_SetRenderTarget(renderer, _target)
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255)
-        SDL_RenderClear(renderer)
-        for layer in world[:3]:
-            for o in layer[:]:
-                o.draw()
-        SDL_SetRenderTarget(renderer, None)
-        fx = camera.to_screen_x(focus[0])
-        fy = h - camera.to_screen_y(focus[1])                           # 렌더 타깃은 위가 0
-        sw, sh = w / zoom, h / zoom
-        sx = max(0.0, min(w - sw, fx - sw / 2))
-        sy = max(0.0, min(h - sh, fy - sh / 2))
-        SDL_RenderCopy(renderer, _target, SDL_Rect(int(sx), int(sy), int(sw), int(sh)), None)
-    else:
-        for layer in world[:3]:
-            for o in layer[:]:
-                o.draw()
-    if black > 0.0:
-        ui.dim(black)
+    for layer in world[:3]:
+        for o in layer[:]:
+            o.draw()
     if red_flash > 0.0:
         red = img('red')
         red.opacify(min(1.0, red_flash))
@@ -263,12 +232,10 @@ class PixelScatter:
 
 # ---------------------------------------------------------------- 승리
 class VictoryScene:
-    """보스를 쓰러뜨린 뒤의 연출 (보스방에서 이어진다): 보스가 흩어짐 -> 주인공 사슬이 끊김 -> 줌인하며 주인공이 흩어짐 -> 엔딩 문구."""
+    """보스를 쓰러뜨린 뒤의 연출 (보스방에서 이어진다): 보스가 흩어짐 -> 주인공 사슬이 끊김 -> 주인공이 흩어짐 -> 엔딩 문구."""
     SNAP_AT = 2.8              # 2 단계에서 주인공 사슬이 끊기는 시각 (단계 시작 기준)
     TIGHT_TIME = 1.6           # 끊기기 전에 팽팽해지는 시간
-    ZOOM_AT, ZOOM_TIME, ZOOM_TO = 3.2, 3.2, 2.7
-    SCATTER_AT, SCATTER_TIME = 3.8, 3.6
-    BLACK_AT = 5.8
+    SCATTER_AT, SCATTER_TIME = 3.6, 3.8      # 주인공이 흩어지기 시작하는 시각과 걸리는 시간
 
     def __init__(self, room, boss, body_center, player):
         global hide_hud
@@ -294,7 +261,6 @@ class VictoryScene:
         return p.x, p.y + p.BODY_HEIGHT * 0.45
 
     def update(self):
-        global zoom, focus, black
         dt = game_framework.real_frame_time
         self.t += dt
         local = self.t - T_BOSS                                                   # 2 단계 시작 기준 시간
@@ -307,15 +273,8 @@ class VictoryScene:
             self.shards.shatter(ax, ay, px, py, sag=-10.0, k=1.1)
         if local < 0.0:
             return
-        px, py = self.player_center()
-        if local >= self.ZOOM_AT:                                                 # 주인공에게 확대
-            zoom = 1.0 + (self.ZOOM_TO - 1.0) * ease((local - self.ZOOM_AT) / self.ZOOM_TIME)
-            focus = (px, py)
-            if camera.locked:                                                      # 카메라도 주인공 쪽으로 천천히
-                camera.lock_x += (self.player.x - camera.lock_x) * min(1.0, 3.0 * dt)
         if local >= self.SCATTER_AT and self.scatter is None:
             self.scatter = PixelScatter(self.player)
-        black = 0.92 * ease((local - self.BLACK_AT) / (T_PLAYER - self.BLACK_AT))
         if self.t >= self.end_at and not self.finished:
             self.finished = True
             self.room.finish_victory()                                             # 엔딩 문구로
