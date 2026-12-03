@@ -147,7 +147,7 @@ def render_pages():
     current = pages_in[page]
     if current.get('art'):
         hint_art.draw_scene(current['art'], w / 2, top - 0.285 * H, H / 850.0, age)
-    y = top - 0.58 * H
+    y = top - (0.545 if len(current['lines']) >= 3 else 0.58) * H          # 줄이 많으면 조금 위에서 시작한다
     for text, kind in current['lines']:
         frac, color = LINE_STYLE[kind]
         frac *= PAGE_SCALE
