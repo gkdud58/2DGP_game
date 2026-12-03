@@ -29,6 +29,8 @@ import ui
 DIR = 'Resources/cutscene/'
 ATTACK_TYPES = ('Fireball', 'ThunderStrike', 'BatRam', 'EnemyOrb', 'EnemyArrow', 'MeleeHit')
 
+CHAIN_K = 0.62            # 사슬 굵기 배율 (1 이 원래 그림 크기). 작을수록 얇다
+
 # ---- 승리 연출 시간표 (초) ----
 T_BOSS = 3.0              # 1. 보스가 흩어지는 시간 (보스 사망 애니메이션 길이와 같다)
 T_PLAYER = 8.0            # 2. 주인공 사슬이 끊기고 주인공이 흩어지는 시간
@@ -270,7 +272,7 @@ class VictoryScene:
             self.snap_t = self.t
             sound.play('chain_break')
             px, py = self.player_center()
-            self.shards.shatter(ax, ay, px, py, sag=-10.0, k=1.1)
+            self.shards.shatter(ax, ay, px, py, sag=-10.0, k=CHAIN_K * 1.1)
         if local < 0.0:
             return
         if local >= self.SCATTER_AT and self.scatter is None:
@@ -287,15 +289,15 @@ class VictoryScene:
         if not self.snapped:                                                       # 주인공과 이어진 사슬
             px, py = self.player_center()
             tight = ease((local - (self.SNAP_AT - self.TIGHT_TIME)) / self.TIGHT_TIME) if local > 0 else 0.0
-            draw_chain(ax, ay, px, py, 1.0, 1.0, -48.0 * (1.0 - tight), link_in, 4.0 * tight, t)
-            draw_cuff(ax, ay, 22, link_in)
-            draw_cuff(px, py, 24, link_in)
+            draw_chain(ax, ay, px, py, CHAIN_K, 1.0, -48.0 * (1.0 - tight), link_in, 4.0 * tight, t)
+            draw_cuff(ax, ay, 22 * CHAIN_K, link_in)
+            draw_cuff(px, py, 24 * CHAIN_K, link_in)
         else:                                                                      # 끊긴 뒤 족쇄가 옅어지며 떨어진다
             a = max(0.0, 1.0 - (t - self.snap_t) / 0.5)
             if a > 0:
-                draw_cuff(ax, ay, 22, a)
+                draw_cuff(ax, ay, 22 * CHAIN_K, a)
                 px, py = self.player_center()
-                draw_cuff(px, py, 24, a)
+                draw_cuff(px, py, 24 * CHAIN_K, a)
         if self.scatter is not None:
             self.scatter.draw(max(0.0, min(1.0, (local - self.SCATTER_AT) / self.SCATTER_TIME)))
 
@@ -346,7 +348,7 @@ class BossKillScene:
         shake = 7.0 * math.exp(-(t - self.last_hit) * 9.0) if self.hits else 0.0
         for i in range(min(max(1, self.hits), len(self.OFFSETS))):
             ox, oy = self.OFFSETS[i]
-            draw_chain(ax + ox, ay + oy, end_x, end_y + oy * 0.2, 0.9 + 0.15 * self.hits, 1.0,
+            draw_chain(ax + ox, ay + oy, end_x, end_y + oy * 0.2, CHAIN_K * (0.9 + 0.15 * self.hits), 1.0,
                        -14.0 * (1.0 - reveal), reveal, shake, t)
         if reveal >= 1.0:                                                    # 박힌 끝의 족쇄
-            draw_cuff(end_x, end_y, 22 + 4 * self.hits)
+            draw_cuff(end_x, end_y, (22 + 4 * self.hits) * CHAIN_K)
