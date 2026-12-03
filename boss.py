@@ -824,7 +824,7 @@ class BossRoom:
         """주인공이 보스의 공격에 쓰러졌다: 사슬이 박히는 연출 (약 1.5초)."""
         if self.state == 'FIGHT' and self.boss.is_alive():
             scene = cutscene.BossKillScene(self.boss, BODY_CENTER, self.player)
-            game_world.add_object(scene, 2)
+            game_world.add_object(scene, 0)         # 배경 바로 위, 주인공 · 보스 뒤
             return scene
         return None
 
