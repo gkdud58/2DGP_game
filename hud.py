@@ -190,14 +190,21 @@ def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
 
 
 class GameOverBanner:
-    """체력이 0이 되면 나오는 패배 화면: 문구와 [마지막 체크포인트] [로비로 돌아가기] 버튼.
+    """체력이 0이 되면 나오는 패배 화면. 재시작을 빨리 할 수 있게 오래 끌지 않는다.
 
-    [마지막 체크포인트] 는 R 키로도 누를 수 있다.
+    - 보스에게 쓰러졌을 때: 사슬이 박히는 연출(BossKillScene, 약 1.5초) 뒤에 문구와 버튼이 나온다.
+    - 그 밖(잡몹 · 낙사 · 가시 등)에 쓰러졌을 때: 글자 없이 곧바로 [마지막 체크포인트] [게임 종료] 버튼만 나온다.
+    [마지막 체크포인트] 는 R 키로도 누를 수 있다 (연출 중에도).
     """
     shade = None
+    always_show = True                # 연출 중 HUD 를 숨겨도 이 화면은 그린다
     RED = (255, 0, 0)
-    LINE1 = (('\u201c그림자는 당신을 다시 ', None), ('지배', RED), ('하였습니다.\u201d', None))
+    LINE1 = (('“그림자는 당신을 다시 ', None), ('지배', RED), ('하였습니다.”', None))
     LINE2 = (('게임 ', None), ('재시작', RED), ('...', None))
+    BOSS_DELAY = 1.5                  # 보스에게 쓰러졌을 때 사슬 연출이 끝나기까지
+    BOSS_FADE = 0.5
+    PLAIN_DELAY = 0.15
+    PLAIN_FADE = 0.3
 
     def __init__(self, owner):
         import ui
@@ -206,14 +213,26 @@ class GameOverBanner:
         ui.load_images()
         self.owner = owner
         self.age = 0.0
-        self.buttons = []                 # play_mode 가 init 에서 채운다 (다시 시작 / 로비 동작을 알고 있어야 해서)
+        self.buttons = []                 # play_mode 가 init 에서 채운다 (다시 시작 / 종료 동작을 알고 있어야 해서)
         self.ui = ui
 
-    def set_actions(self, on_checkpoint, on_lobby):
+    def set_actions(self, on_checkpoint, on_quit):
         w, h = camera.canvas_w, camera.canvas_h
         bw = h * 0.36
         self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.34, bw, on_checkpoint),
-                        self.ui.Button('to_lobby', w / 2, h * 0.235, bw, on_lobby)]
+                        self.ui.Button('quit', w / 2, h * 0.235, bw, on_quit)]
+
+    def boss_mode(self):
+        return self.owner.killed_by_boss
+
+    def fade(self):
+        """0 ~ 1: 화면이 얼마나 나타났는가."""
+        delay, length = (self.BOSS_DELAY, self.BOSS_FADE) if self.boss_mode() else (self.PLAIN_DELAY, self.PLAIN_FADE)
+        return max(0.0, min(1.0, (self.age - delay) / length))
+
+    def ready(self):
+        """버튼을 누를 수 있는가."""
+        return self.owner.dead and self.fade() >= 1.0
 
     def update(self):
         if self.owner.dead:
@@ -223,14 +242,20 @@ class GameOverBanner:
         if not self.owner.dead:
             return
         w, h = camera.canvas_w, camera.canvas_h
-        fade = min(1.0, self.age / 0.8)
-        GameOverBanner.shade.opacify(min(1.0, fade * 1.2))
+        fade = self.fade()
+        if fade <= 0.0:
+            return
+        boss = self.boss_mode()
+        GameOverBanner.shade.opacify(min(1.0, fade * 1.2) if boss else fade * 0.6)       # 잡몹에게는 뒤의 장면이 비치게 살짝만 어둡게
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
         GameOverBanner.shade.opacify(1.0)
-        draw_segments(self.LINE1, h * 0.62, 0.064, fade)
-        draw_segments(self.LINE2, h * 0.50, 0.040, fade)
+        if boss:
+            draw_segments(self.LINE1, h * 0.62, 0.064, fade)
+            draw_segments(self.LINE2, h * 0.50, 0.040, fade)
+        ys = (0.34, 0.235) if boss else (0.50, 0.39)
         if fade >= 1.0:
-            for button in self.buttons:
+            for button, y in zip(self.buttons, ys):
+                button.cy = h * y
                 button.draw()
 
 
@@ -324,6 +349,7 @@ class BossBar:
 class EndingBanner:
     """보스를 쓰러뜨려 게임을 끝냈을 때 나오는 엔딩 문구와 [로비로 돌아가기] 버튼."""
     shade = None
+    always_show = True                # 승리 연출 중 HUD 를 숨겨도 엔딩 화면은 그린다
     LINE1 = '“그림자는 마지막 혼을 놓아주고 사라졌다.”'
     # 둘째 줄: (글자, 강조 여부). 강조한 낱말은 파란색으로 보인다
     LINE2 = (('주인공은 그렇게 ', False), ('네크로맨서', True), ('의 지배에 벗어나 ', False),

@@ -4,6 +4,7 @@ from pico2d import *
 from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDLK_r, SDLK_e, SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_0, SDLK_p, SDL_GetModState, KMOD_CTRL
 
 import camera
+import cutscene
 import game_framework
 import bgm
 import game_world
@@ -22,6 +23,7 @@ character = None
 stage = None
 ending_banner = None
 gameover_banner = None
+death_scene_started = False
 CHEAT_KEYS = (SDLK_1, SDLK_2, SDLK_3, SDLK_4, SDLK_5, SDLK_6, SDLK_7, SDLK_0)
 key_block = 0.0            # 안내 창을 E 로 닫은 직후 잠깐 E 입력을 무시한다 (누른 채로 있어도 푸른 화염이 나가지 않게)
 
@@ -36,7 +38,7 @@ def handle_events():
             game_framework.push_mode(pause_mode)      # ESC: 일시정지 메뉴 (재개 · 설정 · 로비 · 종료)
             return
         elif character.dead and gameover_banner is not None and event.type in ui.MOUSE_EVENTS:
-            if gameover_banner.age >= 0.8:           # 문구가 다 나온 뒤에 버튼을 누를 수 있다
+            if gameover_banner.ready():              # 화면이 다 나온 뒤에 버튼을 누를 수 있다
                 ui.handle_buttons(event, gameover_banner.buttons)
             if game_framework.stack[-1] is not sys.modules[__name__]:
                 return
@@ -71,6 +73,10 @@ def cheat_clear():
         return
     from mob import Mob
     boss = room.boss
+    if room.state == 'FIGHT' and boss.is_alive():
+        boss.hp = 0
+        boss.begin_dying()                                   # 보스전 중이면 진짜 승리 연출(흩어짐 -> 사슬 -> 줌인)을 보여 준다
+        return
     boss.clear_minions()
     boss.state = 'DEAD'
     game_world.remove_collision_object(boss)
@@ -143,7 +149,9 @@ def restart():
 
 
 def init():
-    global character, stage, ending_banner, gameover_banner
+    global character, stage, ending_banner, gameover_banner, death_scene_started
+    cutscene.reset()
+    death_scene_started = False
     camera.init()
     bgm.play()                        # 배경음악 (이미 재생 중이면 그대로 둔다)
 
@@ -171,7 +179,7 @@ def init():
         ending_banner = EndingBanner(stage.boss_room)
         game_world.add_object(ending_banner, 3)
     gameover_banner = GameOverBanner(character)
-    gameover_banner.set_actions(restart, to_lobby)       # [마지막 체크포인트] 와 [로비로 돌아가기]
+    gameover_banner.set_actions(restart, game_framework.quit)       # [마지막 체크포인트] 와 [게임 종료]
     game_world.add_object(gameover_banner, 3)
 
 
@@ -192,6 +200,7 @@ def finish():
     save_data.autosave()              # 게임을 끄거나 나갈 때 자동저장 (마지막 체크포인트 + 플레이 시간)
     global character, stage, ending_banner, gameover_banner
     game_world.clear()
+    cutscene.reset()
     Clone.current = None              # 남아 있던 분신 참조를 지운다
     game_framework.slow_left = 0.0    # 슬로우 모션도 초기화
     camera.unlock()
@@ -202,15 +211,19 @@ def finish():
 
 
 def update():
-    global key_block
+    global key_block, death_scene_started
     key_block = max(0.0, key_block - game_framework.real_frame_time)
     save_data.play_time += game_framework.real_frame_time
     game_world.update()
     game_world.handle_collisions()
+    if character.dead and not death_scene_started:
+        death_scene_started = True
+        if character.killed_by_boss and stage.boss_room is not None:
+            stage.boss_room.begin_boss_kill()      # 보스에게 쓰러짐: 사슬이 박히는 연출
     camera.follow(character.x)        # 카메라는 주인공을 따라간다
 
 
 def render():
     clear_canvas()
-    game_world.render()
+    cutscene.render(game_world.world)         # 승리 연출 중에는 주인공에게 확대해서 그린다
     update_canvas()
