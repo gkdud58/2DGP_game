@@ -1,5 +1,6 @@
 """안내 창에 나오는 귀여운 도형 그림 (원 · 둥근 사각형 · 삼각형에 색을 입혀 조립한다).
 
+해골병사 안내 두 쪽: 'heavy_front'(정면은 단단해서 마법탄이 튕겨 나감), 'heavy_back'(뒤를 맞으면 통함).
 체크포인트 안내 세 쪽: 'intro'(석등 + 저장 + 회복), 'skip'(적을 안 잡고 지나감: 저장 X 회복 X),
 'clear'(적을 다 잡고 지나감: 저장 O 회복 O). skip / clear 는 주인공이 적과 석등을 지나가는 모습이 반복해서 움직인다.
 좌표는 그림 가운데 (cx, cy) 기준이고, 크기는 u(= 화면 높이 / 1000) 단위이다.
@@ -21,6 +22,9 @@ FLAME = (255, 196, 92)
 GREEN = (84, 200, 120)
 RED = (232, 84, 96)
 BLUE = (96, 150, 236)
+BONE = (240, 236, 218)
+BONE_SHADE = (196, 190, 170)
+BOLT = (110, 190, 255)
 PINK = (255, 110, 140)
 PURPLE = (150, 100, 210)
 
@@ -154,10 +158,105 @@ def sparkle(x, y, size, t, phase):
     shape('rrect', x, y, size * 0.28 * k, size * k, (255, 240, 170), 0.0)
 
 
+def skeleton(x, y, u, facing, t, flash=0.0, shake=0.0, weak=False):
+    """귀여운 해골병사. (x, y) 는 바닥 가운데. facing: 보는 쪽(-1 왼쪽, 1 오른쪽).
+    앞쪽에는 두꺼운 뼈 방패판이 있고, 뒤쪽에는 등뼈가 보인다. weak=True 면 등에 약점 표시가 깜빡인다."""
+    x += math.sin(t * 60.0) * shake * u
+    f = facing
+    shape('circle', x, y + 3 * u, 70 * u, 12 * u, INK, alpha=0.25)                      # 바닥 그림자
+    for side in (-1, 1):
+        shape('rrect', x + side * 13 * u, y + 17 * u, 14 * u, 34 * u, BONE_SHADE)          # 다리
+        shape('rrect', x + side * 13 * u + f * 4 * u, y + 3 * u, 22 * u, 9 * u, BONE_SHADE)  # 발
+    shape('rrect', x, y + 40 * u, 52 * u, 16 * u, BONE_SHADE)                          # 골반
+    for i in range(4):                                                                  # 뒤쪽 등뼈
+        shape('circle', x - f * 30 * u, y + 52 * u + i * 14 * u, 13 * u, 13 * u, BONE_SHADE)
+    if weak:
+        glow = 0.55 + 0.45 * math.sin(t * 8.0)
+        shape('circle', x - f * 30 * u, y + 78 * u, 58 * u, 58 * u, (255, 150, 90), alpha=0.35 * glow)
+        shape('circle', x - f * 30 * u, y + 78 * u, 30 * u, 30 * u, (255, 190, 120), alpha=0.7 * glow)
+    shape('rrect', x, y + 72 * u, 54 * u, 56 * u, BONE)                                 # 갈비뼈
+    for i in range(3):
+        shape('rrect', x, y + 60 * u + i * 12 * u, 38 * u, 4 * u, BONE_SHADE)
+    shape('rrect', x + f * 34 * u, y + 74 * u, 24 * u, 82 * u, (252, 250, 238))        # 앞쪽 단단한 뼈판
+    shape('rrect', x + f * 36 * u, y + 74 * u, 8 * u, 70 * u, WHITE, alpha=0.7)
+    for dy in (-26, 0, 26):
+        shape('circle', x + f * 34 * u, y + 74 * u + dy * u, 6 * u, 6 * u, BONE_SHADE)  # 뼈판의 징
+    shape('rrect', x, y + 104 * u, 38 * u, 14 * u, BONE_SHADE)                          # 턱
+    shape('circle', x, y + 124 * u, 66 * u, 58 * u, BONE)                               # 머리뼈
+    for side in (-1, 1):
+        ex = x + f * 7 * u + side * 14 * u
+        shape('circle', ex, y + 126 * u, 19 * u, 21 * u, INK)
+        shape('circle', ex + f * 2 * u, y + 125 * u, 7 * u, 7 * u, (255, 96, 96))
+    shape('tri', x + f * 8 * u, y + 113 * u, 8 * u, 9 * u, INK, math.pi)
+    for i in range(3):
+        shape('rrect', x + f * 8 * u + (i - 1) * 8 * u, y + 102 * u, 5 * u, 7 * u, WHITE)  # 이빨
+    if flash > 0:                                                                       # 맞으면 붉게 번쩍
+        shape('circle', x, y + 80 * u, 150 * u, 150 * u, (255, 90, 80), alpha=0.35 * flash)
+
+
+def bolt(x, y, u, alpha=1.0, trail=1.0):
+    """마법탄. 오른쪽으로 날아갈 때 꼬리가 왼쪽에 남는다(trail > 0), 튕겨 나갈 때는 반대(trail < 0)."""
+    for i in range(1, 4):
+        shape('circle', x - trail * i * 12 * u, y, (22 - i * 4) * u, (22 - i * 4) * u, BOLT, alpha=0.5 * alpha / i)
+    shape('circle', x, y, 26 * u, 26 * u, BOLT, alpha=alpha)
+    shape('circle', x, y, 12 * u, 12 * u, WHITE, alpha=alpha)
+
+
+def burst(x, y, u, k, color=(255, 240, 170)):
+    """k(0~1) 동안 퍼지는 별 모양 불꽃."""
+    for i in range(8):
+        a = i * math.pi / 4
+        d = (14 + 38 * k) * u
+        shape('rrect', x + math.cos(a) * d, y + math.sin(a) * d, 16 * u * (1 - k * 0.6), 5 * u, color, a, alpha=1.0 - k)
+
+
+HEAVY_LOOP = 3.2
+
+
+def draw_heavy(kind, cx, cy, u, t):
+    """주인공이 마법탄을 쏜다. front: 정면의 뼈판에 맞고 튕겨 나감, back: 뒤(등)를 맞아 통함."""
+    back = kind == 'heavy_back'
+    k = u * 1.35
+    ground = cy - 95 * u
+    px, sx = cx - 250 * u, cx + 85 * u
+    f = 1 if back else -1                                    # back: 해골이 오른쪽을 봐서 등이 주인공 쪽이다
+    target = sx - (30 if back else 46) * k                  # 탄이 닿는 자리: 등 / 앞쪽 뼈판
+    p = (t % HEAVY_LOOP) / HEAVY_LOOP
+    fly = 0.45
+    hit = p >= fly
+    since = (p - fly) / (1 - fly) if hit else 0.0            # 맞은 뒤 0~1
+    by = ground + 62 * k
+    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)          # 바닥 선
+    player(px, ground, k, t, False)
+    if not hit:
+        x0 = px + 38 * k
+        bx = x0 + (target - x0) * (p / fly)
+        skeleton(sx, ground, k, f, t, weak=back)
+        bolt(bx, by, k)
+        return
+    recoil = (1 - since) * 8 * k if not back else 0.0
+    skeleton(sx + recoil * 0.4, ground, k, f, t, flash=(1 - since) if back else 0.0,
+             shake=(1 - since) * 3 if back else 0.0, weak=back)
+    if back:
+        if since < 0.4:
+            burst(target, by + 14 * k, k, since / 0.4)
+        mark(sx, ground + 205 * k, u, True)
+    else:
+        if since < 0.3:
+            burst(target, by, k, since / 0.3, (200, 230, 255))
+        if since < 0.7:                                      # 튕겨 나간 마법탄
+            bx = target - since / 0.7 * 150 * k
+            bolt(bx, by + math.sin(since * math.pi) * 40 * k, k, 1.0 - since / 0.7, -1.0)
+        mark(sx, ground + 205 * k, u, False)
+
+
 # ---------------------------------------------------------------- 장면
 def draw_scene(kind, cx, cy, u, t):
     """cx, cy: 그림 가운데. kind: 'intro' | 'skip' | 'clear'."""
     load()
+    if kind.startswith('heavy'):
+        draw_heavy(kind, cx, cy, u, t)
+        return
     ground = cy - 20 * u
     if kind == 'intro':
         lantern(cx, ground - 40 * u, u * 1.35, True, t)
