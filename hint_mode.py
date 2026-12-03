@@ -123,7 +123,7 @@ def update():
 
 LINE_STYLE = {'n': (0.030, (232, 238, 250)), 'gold': (0.040, (255, 222, 140)),
               'red': (0.046, (255, 120, 130)), 'green': (0.046, (120, 230, 150))}
-PAGE_SCALE = 0.78         # 여러 쪽 안내 창의 전체 크기 (화면 높이 대비)
+PAGE_SCALE = 0.62         # 여러 쪽 안내 창의 전체 크기 (화면 높이 대비)
 
 
 def key_hint(x, y, H, letter, caption, direction, active, blink):
