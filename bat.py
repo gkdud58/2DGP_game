@@ -147,9 +147,12 @@ class Bat(Mob):
         size = self.FRAME_W * self.SCALE * camera.scale
         flip = 'h' if self.facing < 0 else ''                     # 원본은 오른쪽을 본다
         bob = math.sin(self.age * 6.0) * 2.0 if self.state in ('IDLE', 'WALK') else 0.0
-        type(self).images[self.state].clip_composite_draw(
+        image = type(self).images[self.state]
+        image.opacify(self.fade)
+        image.clip_composite_draw(
             self.frame_index() * self.FRAME_W, 0, self.FRAME_W, self.FRAME_H, 0, flip,
             camera.to_screen_x(self.x), camera.to_screen_y(self.y + self.HEIGHT / 2 + bob), size, size)
+        image.opacify(1.0)
 
 
 def game_world_add(obj):

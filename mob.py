@@ -41,6 +41,8 @@ class Mob:
     ATTACK_TIME = 0.6         # 공격 동작 전체 시간 (초)
     ATTACK_COOLDOWN = 1.2     # 한 번 공격한 뒤 다음 공격까지
     DROPS_SOUL = True
+    frozen = False            # True 면 움직이지 않는다 (연출 중)
+    fade = 1.0                # 그릴 때의 불투명도 (연출에서 소멸할 때 줄어든다)
 
     images = None             # 종류마다 따로 (클래스 변수를 덮어쓴다)
 
@@ -155,6 +157,8 @@ class Mob:
     def update(self):
         dt = game_framework.frame_time
         self.timer += dt
+        if self.frozen:
+            return
         self.cooldown = max(0.0, self.cooldown - dt)
 
         if self.state == 'DEAD':
@@ -194,6 +198,9 @@ class Mob:
         w, h = self.FRAME_W * self.SCALE * camera.scale, self.FRAME_H * self.SCALE * camera.scale
         screen_y = camera.to_screen_y(self.y + (self.FRAME_H / 2 - self.FOOT_OFFSET) * self.SCALE)
         flip = 'h' if self.facing < 0 else ''
-        type(self).images[self.state].clip_composite_draw(
+        image = type(self).images[self.state]
+        image.opacify(self.fade)
+        image.clip_composite_draw(
             self.frame_index() * self.FRAME_W, 0, self.FRAME_W, self.FRAME_H, 0, flip,
             camera.to_screen_x(self.x), screen_y, w, h)
+        image.opacify(1.0)

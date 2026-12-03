@@ -181,6 +181,9 @@ class Character:
         self.hp = MAX_HP          # 체력(하트)
         self.victory = False      # 보스를 쓰러뜨려 게임을 끝냈으면 True: 엔딩 화면에서는 더 이상 맞지 않는다
         self.dead = False         # 체력이 0이 되면 True: 조작할 수 없고 패배 화면이 나온다
+        self.killed_by_boss = False   # 보스의 공격에 쓰러졌는가 (보스에게 쓰러지면 사슬 연출이 나온다)
+        self.frozen = False       # True 면 조작할 수 없다 (승리 연출 중)
+        self.fade = 1.0           # 그릴 때의 불투명도 (승리 연출에서 천천히 소멸한다)
         self.hurt_timer = 0.0     # 맞은 뒤 무적 시간이 남은 만큼 (초)
         self.knock_time = 0.0     # 넉백이 남은 시간
         self.knock_dir = 0
@@ -313,7 +316,7 @@ class Character:
             self.face_dir = 1 if target_x > self.x else -1
         self.dash()
 
-    def take_hit(self, damage, from_x):
+    def take_hit(self, damage, from_x, by_boss=False):
         """적의 공격을 받는다. 피해를 입었으면 True. 무적 · 패링 중이거나 이미 쓰러졌으면 False.
 
         from_x: 공격이 온 곳의 x (그 반대쪽으로 밀려난다)
@@ -326,6 +329,7 @@ class Character:
         self.knock_time = KNOCKBACK_TIME
         self.knock_dir = 1 if self.x >= from_x else -1
         if self.hp <= 0:
+            self.killed_by_boss = by_boss
             self.die()
         return True
 
@@ -393,8 +397,8 @@ class Character:
         return dx / length, dy / length
 
     def handle_event(self, event):
-        if self.dead:
-            return                    # 쓰러지면 조작할 수 없다
+        if self.dead or self.frozen:
+            return                    # 쓰러지면(연출 중에도) 조작할 수 없다
         if event.type == SDL_MOUSEMOTION:
             self.mouse_screen = (event.x, event.y)       # 마우스 위치는 늘 기억해 둔다
             return
@@ -580,6 +584,7 @@ class Character:
             return                                        # 맞은 직후 무적 동안은 깜빡인다
         else:
             alpha = 1.0
+        alpha *= self.fade
         images = (self.image, self.idle_image, self.cast_image, self.flame_image)
         for image in images:
             image.opacify(alpha)
