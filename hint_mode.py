@@ -9,7 +9,7 @@ import math
 import sys
 
 from pico2d import get_events, clear_canvas, update_canvas
-from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_e
+from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_e, SDLK_q
 
 import camera
 import fonts
@@ -102,6 +102,11 @@ def handle_events():
         if event.type == SDL_QUIT:
             game_framework.quit()
             return
+        if pages_in and event.type == SDL_KEYDOWN and event.key == SDLK_q:
+            if page > 0:
+                sound.play('click')
+                page -= 1                             # Q: 이전 쪽
+            continue
         if event.type == SDL_KEYDOWN and event.key == SDLK_e:
             sound.play('click')
             if pages_in and page < len(pages_in) - 1:
@@ -118,32 +123,46 @@ def update():
 
 LINE_STYLE = {'n': (0.030, (232, 238, 250)), 'gold': (0.040, (255, 222, 140)),
               'red': (0.046, (255, 120, 130)), 'green': (0.046, (120, 230, 150))}
+PAGE_SCALE = 0.78         # 여러 쪽 안내 창의 전체 크기 (화면 높이 대비)
+
+
+def key_hint(x, y, H, letter, caption, direction, active, blink):
+    """[키] 세모 (+ 아래에 작은 설명). direction: 세모가 가리키는 쪽 (-1 왼쪽, 1 오른쪽)."""
+    shade = 0.55 + 0.45 * blink if active else 0.22
+    gold = (int(255 * shade), int(222 * shade), int(140 * shade))
+    hint_art.shape('tri', x, y, H * 0.045, H * 0.045, gold, direction * -math.pi / 2)
+    kx = x + direction * H * 0.075
+    hint_art.shape('rrect', kx, y, H * 0.055, H * 0.055, (70, 80, 120), alpha=1.0 if active else 0.45)
+    ui.draw_text(letter, False, kx, y - H * 0.004, 0.032 * PAGE_SCALE, (235, 240, 255) if active else (120, 130, 160), shadow=False)
+    ui.draw_text(caption, True, x + direction * H * 0.03, y - H * 0.062, 0.028 * PAGE_SCALE, gold, shadow=False)
 
 
 def render_pages():
     """그림 + 글이 있는 여러 쪽 안내 한 쪽을 그린다."""
     w, h = camera.canvas_w, camera.canvas_h
-    pw, ph = h * 1.0, h * 0.86
+    H = h * PAGE_SCALE
+    pw, ph = H * 1.0, H * 0.86
     ui.images['panel'].draw(w / 2, h / 2, pw, ph)
     top = h / 2 + ph / 2
     current = pages_in[page]
     if current.get('art'):
-        hint_art.draw_scene(current['art'], w / 2, top - 0.275 * h, h / 850.0, age)
-    y = top - 0.585 * h
+        hint_art.draw_scene(current['art'], w / 2, top - 0.285 * H, H / 850.0, age)
+    y = top - 0.58 * H
     for text, kind in current['lines']:
         frac, color = LINE_STYLE[kind]
+        frac *= PAGE_SCALE
         _, size = fonts.get(h * frac)
         for line in wrap(text, size, pw * 0.86):
             ui.draw_text(line, True, w / 2, y, frac, color, shadow=(kind != 'n'))
-            y -= h * (frac + 0.022)
-    for i in range(len(pages_in)):                    # 쪽 표시 (점)
-        x = w / 2 + (i - (len(pages_in) - 1) / 2) * h * 0.035
-        hint_art.shape('circle', x, top - 0.77 * h, h * 0.014, h * 0.014, (255, 222, 140) if i == page else (120, 130, 160))
-    blink = 0.65 + 0.35 * math.sin(age * 4.0)
-    shade = int(255 * blink)
-    last = page == len(pages_in) - 1
-    ui.draw_text('E  키를 눌러 ' + ('계속' if last else '다음'), True, w / 2, top - 0.815 * h, 0.024,
-                 (shade, int(shade * 0.87), int(shade * 0.55)), shadow=False)
+            y -= h * (frac + 0.022 * PAGE_SCALE)
+    count = len(pages_in)
+    row = top - 0.755 * H
+    for i in range(count):                            # 쪽 표시 (점)
+        x = w / 2 + (i - (count - 1) / 2) * H * 0.035
+        hint_art.shape('circle', x, row, H * 0.014, H * 0.014, (255, 222, 140) if i == page else (120, 130, 160))
+    blink = 0.5 + 0.5 * math.sin(age * 4.0)
+    key_hint(w / 2 - H * 0.20, row, H, 'Q', '이전', -1, page > 0, blink)                              # Q: 이전 쪽
+    key_hint(w / 2 + H * 0.20, row, H, 'E', '다음' if page < count - 1 else '닫기', 1, True, blink)    # E: 다음 쪽 / 닫기
 
 
 def render():
