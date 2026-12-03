@@ -16,6 +16,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_
 
 import bgm
 import camera
+import cutscene
 import game_framework
 import game_world
 import hint_mode
@@ -165,7 +166,7 @@ class Fireball:
 
     def handle_collision(self, group, other):
         if group == 'enemy_attack:player':
-            if other.take_hit(self.damage, self.x):
+            if other.take_hit(self.damage, self.x, by_boss=True):
                 game_world.remove_object(self)
 
     def draw(self):
@@ -333,7 +334,7 @@ class ThunderStrike:
 
     def handle_collision(self, group, other):
         if group == 'enemy_attack:player' and not self.hit_done:
-            if other.take_hit(self.damage, self.x):
+            if other.take_hit(self.damage, self.x, by_boss=True):
                 self.hit_done = True
 
     def draw(self):
@@ -450,8 +451,8 @@ class Necromancer:
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0
-        self.clear_minions()
         self.shots.clear()
+        self.room.begin_victory(self)                  # 승리 연출: 병사들은 지우지 않고 연출이 사슬이 끊길 때 소멸시킨다
         sound.play('explosion')
         game_world.remove_collision_object(self)
         for i in range(3):
@@ -734,6 +735,26 @@ class Necromancer:
             p = t / ARC_BREAK_TIME
             self.draw_arc(slot, 1.0 + 0.5 * p, 1.0 - p, extra=30.0 * p, stage=max(0, stage - 1))
 
+    def draw_dissolve(self, frame, src_y, sx, sy, w, h, flip):
+        """쓰러질 때 흩어진다: 그림을 세로 줄로 잘라, 줄마다 시간차를 두고 위로 · 옆으로 흩어지며 옅어진다."""
+        columns = 20
+        col_src = FRAME_W // columns
+        col_w = w / columns
+        side = -1.0 if flip else 1.0
+        p = min(1.0, self.timer / DYING_TIME)
+        for i in range(columns):
+            delay = ((i * 7) % columns) / columns * 0.5
+            local = max(0.0, min(1.0, (p - delay) / 0.5))
+            if local >= 1.0:
+                continue
+            off_x = side * ((i + 0.5) * col_w - w / 2)                           # 줄이 원래 있던 자리 (화면 가운데 기준)
+            drift_x = (i - columns / 2 + math.sin(i * 1.7) * 3.0) * 5.0 * local * camera.scale
+            drift_y = local * (40.0 + (i % 5) * 14.0) * camera.scale
+            Necromancer.image.opacify(1.0 - local)
+            Necromancer.image.clip_composite_draw(frame * FRAME_W + i * col_src, src_y, col_src, FRAME_H, 0, flip,
+                                                  sx + off_x + drift_x, sy + drift_y, col_w + 1, h)
+        Necromancer.image.opacify(1.0)
+
     def draw(self):
         if self.state == 'DEAD':
             return
@@ -749,6 +770,9 @@ class Necromancer:
         else:
             wobble = 0.0
         sx = camera.to_screen_x(self.x + wobble)
+        if self.state == 'DYING':
+            self.draw_dissolve(frame, src_y, sx, sy, w, h, flip)
+            return
         if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
             shade = max(0.0, 1.0 - self.y / M(7.0))
             Necromancer.ground_shadow.opacify(0.25 + 0.55 * shade)
@@ -782,6 +806,7 @@ class BossRoom:
         self.door_progress = 0.0             # 0 열림 ~ 1 닫힘
         self.won = False
         self.win_timer = -1.0
+        self.scene = None                    # 승리 연출 (있는 동안 문 · 카메라는 연출이 끝난 뒤에 푼다)
         self.boss = Necromancer(self, player)
         game_world.add_object(self.boss, 1)
         register_enemy(self.boss)
@@ -814,12 +839,34 @@ class BossRoom:
         camera.lock(M(CENTER_M))
         self.boss.begin_intro()
 
+    def begin_victory(self, boss):
+        """보스가 쓰러지기 시작했다: 승리 연출을 시작한다 (보스가 흩어짐 -> 사슬이 끊김 -> 주인공 소멸 -> 엔딩 문구)."""
+        self.scene = cutscene.VictoryScene(self, boss, BODY_CENTER, self.player)
+        game_world.add_object(self.scene, 2)
+
+    def begin_boss_kill(self):
+        """주인공이 보스의 공격에 쓰러졌다: 사슬이 박히는 연출 (약 1.5초)."""
+        if self.state == 'FIGHT' and self.boss.is_alive():
+            scene = cutscene.BossKillScene(self.boss, BODY_CENTER, self.player)
+            game_world.add_object(scene, 2)
+            return scene
+        return None
+
     def on_boss_dead(self):
         self.state = 'WON'
         self.player.victory = True                   # 엔딩 화면에서는 더 이상 맞지 않는다
-        self.win_timer = 0.0
+        if self.scene is None:                       # 연출 없이 끝난 경우(개발용 치트): 바로 문을 열고 엔딩으로
+            self.open_room()
+            self.win_timer = 0.0
+
+    def open_room(self):
         level.lock_walls(-4.0, ROOM_MAX_M, sealed=False)      # 문이 열린다
         camera.unlock()
+
+    def finish_victory(self):
+        """승리 연출이 끝났다: 문을 열고 곧 엔딩 문구가 나온다."""
+        self.open_room()
+        self.win_timer = WIN_DELAY
 
     def draw(self):
         if self.door_progress <= 0.0:
