@@ -190,12 +190,15 @@ def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
 
 
 class BossIntroLine:
-    """보스 등장 연출에서 보스가 하는 말. 포효하는 동안 화면 위쪽에 서서히 나타났다가, 전투가 시작된 직후 사라진다."""
-    LINE = (('\u201c어리석구나. 다시 나의 ', None), ('그림자', (255, 40, 40)), ('가 되어라.\u201d', None))
-    SHOW_AT, FADE_IN = 1.2, 0.6          # 등장 연출이 시작된 뒤 이만큼 지나면 나타나기 시작한다
-    HOLD_UNTIL, FADE_OUT = 3.2, 0.6      # 이 시각까지 머물렀다가 사라진다
+    """보스 등장 연출에서 보스가 하는 말: 보스 머리 위의 말풍선. 포효하는 동안 서서히 나타났다가, 전투가 시작된 직후 사라진다."""
+    LINE = (('어리석구나. 다시 나의 ', None), ('그림자', (255, 90, 90)), ('가 되어라.', None))
+    SHOW_AT, FADE_IN = 1.2, 0.4          # 등장 연출이 시작된 뒤 이만큼 지나면 나타나기 시작한다
+    HOLD_UNTIL, FADE_OUT = 3.2, 0.5      # 이 시각까지 머물렀다가 사라진다
+    images = None
 
     def __init__(self, room):
+        if BossIntroLine.images is None:
+            BossIntroLine.images = {n: load_image(f'Resources/ui/speech_{n}.png') for n in ('l', 'm', 'r', 'tail')}
         self.room = room
         self.age = -1.0                  # 등장 연출이 시작되기 전에는 음수
 
@@ -213,7 +216,33 @@ class BossIntroLine:
             fade = min(fade, 1.0 - (self.age - self.HOLD_UNTIL) / self.FADE_OUT)
         if fade <= 0.0:
             return
-        draw_segments(self.LINE, camera.canvas_h * 0.80, 0.050, fade)
+        w, h = camera.canvas_w, camera.canvas_h
+        font, size = fonts.get(h * 0.034)
+        widths = [fonts.measure(font, text) for text, _ in self.LINE]
+        text_w = sum(widths)
+        unit = size * 2.0 / 24.0                              # 말풍선 그림 한 칸의 화면 크기 (높이 24칸 = 글자 크기의 2배)
+        bw, bh = text_w + size * 1.6, size * 2.0              # 말풍선 가로 · 세로
+        boss = self.room.boss
+        tx = camera.to_screen_x(boss.x)                       # 꼬리가 가리킬 보스 머리 위
+        ty = camera.to_screen_y(boss.y + 190.0)
+        cx = max(bw / 2 + 12, min(w - bw / 2 - 12, tx))       # 말풍선이 화면 밖으로 나가지 않게
+        cy = ty + 9 * unit + bh / 2
+        imgs = BossIntroLine.images
+        for im in imgs.values():
+            im.opacify(fade)
+        cap = 10 * unit
+        imgs['l'].draw(cx - bw / 2 + cap / 2, cy, cap, bh)
+        imgs['r'].draw(cx + bw / 2 - cap / 2, cy, cap, bh)
+        imgs['m'].draw(cx, cy, bw - 2 * cap, bh)
+        tail_x = max(cx - bw / 2 + cap + 7 * unit, min(cx + bw / 2 - cap - 7 * unit, tx))
+        imgs['tail'].draw(tail_x, cy - bh / 2 - 3.5 * unit, 14 * unit, 9 * unit)
+        for im in imgs.values():
+            im.opacify(1.0)
+        x = cx - text_w / 2
+        for (text, color), width in zip(self.LINE, widths):
+            col = tuple(int(c * fade) for c in (color or (236, 243, 255)))
+            font.draw(x, cy - size * 0.05, text, col)
+            x += width
 
 
 class GameOverBanner:
