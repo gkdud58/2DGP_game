@@ -24,6 +24,7 @@ TEXT = {
 }
 
 images = {}
+BUTTON_KEYS = ('start', 'settings', 'info', 'back', 'to_lobby', 'to_checkpoint', 'resume', 'lobby', 'quit')    # 버튼에 쓰이는 문구들
 
 
 def load_images():
@@ -60,6 +61,7 @@ def draw_text(text, korean, cx, cy, frac, color, shadow=True):
     font.draw(x, cy, text, color)
 
 
+BUTTON_W_FRAC = 0.333     # 모든 버튼의 가로 (화면 높이 대비). 버튼은 어디서나 이 크기로 통일한다
 UI_BUTTON_K = 0.8         # 버튼 크기 배율 (1 이 처음 크기, 모든 버튼에 적용)
 UI_TEXT_K = 0.7           # 버튼 · 설정 창 · 정보 창 글씨 크기 배율 (1 이 처음 크기)
 
@@ -80,28 +82,40 @@ def dim(opacity):
     images['dark'].opacify(1.0)
 
 
+_text_frac_cache = {}
+
+
+def button_text_frac():
+    """모든 버튼이 같이 쓰는 글씨 크기: 버튼에 쓰이는 문구 중 가장 긴 것이 버튼 안에 들어가는 크기에 맞춘다."""
+    h = camera.canvas_h
+    if h not in _text_frac_cache:
+        width = h * BUTTON_W_FRAC * UI_BUTTON_K * 0.80                    # 글씨가 차지해도 되는 가로
+        frac = 0.032
+        for _ in range(8):
+            fits = True
+            for key in BUTTON_KEYS:
+                text, korean = label(key)
+                font, size = font_for(frac * UI_TEXT_K, korean)
+                if fonts.measure(font, text) > width:
+                    fits = False
+                    break
+            if fits:
+                break
+            frac *= 0.88
+        _text_frac_cache[h] = frac
+    return _text_frac_cache[h]
+
+
 class Button:
     """마우스를 올리면 눌린 모양 그림으로 바뀌고 소리가 나는 버튼. 그림의 크기에 딱 맞게 그린다."""
 
     def __init__(self, key, cx, cy, w, action):
         self.key = key
         self.cx, self.cy = cx, cy
-        self.w = w * UI_BUTTON_K
+        self.w = camera.canvas_h * BUTTON_W_FRAC * UI_BUTTON_K      # 모든 버튼은 같은 크기 (호출할 때 넘기는 w 는 쓰지 않는다)
         self.h = self.w / BUTTON_RATIO
         self.action = action
         self.hovered = False
-        self.text_frac = None                 # None 이면 버튼에 맞춰 자동으로 정한다 (여러 버튼의 글씨 크기를 맞출 때 지정)
-
-    def fit_frac(self):
-        """글씨가 버튼 안에 들어가는 가장 큰 크기 (기본 0.032 에서 시작해 넓으면 조금씩 줄인다)."""
-        text, korean = label(self.key)
-        frac = 0.032
-        for _ in range(6):
-            font, size = font_for(frac * UI_TEXT_K, korean)
-            if fonts.measure(font, text) <= self.w * 0.80:
-                break
-            frac *= 0.88
-        return frac
 
     def contains(self, x, y):
         return abs(x - self.cx) <= self.w / 2 and abs(y - self.cy) <= self.h / 2
@@ -117,7 +131,7 @@ class Button:
         text, korean = label(self.key)
         drop = self.h * 0.05 if self.hovered else 0.0           # 눌린 모양: 글자도 조금 내려간다
         color = (255, 255, 255) if self.hovered else (205, 220, 245)
-        frac = self.text_frac if self.text_frac is not None else self.fit_frac()
+        frac = button_text_frac()                               # 모든 버튼의 글씨 크기는 같다
         _t(text, korean, self.cx, self.cy - self.h * 0.04 - drop, frac, color)
 
 

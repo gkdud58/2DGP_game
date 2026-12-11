@@ -303,9 +303,6 @@ class GameOverBanner:
         bw = h * 0.336                    # 죽는 창 버튼 가로 (0.28 에서 1.2배). 글씨는 버튼에 맞춰 알아서 줄어든다
         self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.34, bw, on_checkpoint),
                         self.ui.Button('quit', w / 2, h * 0.235, bw, on_quit)]
-        common = min(b.fit_frac() for b in self.buttons)       # 두 버튼의 글씨 크기를 같게 맞춘다 (긴 문구에 맞춰 둘 다 줄어든다)
-        for b in self.buttons:
-            b.text_frac = common
 
     def boss_mode(self):
         return self.owner.killed_by_boss
