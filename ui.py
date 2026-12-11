@@ -60,6 +60,7 @@ def draw_text(text, korean, cx, cy, frac, color, shadow=True):
     font.draw(x, cy, text, color)
 
 
+UI_BUTTON_K = 0.8         # 버튼 크기 배율 (1 이 처음 크기, 모든 버튼에 적용)
 UI_TEXT_K = 0.7           # 버튼 · 설정 창 · 정보 창 글씨 크기 배율 (1 이 처음 크기)
 
 
@@ -85,8 +86,8 @@ class Button:
     def __init__(self, key, cx, cy, w, action):
         self.key = key
         self.cx, self.cy = cx, cy
-        self.w = w
-        self.h = w / BUTTON_RATIO
+        self.w = w * UI_BUTTON_K
+        self.h = self.w / BUTTON_RATIO
         self.action = action
         self.hovered = False
 
