@@ -5,7 +5,7 @@
 from sdl2 import SDL_CreateColorCursor, SDL_SetCursor, SDL_ShowCursor, SDL_ENABLE, SDL_FreeSurface, sdlimage
 
 PATH = b'Resources/ui/cursor_sword.png'
-HOTSPOT = (2, 2)          # 그림에서 칼끝의 위치 (픽셀)
+HOTSPOT = (6, 6)          # 그림에서 칼끝의 위치 (픽셀, tools/make_cursor.py 가 알려 준다)
 
 _cursor = None            # 등록한 커서 (살려 두어야 계속 쓸 수 있다)
 

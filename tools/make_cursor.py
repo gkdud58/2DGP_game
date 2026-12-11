@@ -1,65 +1,66 @@
-"""마우스 커서 그림(검 모양)을 만든다. 칼끝이 왼쪽 위를 향하고, 칼끝이 클릭하는 자리(핫스팟)이다.
-20x20 도트로 그려 2배로 키운다(40x40). 배경 그림 팔레트와 같은 남색 · 회청색 + 손잡이만 금색. 결과: Resources/ui/cursor_sword.png
+"""마우스 커서 그림(검 모양)을 만든다. 일반 화살표 커서처럼 끝이 왼쪽 위를 향하고, 칼끝이 클릭하는 자리(핫스팟)이다.
+24x24 도트로 그려 2배로 키운다(48x48). 두툼한 칼날(가운데 홈), 금색 가드 · 마구리, 갈색 손잡이. 배경 그림 팔레트와 맞춘 남색 테두리.
+결과: Resources/ui/cursor_sword.png
 """
-from PIL import Image, ImageDraw
+import math
 
+from PIL import Image
+
+N = 24
+TIP = (3, 3)                              # 칼끝이 되는 도트 자리 (테두리가 들어갈 자리를 남겨 둔다)
 INK = (12, 16, 32, 255)
-STEEL_D = (74, 86, 112, 255)
-STEEL = (128, 146, 176, 255)
-STEEL_L = (206, 220, 240, 255)
-GOLD = (214, 172, 78, 255)
-GOLD_D = (140, 104, 44, 255)
-GRIP = (96, 62, 48, 255)
+STEEL_L = (214, 228, 246, 255)            # 칼날 빛 받는 면
+STEEL = (150, 170, 202, 255)              # 칼날 몸통
+STEEL_D = (86, 102, 134, 255)             # 칼날 그늘 면
+GOLD = (222, 180, 84, 255)
+GOLD_D = (150, 110, 46, 255)
+GRIP = (112, 70, 52, 255)
+GRIP_D = (74, 46, 38, 255)
 
-art = Image.new('RGBA', (20, 20), (0, 0, 0, 0))
-d = ImageDraw.Draw(art)
-
-
-def px(points, color):
-    for x, y in points:
-        art.putpixel((x, y), color)
+r2 = math.sqrt(2.0)
 
 
-# 칼날: 왼쪽 위(칼끝)에서 오른쪽 아래로 이어지는 대각선, 두께 3칸
-blade = [(i, i) for i in range(0, 12)]
-for x, y in blade:                      # 테두리
-    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (1, -1), (-1, 1)):
-        nx, ny = x + dx, y + dy
-        if 0 <= nx < 20 and 0 <= ny < 20 and art.getpixel((nx, ny))[3] == 0:
-            art.putpixel((nx, ny), INK)
-for x, y in blade:
-    art.putpixel((x, y), STEEL)
-for x, y in blade[1:11]:
-    if x + 1 < 20:
-        art.putpixel((x + 1, y), STEEL_D) if (x + 1, y) not in blade else None     # 아래쪽 면(그늘)
-    if y + 1 < 20 and x - 1 >= 0:
-        pass
-for x, y in blade[2:10]:
-    art.putpixel((x, y - 1) if y - 1 >= 0 else (x, y), STEEL_L)                    # 위쪽 면(빛)
-art.putpixel((0, 0), STEEL_L)                                                     # 칼끝
+def part(x, y):
+    """도트 (x, y) 가 검의 어느 부분인지 (None 이면 비어 있음). 칼끝에서 오른쪽 아래로 뻗은 대각선이 칼의 축이다."""
+    u = ((x - TIP[0]) + (y - TIP[1])) / r2        # 칼끝에서 축을 따라 간 거리
+    v = ((x - TIP[0]) - (y - TIP[1])) / r2        # 축에서 옆으로 떨어진 거리 (오른쪽 위 +)
+    if u < 0:
+        return None
+    if u <= 11.5:                                  # 칼날: 끝이 뾰족하고 금방 넓어진다
+        half = min(2.9, 0.55 + 0.42 * u)
+        if abs(v) <= half:
+            if abs(v) <= 0.55:
+                return 'blade_edge'                # 가운데 홈
+            return 'blade_l' if v > 0 else 'blade_d'
+        return None
+    if u <= 13.4 and abs(v) <= 4.9:
+        return 'guard_d' if abs(v) > 3.9 else 'guard'
+    if 13.4 < u <= 17.0 and abs(v) <= 1.25:
+        return 'grip' if int(u) % 2 == 0 else 'grip_d'
+    if 17.0 < u <= 19.6 and abs(v) <= 2.1:
+        return 'pommel'
+    return None
 
-# 가드(칼날에 수직인 금색 막대): (13,11) ~ (11,13) 대각선 방향
-for i, (x, y) in enumerate(((10, 14), (11, 13), (12, 12), (13, 11), (14, 10))):
-    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-        nx, ny = x + dx, y + dy
-        if art.getpixel((nx, ny))[3] == 0:
-            art.putpixel((nx, ny), INK)
-for x, y in ((10, 14), (11, 13), (12, 12), (13, 11), (14, 10)):
-    art.putpixel((x, y), GOLD)
-art.putpixel((12, 12), GOLD_D)
 
-# 손잡이와 마구리
-for x, y in ((13, 13), (14, 14), (15, 15)):
-    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-        nx, ny = x + dx, y + dy
-        if art.getpixel((nx, ny))[3] == 0:
-            art.putpixel((nx, ny), INK)
-for x, y in ((13, 13), (14, 14), (15, 15)):
-    art.putpixel((x, y), GRIP)
-for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-    art.putpixel((16 + dx, 16 + dy), GOLD)
-for x, y in ((15, 16), (15, 17), (16, 15), (17, 15), (18, 16), (18, 17), (16, 18), (17, 18)):
-    if art.getpixel((x, y))[3] == 0:
-        art.putpixel((x, y), INK)
+COLORS = {'blade_edge': STEEL_L, 'blade_l': STEEL, 'blade_d': STEEL_D, 'guard': GOLD, 'guard_d': GOLD_D,
+          'grip': GRIP, 'grip_d': GRIP_D, 'pommel': GOLD}
 
-art.resize((40, 40), Image.NEAREST).save('Resources/ui/cursor_sword.png')
+art = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+kinds = {(x, y): part(x, y) for x in range(N) for y in range(N)}
+for (x, y), kind in kinds.items():
+    if kind:
+        art.putpixel((x, y), COLORS[kind])
+for (x, y), kind in kinds.items():                 # 바깥에 어두운 테두리
+    if kind:
+        continue
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if (dx or dy) and kinds.get((x + dx, y + dy)):
+                art.putpixel((x, y), INK)
+for x in range(N):                                 # 칼날 위쪽 가장자리에 밝은 선 (입체감)
+    for y in range(N):
+        if kinds[(x, y)] == 'blade_l' and not kinds.get((x, y - 1)):
+            art.putpixel((x, y), STEEL_L)
+
+art.resize((N * 2, N * 2), Image.NEAREST).save('Resources/ui/cursor_sword.png')
+print('tip hotspot', (TIP[0] * 2, TIP[1] * 2))
