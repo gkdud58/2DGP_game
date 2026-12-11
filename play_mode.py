@@ -220,8 +220,11 @@ def update():
         death_scene_started = True
         save_data.deaths += 1                          # 쓰러진 횟수 (클리어 화면의 결과)
         save_data.autosave()
-        if character.killed_by_boss and stage.boss_room is not None:
-            stage.boss_room.begin_boss_kill()      # 보스에게 쓰러짐: 사슬이 박히는 연출
+        room = stage.boss_room
+        if room is not None and room.state == 'FIGHT':
+            character.killed_by_boss = True        # 보스전 중에 쓰러지면 누구에게 맞았든(박쥐 등) 보스에게 진 것으로 본다
+        if character.killed_by_boss and room is not None:
+            room.begin_boss_kill()                 # 보스에게 쓰러짐: 사슬이 박히는 연출
     camera.follow(character.x)        # 카메라는 주인공을 따라간다
 
 
