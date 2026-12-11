@@ -1,7 +1,7 @@
 """저장소 화면: 새 게임 또는 저장된 게임을 고른다 (칸 4개 + 뒤로).
 
 저장된 칸에는 플레이 시간이 나오고, 마우스를 올리면 오른쪽 끝에 [삭제] 가 나온다.
-[삭제] 는 한 번 누르면 [정말?] 로 바뀌고, 한 번 더 눌러야 지워진다.
+[삭제] 를 누르면 바로 지워진다 (확인 단계 없음).
 """
 from pico2d import get_events, clear_canvas, update_canvas
 from sdl2 import SDL_QUIT, SDL_KEYDOWN, SDLK_ESCAPE, SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_BUTTON_LEFT
@@ -19,7 +19,6 @@ FADE_TIME = 0.5
 background = None
 slots = []                # 칸마다 저장 내용(dict) 또는 None
 hover = None              # 마우스가 올라간 칸 (0~3), 'back', None
-confirm = None            # 삭제 확인 중인 칸
 age = 0.0
 fade = 0.0
 starting = False
@@ -53,13 +52,13 @@ def inside(rect, x, y):
 
 
 def init():
-    global background, slots, hover, confirm, age, fade, starting
+    global background, slots, hover, age, fade, starting
     camera.init()
     camera.x = 0.0
     ui.load_images()
     background = Background()
     slots = save_data.load_all()
-    hover, confirm, age, fade, starting = None, None, 0.0, 0.0, False
+    hover, age, fade, starting = None, 0.0, 0.0, False
 
 
 def finish():
@@ -88,7 +87,7 @@ def find_hover(x, y):
 
 
 def handle_events():
-    global hover, confirm, starting
+    global hover, starting
     for event in get_events():
         if event.type == SDL_QUIT:
             game_framework.quit()
@@ -108,8 +107,6 @@ def handle_events():
             if now != hover and now is not None:
                 sound.play('hover')
             hover = now
-            if confirm is not None and confirm != now:
-                confirm = None                       # 칸에서 마우스가 벗어나면 삭제 확인을 취소한다
         elif event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
             target = find_hover(x, y)
             if target == 'back':
@@ -120,12 +117,8 @@ def handle_events():
                 continue
             sound.play('click')
             if slots[target] is not None and inside(delete_rect(target), x, y):
-                if confirm == target:
-                    save_data.delete(target)
-                    slots[target] = None
-                    confirm = None
-                else:
-                    confirm = target
+                save_data.delete(target)             # [삭제] 를 누르면 바로 지운다
+                slots[target] = None
                 continue
             save_data.select(target)                 # 빈 칸이면 새 게임, 아니면 이어하기
             starting = True
@@ -158,9 +151,8 @@ def draw_row(i):
     ui.draw_text_left(save_data.format_time(data['play_time']), False, x0 + h * 0.42, cy, 0.032, (170, 200, 245))
     if active:                                       # 마우스를 올리면 오른쪽 끝에 삭제 버튼
         dx0, dy0, dx1, dy1 = delete_rect(i)
-        asking = confirm == i
-        ui.images['blue' if asking else 'gray'].draw((dx0 + dx1) / 2, (dy0 + dy1) / 2, dx1 - dx0, dy1 - dy0)
-        ui.draw_text('정말?' if asking else '삭제', True, (dx0 + dx1) / 2, (dy0 + dy1) / 2 - h * 0.010, 0.024, (255, 255, 255))
+        ui.images['gray'].draw((dx0 + dx1) / 2, (dy0 + dy1) / 2, dx1 - dx0, dy1 - dy0)
+        ui.draw_text('삭제', True, (dx0 + dx1) / 2, (dy0 + dy1) / 2 - h * 0.010, 0.024, (255, 255, 255))
 
 
 def render():
