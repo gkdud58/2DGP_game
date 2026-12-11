@@ -217,7 +217,7 @@ class BossIntroLine:
         if fade <= 0.0:
             return
         w, h = camera.canvas_w, camera.canvas_h
-        font, size = fonts.get(h * 0.034)
+        font, size = fonts.get(h * 0.017)                    # 처음 크기의 절반
         widths = [fonts.measure(font, text) for text, _ in self.LINE]
         text_w = sum(widths)
         unit = size * 2.0 / 24.0                              # 말풍선 그림 한 칸의 화면 크기 (높이 24칸 = 글자 크기의 2배)
