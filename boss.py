@@ -35,11 +35,8 @@ M = camera.meters
 ROOM_MIN_M, ROOM_MAX_M = 472.0, 502.0
 CENTER_M = 487.0
 TRIGGER_M = 474.0         # 입구를 이만큼 넘으면 문이 닫히고 시작
-HINT_BEFORE_M = 4.0       # 입구 이만큼 앞에서 보스 안내를 한 번 보여 준다
-BOSS_PAGES = [
+BOSS_INTRO_PAGES = [         # 등장 연출이 끝난 직후 한 번 보여 주는 안내 (E 로 넘기고 닫는다)
     {'art': 'boss_bats', 'lines': [('네크로맨서가 말 안 듣는 박쥐 때문에', 'gold'), ('요즘 고생한다고 합니다', 'gold')]},
-]
-BOSS_GOAL_PAGES = [          # 등장 연출이 끝난 직후 한 번 보여 주는 안내 (E 로 닫는다)
     {'art': 'boss_goal', 'lines': [('보스의 실드를 부수고', 'gold'), ('보스를 처치하세요!', 'gold')]},
 ]
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
@@ -69,7 +66,8 @@ INTRO_HOLD = 1.5          # 3단계: 폭발 뒤 분노가 가라앉으며 버티
 INTRO_TIME = INTRO_GLARE + INTRO_CAST + INTRO_HOLD      # 등장 연출 전체 (5.8초)
 INTRO_BURST_AT = INTRO_GLARE + INTRO_CAST * 8 / 13      # 붉은 폭발이 터지는 순간 (시전 줄 13칸 중 9번째 프레임)
 STUN_TIME = 4.0
-DYING_TIME = 3.0          # 사망 애니메이션(보스 그림의 DEAD 줄: 점점 흩어짐)을 재생하는 시간 = 승리 연출의 첫 장면
+DYING_TIME = 3.0          # 쓰러진 뒤 사라질 때까지 전체 시간 = 승리 연출의 첫 장면
+DYING_STUN = 0.8          # 그중 처음: 그 자리에서 맞고 넉백(기절) 상태로 휘청거리는 시간. 그 뒤 DEAD 줄(점점 흩어짐)을 재생한다
 WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
 MOVE_SPEED_MPS = 3.0
 MOVE_MIN_M, MOVE_MAX_M = 485.0, 499.0
@@ -477,7 +475,7 @@ class Necromancer:
         camera.shake = 0.0
         self.player.frozen = False                                # 연출이 끝나면 다시 움직일 수 있다
         self.state, self.timer = 'IDLE', 0.0
-        hint_mode.show_pages_once('boss_goal', BOSS_GOAL_PAGES)   # 목표 안내 (처음 한 번)
+        hint_mode.show_pages_once('boss_intro', BOSS_INTRO_PAGES)   # 박쥐 이야기 -> E -> 실드를 부수고 처치하라 (처음 한 번)
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0
@@ -709,9 +707,11 @@ class Necromancer:
             return 'SUMMON', min(int(self.timer / SUMMON_TIME * frames), frames - 1)
         if s == 'STUN':
             return 'HURT', 0 if self.flash <= 0.0 else 1
+        if s == 'DYING' and self.timer < DYING_STUN:         # 쓰러지는 순간: 그 자리에서 넉백 상태 (기절 때와 같은 맞은 모습)
+            return 'HURT', 0 if self.flash <= 0.0 else 1
         if s in ('DYING', 'DEAD'):
             frames = ROWS['DEAD'][1]
-            return 'DEAD', min(int(self.timer / DYING_TIME * frames), frames - 1)
+            return 'DEAD', min(int(max(0.0, self.timer - DYING_STUN) / (DYING_TIME - DYING_STUN) * frames), frames - 1)
         return 'IDLE', 0
 
     def update_height(self, dt):
@@ -799,7 +799,7 @@ class Necromancer:
             feet = camera.to_screen_y(self.y)
             sy = feet + (sy - feet) * tp_sy
             w, h = w * tp_sx, h * tp_sy
-        if self.state == 'STUN':
+        if self.state == 'STUN' or (self.state == 'DYING' and self.timer < DYING_STUN):
             wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
             Necromancer.image.opacify((0.7 + 0.3 * math.sin(self.age * 20)) * tp_alpha)
         else:
@@ -858,8 +858,6 @@ class BossRoom:
         dt = game_framework.frame_time
         self.age += dt
         if self.state == 'WAIT':
-            if not self.player.dead and M(TRIGGER_M - HINT_BEFORE_M) <= self.player.x < M(TRIGGER_M):
-                hint_mode.show_pages_once('boss', BOSS_PAGES)           # 보스방 입구 앞에서 한 번만 (보스방으로 바로 이동할 때는 건너뛴다)
             if not self.player.dead and self.player.x >= M(TRIGGER_M):
                 self.begin_fight()
         elif self.state == 'FIGHT':
