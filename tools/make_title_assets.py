@@ -19,11 +19,13 @@ def button(name, hover):
         fill, edge, edge2 = (30, 48, 92, 214), (170, 215, 255, 255), (96, 150, 220, 255)
     d.rounded_rectangle((2, 2, W - 3, H - 3), radius=10, fill=fill, outline=edge, width=2)
     d.rounded_rectangle((7, 7, W - 8, H - 8), radius=7, outline=edge2, width=1)
-    if hover:                                   # 눌린 모양: 위쪽 안쪽이 어둡고 아래쪽 테두리가 밝다
-        for i in range(7):                      # 위쪽 안쪽에 옅은 그림자 (기본 버튼과 같은 투명한 남색 위에 살짝만)
-            a = int(70 * (1 - i / 7))
-            d.line((10, 9 + i, W - 11, 9 + i), fill=(0, 4, 16, a))
-        d.line((12, H - 5, W - 13, H - 5), fill=(190, 230, 255, 255), width=1)
+    if hover:                                   # 눌린 모양: 위쪽 안쪽이 살짝 어둡다 (그림자는 겹쳐 그려서 테두리나 투명한 구멍이 생기지 않게 한다)
+        shade = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(shade)
+        for i in range(7):
+            sd.line((10, 9 + i, W - 11, 9 + i), fill=(0, 4, 16, int(70 * (1 - i / 7))))
+        img.alpha_composite(shade)
+        d = ImageDraw.Draw(img)
     else:
         d.line((12, 5, W - 13, 5), fill=(190, 210, 245, 200), width=1)    # 위쪽 하이라이트 (튀어나온 모양)
         d.line((12, H - 4, W - 13, H - 4), fill=(8, 12, 24, 255), width=1)
