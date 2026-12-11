@@ -93,6 +93,8 @@ class Mob:
         if self.hp <= 0:
             self.state = 'DEAD'
             sound.play('enemy_die')
+            import save_data
+            save_data.kills += 1                          # 처치 횟수 (클리어 화면의 결과)
             game_world.remove_collision_object(self)      # 쓰러진 몸은 맞지도 막지도 않는다 (판정이 바로 사라진다)
             self.on_death()
             if self.DROPS_SOUL:

@@ -189,6 +189,25 @@ def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
         x += width
 
 
+def ease_out(a):
+    a = max(0.0, min(1.0, a))
+    return 1.0 - (1.0 - a) ** 3
+
+
+def fmt_time(seconds):
+    s = int(seconds)
+    return f'{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}'
+
+
+def draw_text_center(text, y, size_frac, color):
+    """한 줄을 가운데 맞춤으로 그린다 (그림자 포함)."""
+    w, h = camera.canvas_w, camera.canvas_h
+    font, size = fonts.get(h * size_frac)
+    x = w / 2 - fonts.measure(font, text) / 2
+    font.draw(x + max(1, size // 14), y - max(1, size // 14), text, (4, 8, 18))
+    font.draw(x, y, text, color)
+
+
 class BossIntroLine:
     """보스 등장 연출에서 보스가 하는 말: 보스 머리 위의 말풍선. 포효하는 동안 서서히 나타났다가, 전투가 시작된 직후 사라진다."""
     LINE = (('어리석구나.', None),)
@@ -257,8 +276,13 @@ class GameOverBanner:
     shade = None
     always_show = True                # 연출 중 HUD 를 숨겨도 이 화면은 그린다
     RED = (255, 0, 0)
-    LINE1 = (('“그림자는 당신을 다시 ', None), ('지배', RED), ('하였습니다.”', None))
-    LINE2 = (('게임 ', None), ('재시작', RED), ('...', None))
+    TITLE = 'GAME OVER'
+    SUBTITLE = '그림자에 삼켜졌다'
+    TIPS = ('보호막 조각은 보라색 박쥐를 쓰러뜨려야 깨집니다.',
+            '우클릭 패링으로 불덩이를 막으면 혼을 얻습니다.',
+            'Q 로 분신을 놓으면 보스의 시선을 끌 수 있습니다.',
+            '번개는 바닥에 표시가 뜬 뒤 떨어집니다. 대시로 피하세요.',
+            '보스가 기절했을 때가 기회입니다. 푸른 화염(E)을 아끼지 마세요.')
     BOSS_DELAY = 2.4                  # 보스에게 쓰러졌을 때 사슬 연출(약 2.2초)이 다 보인 뒤에 나온다
     BOSS_FADE = 0.6
     PLAIN_DELAY = 0.15
@@ -296,6 +320,28 @@ class GameOverBanner:
         if self.owner.dead:
             self.age += game_framework.real_frame_time
 
+    def draw_game_over(self, fade):
+        """보스에게 쓰러졌을 때의 실패 화면: 큰 GAME OVER, 한 줄 문구, 다음 도전을 위한 팁."""
+        import random
+        w, h = camera.canvas_w, camera.canvas_h
+        if getattr(self, 'tip', None) is None:
+            self.tip = random.choice(self.TIPS)
+        t = self.age - self.BOSS_DELAY                                   # 화면이 나타난 뒤의 시간
+        font, size = fonts.get_title(h * 0.13)
+        width = fonts.measure(font, self.TITLE)
+        shake = max(0.0, 1.0 - t / 0.5) * size * 0.04                     # 처음 0.5초는 떨린다
+        x = w / 2 - width / 2 + random.uniform(-shake, shake)
+        y = h * 0.64
+        glow = 0.6 + 0.4 * math.sin(self.age * 3.0)
+        font.draw(x + max(3, size // 16), y - max(3, size // 16), self.TITLE, (30, 0, 6))
+        font.draw(x, y, self.TITLE, tuple(int(c * fade) for c in (200 + int(40 * glow), 30, 44)))
+        sub = max(0.0, min(1.0, (t - 0.5) / 0.5))
+        if sub > 0.0:
+            draw_text_center(self.SUBTITLE, h * 0.52, 0.040, tuple(int(c * sub) for c in (226, 190, 196)))
+        tip = max(0.0, min(1.0, (t - 1.0) / 0.5))
+        if tip > 0.0:
+            draw_text_center('TIP  ' + self.tip, h * 0.42, 0.026, tuple(int(c * tip) for c in (150, 172, 210)))
+
     def draw(self):
         if not self.owner.dead:
             return
@@ -308,9 +354,8 @@ class GameOverBanner:
         GameOverBanner.shade.draw(w / 2, h / 2, w, h)
         GameOverBanner.shade.opacify(1.0)
         if boss:
-            draw_segments(self.LINE1, h * 0.62, 0.064, fade)
-            draw_segments(self.LINE2, h * 0.50, 0.040, fade)
-        ys = (0.34, 0.235) if boss else (0.50, 0.39)
+            self.draw_game_over(fade)
+        ys = (0.30, 0.20) if boss else (0.50, 0.39)
         if fade >= 1.0:
             for button, y in zip(self.buttons, ys):
                 button.cy = h * y
@@ -405,13 +450,17 @@ class BossBar:
 
 
 class EndingBanner:
-    """보스를 쓰러뜨려 게임을 끝냈을 때 나오는 엔딩 문구와 [로비로 돌아가기] 버튼."""
+    """보스를 쓰러뜨려 게임을 클리어했을 때의 결과 화면 (STAGE CLEAR).
+
+    큰 제목 -> 플레이 시간 · 쓰러진 횟수 · 처치한 적이 차례로 올라가며 나타남 -> 등급 도장(S~C) -> 한 줄 문구 -> [로비로 돌아가기].
+    """
     shade = None
     always_show = True                # 승리 연출 중 HUD 를 숨겨도 엔딩 화면은 그린다
-    LINE1 = '“그림자는 마지막 혼을 놓아주고 사라졌다.”'
-    # 둘째 줄: (글자, 강조 여부). 강조한 낱말은 파란색으로 보인다
-    LINE2 = (('주인공은 그렇게 ', False), ('네크로맨서', True), ('의 지배에 벗어나 ', False),
-             ('안식', True), ('을 되찾았습니다.', False))
+    TITLE = 'STAGE CLEAR'
+    FLAVOR = '그림자의 사슬이 끊어졌다.'
+    ROW_AT = (1.2, 1.7, 2.2)          # 결과 줄이 나타나는 시각 (결과 화면이 나온 뒤 초)
+    RANK_AT, FLAVOR_AT, READY_AT = 2.9, 3.5, 3.8
+    RANK_COLORS = {'S': (255, 214, 90), 'A': (140, 230, 160), 'B': (130, 180, 255), 'C': (190, 190, 205)}
 
     def __init__(self, room):
         import ui
@@ -420,38 +469,102 @@ class EndingBanner:
         ui.load_images()
         self.room = room
         self.age = 0.0
-        self.buttons = [ui.Button('to_lobby', camera.canvas_w / 2, camera.canvas_h * 0.30, camera.canvas_h * 0.30, self.go_lobby)]
+        self.stats = None             # (플레이 시간, 쓰러진 횟수, 처치한 적, 등급) - 화면이 처음 나올 때 정한다
+        self.buttons = [ui.Button('to_lobby', camera.canvas_w / 2, camera.canvas_h * 0.13, camera.canvas_h * 0.30, self.go_lobby)]
 
     @staticmethod
     def go_lobby():
         import pause_mode
         pause_mode.to_lobby()                   # 게임 장면을 끝내고 타이틀(로비)로
 
+    def ready(self):
+        return self.room.won and self.age >= self.READY_AT + 0.5
+
     def update(self):
         if self.room.won:
             self.age += game_framework.real_frame_time
 
-    def draw_line2(self, y, fade):
-        """강조할 낱말만 색을 바꿔 한 줄로 이어서 그린다."""
-        blue = (84, 140, 255)
-        draw_segments([(text, blue if strong else None) for text, strong in self.LINE2], y, 0.036, fade, (226, 235, 250))
+    def compute_stats(self):
+        import save_data
+        deaths, kills = save_data.deaths, save_data.kills
+        rank = 'S' if deaths == 0 else 'A' if deaths <= 2 else 'B' if deaths <= 5 else 'C'
+        self.stats = (save_data.play_time, deaths, kills, rank)
+        save_data.deaths = save_data.kills = 0          # 다음 판을 위해 비운다
+        save_data.autosave()
+
+    def draw_title(self, t, y_frac, color):
+        """글자 사이가 벌어졌다 모이며 나타나는 큰 제목."""
+        w, h = camera.canvas_w, camera.canvas_h
+        a = ease_out(t / 0.8)
+        font, size = fonts.get_title(h * 0.12)
+        gap = size * (0.55 * (1.0 - a) + 0.06)
+        widths = [fonts.measure(font, c) for c in self.TITLE]
+        total = sum(widths) + gap * (len(self.TITLE) - 1)
+        x, y = w / 2 - total / 2, h * y_frac
+        for c, cw in zip(self.TITLE, widths):
+            font.draw(x + max(3, size // 16), y - max(3, size // 16), c, (4, 8, 18))
+            font.draw(x, y, c, tuple(int(v * a) for v in color))
+            x += cw + gap
+        return a
+
+    def draw_row(self, label, value_text, t, y_frac):
+        w, h = camera.canvas_w, camera.canvas_h
+        a = ease_out(t / 0.4)
+        if a <= 0.0:
+            return
+        y = h * y_frac
+        left, right = w / 2 - h * 0.24, w / 2 + h * 0.24
+        font, size = fonts.get(h * 0.032)
+        font.draw(left + (1 - a) * -30, y, label, tuple(int(v * a) for v in (160, 184, 224)))
+        vfont, vsize = fonts.get(h * 0.040)
+        vw = fonts.measure(vfont, value_text)
+        vfont.draw(right - vw + 2, y - 2, value_text, (4, 8, 18))
+        vfont.draw(right - vw, y, value_text, tuple(int(v * a) for v in (240, 246, 255)))
+        line = self.ui.images['gray']
+        line.opacify(0.5 * a)
+        line.draw(w / 2, y - h * 0.016, right - left, max(1, h * 0.002))        # 줄 아래 가는 선
+        line.opacify(1.0)
+
+    ui = None
 
     def draw(self):
         if not self.room.won:
             return
+        import ui
+        self.ui = ui
+        if self.stats is None:
+            self.compute_stats()
         w, h = camera.canvas_w, camera.canvas_h
-        fade = min(1.0, self.age / 1.2)
+        fade = min(1.0, self.age / 0.6)
         EndingBanner.shade.opacify(fade)
         EndingBanner.shade.draw(w / 2, h / 2, w, h)
         EndingBanner.shade.opacify(1.0)
-        # 첫째 줄: 크고 굵은 문장, 흰빛이 도는 하늘색
-        font, size = fonts.get(min(h * 0.064, w * 0.043))
-        x = w / 2 - fonts.measure(font, self.LINE1) / 2
-        y = h * 0.60
-        shade = tuple(int(c * fade) for c in (236, 243, 255))
-        font.draw(x + max(2, size // 14), y - max(2, size // 14), self.LINE1, (4, 8, 18))
-        font.draw(x, y, self.LINE1, shade)
-        self.draw_line2(h * 0.48, fade)
-        if fade >= 1.0:
+        t = self.age - 0.4
+        if t < 0:
+            return
+        self.draw_title(t, 0.84, (226, 238, 255))
+        bar = ease_out((self.age - 1.0) / 0.5)                                       # 제목 아래로 퍼지는 선
+        if bar > 0.0:
+            ui.images['blue'].draw(w / 2, h * 0.745, h * 0.62 * bar, max(2, h * 0.004))
+        play_time, deaths, kills, rank = self.stats
+        for i, (label, kind, value) in enumerate((('플레이 시간', 'time', play_time), ('쓰러진 횟수', 'n', deaths), ('처치한 적', 'n', kills))):
+            local = self.age - self.ROW_AT[i]
+            count = ease_out(local / 0.7)                                             # 숫자가 올라간다
+            text = fmt_time(value * count) if kind == 'time' else str(int(value * count + 0.001))
+            self.draw_row(label, text, local, 0.655 - i * 0.075)
+        rt = self.age - self.RANK_AT
+        if rt > 0.0:
+            a = ease_out(rt / 0.35)
+            color = self.RANK_COLORS[rank]
+            draw_text_center('RANK', h * 0.395, 0.026, tuple(int(v * a) for v in (160, 184, 224)))
+            font, size = fonts.get_title(h * 0.17)
+            x = w / 2 - fonts.measure(font, rank) / 2
+            y = h * 0.31 + (1 - a) * h * 0.10                                           # 위에서 쿵 하고 떨어진다
+            font.draw(x + max(3, size // 16), y - max(3, size // 16), rank, (4, 8, 18))
+            font.draw(x, y, rank, tuple(int(v * a) for v in color))
+        ft = self.age - self.FLAVOR_AT
+        if ft > 0.0:
+            draw_text_center(self.FLAVOR, h * 0.215, 0.028, tuple(int(v * min(1.0, ft / 0.6)) for v in (150, 172, 210)))
+        if self.age >= self.READY_AT:
             for button in self.buttons:
                 button.draw()

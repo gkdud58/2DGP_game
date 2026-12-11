@@ -43,7 +43,7 @@ def handle_events():
             if game_framework.stack[-1] is not sys.modules[__name__]:
                 return
         elif ending() and ending_banner is not None and event.type in ui.MOUSE_EVENTS:
-            if ending_banner.age >= 1.2:             # 문구가 다 나온 뒤에 [로비로 돌아가기] 를 누를 수 있다
+            if ending_banner.ready():                # 결과 화면이 다 나온 뒤에 [로비로 돌아가기] 를 누를 수 있다
                 ui.handle_buttons(event, ending_banner.buttons)
             if game_framework.stack[-1] is not sys.modules[__name__]:
                 return
@@ -218,6 +218,8 @@ def update():
     game_world.handle_collisions()
     if character.dead and not death_scene_started:
         death_scene_started = True
+        save_data.deaths += 1                          # 쓰러진 횟수 (클리어 화면의 결과)
+        save_data.autosave()
         if character.killed_by_boss and stage.boss_room is not None:
             stage.boss_room.begin_boss_kill()      # 보스에게 쓰러짐: 사슬이 박히는 연출
     camera.follow(character.x)        # 카메라는 주인공을 따라간다
