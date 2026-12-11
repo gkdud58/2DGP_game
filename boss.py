@@ -44,6 +44,7 @@ BOSS_INTRO_PAGES = [         # 등장 연출이 끝난 직후 한 번 보여 주
 DESPERATE_TIME = 20.0     # 발악이 이어지는 시간 (초)
 DESPERATE_START = 1.2     # 포효가 끝나고 첫 패턴이 나오기까지
 DESPERATE_GAP = 0.9       # 패턴과 패턴 사이에 숨 쉴 틈
+DESPERATE_LEAD = 0.75           # 발악 불덩이: 빨간 예고 선이 뜬 뒤 쏘기까지 (초)
 DESPERATE_THUNDER_WARN = 1.3    # 발악 번개: 바닥에 표시가 뜬 뒤 떨어지기까지 (보통 번개는 0.9초) - 더 여유 있게 피할 수 있다
 DESPERATE_LAST_START = 1.8    # 끝나기 이만큼 전부터는 새 패턴을 시작하지 않는다
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
@@ -369,6 +370,39 @@ class ThunderStrike:
         frame.draw(sx, (top + bottom) / 2, 150 * camera.scale, top - bottom)
 
 
+class Telegraph:
+    """공격 예고: 불덩이가 나갈 길을 빨간 선으로 먼저 보여 주고(lead 초), 선이 다 진해지면 on_done 을 불러 실제로 쏜다.
+
+    lines: [(x1, y1, x2, y2), ...] 월드 좌표의 선들.
+    """
+
+    def __init__(self, lines, lead, on_done):
+        self.lines, self.lead, self.on_done = lines, lead, on_done
+        self.age = 0.0
+
+    def update(self):
+        self.age += game_framework.frame_time
+        if self.age >= self.lead:
+            game_world.remove_object(self)
+            self.on_done()
+
+    def draw(self):
+        k = min(1.0, self.age / self.lead)
+        blink = 0.8 + 0.2 * math.sin(self.age * 26.0)               # 깜빡이며 점점 진해진다
+        red = cutscene.img('red')
+        for x1, y1, x2, y2 in self.lines:
+            sx1, sy1 = camera.to_screen_x(x1), camera.to_screen_y(y1)
+            sx2, sy2 = camera.to_screen_x(x2), camera.to_screen_y(y2)
+            length = math.hypot(sx2 - sx1, sy2 - sy1)
+            angle = math.atan2(sy2 - sy1, sx2 - sx1)
+            cx, cy = (sx1 + sx2) / 2, (sy1 + sy2) / 2
+            red.opacify(0.22 * k * blink)                                                         # 바깥의 은은한 번짐
+            red.composite_draw(angle, '', cx, cy, length, (10.0 + 10.0 * k) * camera.scale)
+            red.opacify(min(1.0, (0.45 + 0.55 * k) * blink))                                       # 또렷한 선 (점점 굵고 진해진다)
+            red.composite_draw(angle, '', cx, cy, length, (3.0 + 4.0 * k) * camera.scale)
+        red.opacify(1.0)
+
+
 class Necromancer:
     """보스 네크로맨서. 사슬이 있는 동안 무적이고, 기절했을 때만 피해를 입는다."""
     image = None
@@ -519,23 +553,41 @@ class Necromancer:
     def room_x_range(self):
         return M(ROOM_MIN_M + 1.0), M(ROOM_MAX_M - 1.0)
 
-    # 패턴: (전체 길이, [(시작 후 시각, 할 일), ...]) 를 돌려준다
+    def warn(self, lines, fire, lead=DESPERATE_LEAD):
+        """lines 를 빨간 선으로 미리 보여 준 뒤(lead 초) fire 를 실행한다 (발악 패턴은 모두 이렇게 예고하고 쏜다)."""
+        game_world.add_object(Telegraph(lines, lead, fire), 2)
+
+    def ray(self, x, y, angle, length=M(45.0)):
+        return x, y, x + math.cos(angle) * length, y + math.sin(angle) * length
+
+    # 패턴: (전체 길이, [(시작 후 시각, 할 일), ...]) 를 돌려준다. 쫓아오는 불덩이는 쓰지 않는다 (모두 곧게 날아간다).
     def pattern_fan(self):
-        """조준 부채꼴: 주인공 쪽으로 불덩이 5개를 부채꼴로 세 번 쏜다."""
+        """조준 부채꼴: 주인공 쪽으로 불덩이 5개가 퍼져 나갈 길을 빨간 선으로 보여 준 뒤 쏜다 (세 번)."""
         def volley():
-            self.cast_pose()
             t = self.target()
-            base = math.atan2(t.y + t.BODY_HEIGHT / 2 - (self.y + BODY_CENTER), t.x - self.x)
-            for i in range(-2, 3):
-                self.spawn_ball(base + math.radians(i * 15), turn=0.45)
-        return 2.8, [(k * 0.9, volley) for k in range(3)]
+            x0, y0 = self.x, self.y + BODY_CENTER
+            base = math.atan2(t.y + t.BODY_HEIGHT / 2 - y0, t.x - x0)         # 이 순간의 위치로 조준을 고정한다
+            angles = [base + math.radians(i * 15) for i in range(-2, 3)]
+
+            def fire():
+                self.cast_pose()
+                for a in angles:
+                    self.spawn_ball(a, turn=0.0)
+            self.warn([self.ray(x0, y0, a) for a in angles], fire)
+        return 3.3, [(k * 1.0, volley) for k in range(3)]
 
     def pattern_rapid(self):
-        """연사: 주인공을 쫓아오는 불덩이를 빠르게 여덟 번."""
+        """조준 연사: 주인공이 있는 곳을 겨눈 선이 뜨고, 잠시 뒤 그 길로 곧게 쏜다 (선이 뜬 뒤에는 조준이 바뀌지 않는다)."""
         def shot():
-            self.cast_pose()
-            self.shoot(random.choice((FIREBALL_LOW, FIREBALL_HIGH)))
-        return 3.6, [(k * 0.45, shot) for k in range(8)]
+            t = self.target()
+            x0, y0 = self.x, self.y + BODY_CENTER
+            a = math.atan2(t.y + t.BODY_HEIGHT / 2 - y0, t.x - x0)
+
+            def fire():
+                self.cast_pose()
+                self.spawn_ball(a, turn=0.0, speed_k=1.15)
+            self.warn([self.ray(x0, y0, a)], fire, lead=0.65)
+        return 4.3, [(k * 0.55, shot) for k in range(7)]
 
     def pattern_thunder_rain(self):
         """번개 비: 방 전체에 번개가 계속 떨어진다 (바닥의 표시를 보고 피한다)."""
@@ -563,36 +615,48 @@ class Necromancer:
         return 3.8, [(0.0, wall), (2.1, wall)]
 
     def pattern_rain(self):
-        """불덩이 비: 하늘에서 불덩이가 곧게 쏟아진다."""
+        """불덩이 비: 하늘에서 떨어질 자리에 빨간 세로선이 먼저 뜨고, 곧이어 불덩이가 곧게 떨어진다."""
         lo, hi = self.room_x_range()
 
         def drop():
-            self.spawn_ball(-math.pi / 2, turn=0.0, speed_k=1.1, x=random.uniform(lo, hi), y=M(11.0))
-        return 3.6, [(0.0, self.cast_pose)] + [(0.3 + k * 0.22, drop) for k in range(14)]
+            x = random.uniform(lo, hi)
+
+            def fire():
+                self.spawn_ball(-math.pi / 2, turn=0.0, speed_k=1.1, x=x, y=M(11.0))
+            self.warn([(x, M(11.0), x, 0.0)], fire, lead=0.7)
+        return 4.4, [(0.3 + k * 0.24, drop) for k in range(14)]
 
     def pattern_burst(self):
-        """원형 폭발: 보스에게서 사방으로 불덩이가 퍼져 나간다 (세 번, 조금씩 어긋나게)."""
+        """원형 폭발: 14갈래 빨간 선이 사방으로 뜨고, 그 길로 불덩이가 퍼져 나간다 (세 번, 조금씩 어긋나게)."""
         def ring(k):
             def run():
-                self.cast_pose()
-                for i in range(14):
-                    self.spawn_ball(i * math.tau / 14 + k * math.tau / 28, turn=0.0, speed_k=0.85)
+                x0, y0 = self.x, self.y + BODY_CENTER
+                angles = [i * math.tau / 14 + k * math.tau / 28 for i in range(14)]
+
+                def fire():
+                    self.cast_pose()
+                    for a in angles:
+                        self.spawn_ball(a, turn=0.0, speed_k=0.85)
+                self.warn([self.ray(x0, y0, a, M(30.0)) for a in angles], fire)
             return run
-        return 2.8, [(k * 0.9, ring(k)) for k in range(3)]
+        return 3.4, [(k * 1.0, ring(k)) for k in range(3)]
 
     def pattern_ground_wave(self):
-        """바닥 파도: 양쪽 끝에서 낮은 불덩이가 번갈아 쓸고 온다 (점프로 넘는다)."""
+        """가로 파도: 그 순간 주인공의 높이에 빨간 가로선이 뜨고, 양쪽 끝에서 번갈아 그 높이로 불덩이가 쓸고 온다."""
         lo, hi = self.room_x_range()
 
         def wave(side):
             def run():
-                self.cast_pose()
-                if side < 0:
-                    self.spawn_ball(0.0, speed_k=1.25, x=lo, y=M(0.9))
-                else:
-                    self.spawn_ball(math.pi, speed_k=1.25, x=hi, y=M(0.9))
+                t = self.target()
+                y = t.y + t.BODY_HEIGHT / 2                                   # 주인공의 몸 가운데 높이에 맞춘다
+                x0, x1 = (lo, hi) if side < 0 else (hi, lo)
+
+                def fire():
+                    self.cast_pose()
+                    self.spawn_ball(0.0 if side < 0 else math.pi, turn=0.0, speed_k=1.25, x=x0, y=y)
+                self.warn([(lo - M(1.0), y, hi + M(1.0), y)], fire, lead=0.8)
             return run
-        return 4.2, [(k * 0.85, wave(-1 if k % 2 == 0 else 1)) for k in range(5)]
+        return 5.3, [(k * 1.0, wave(-1 if k % 2 == 0 else 1)) for k in range(5)]
 
     def start_pattern(self):
         names = ('fan', 'rapid', 'thunder_rain', 'thunder_wall', 'rain', 'burst', 'ground_wave')

@@ -75,4 +75,4 @@ link_face().save(OUT + 'link_face.png')
 link_edge().save(OUT + 'link_edge.png')
 shackle().save(OUT + 'shackle.png')
 shards().save(OUT + 'shards.png')
-Image.new('RGBA', (4, 4), (200, 40, 50, 255)).save(OUT + 'red.png')           # 보스에게 쓰러질 때 화면이 붉게 물드는 용
+Image.new('RGBA', (4, 4), (255, 56, 64, 255)).save(OUT + 'red.png')           # 붉은 번쩍임 · 발악 공격 예고 선용
