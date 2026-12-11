@@ -40,7 +40,7 @@ class Bat(Mob):
     SCALE = 1.1
     HALF_WIDTH = 26.0
     HEIGHT = 32.0
-    MAX_HP = 2
+    MAX_HP = 20
     WALK_SPEED_MPS = FLY_SPEED_MPS
     LEASH_M = 10000.0
     DETECT_M = 10000.0

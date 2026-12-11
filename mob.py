@@ -29,7 +29,7 @@ class Mob:
     FOOT_OFFSET = 43          # 프레임 아래쪽 빈 공간 (도트). 발이 프레임 바닥에서 떠 있는 높이 (그림자를 지운 병사 그림 기준)
     HALF_WIDTH = 16.0         # 피격 판정 반너비 (월드 픽셀). 처음엔 24, 한때 22
     HEIGHT = 48.0             # 피격 판정 높이
-    MAX_HP = 3
+    MAX_HP = 30               # 체력 (플레이어 마법 평타 피해 10 기준으로 3번 맞으면 쓰러진다)
     WALK_SPEED_MPS = 2.6
     DETECT_M = 14.0           # 이 거리 안에 분신이나 주인공이 있으면 눈치채고 움직이기 시작한다
     LEASH_M = 10000.0         # 한 번 눈치챈 뒤에는 거리와 상관없이 계속 쫓아간다 (사실상 무제한)
@@ -86,6 +86,7 @@ class Mob:
             return False
         if self.blocks(group, source):
             self.on_blocked(source)
+            damage_text.spawn(self.x, self.y + self.HEIGHT + 10.0, 0)           # 막혔다: 회색 0
             self.hit_sources.append(source)
             return False
         self.hit_sources.append(source)

@@ -43,7 +43,7 @@ BOSS_INTRO_PAGES = [         # 등장 연출이 끝난 직후 한 번 보여 주
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
-MAX_HP = 45               # 처음 기획은 18 이었으나, 기절 한 번에 거의 쓰러져서 늘렸다 (30 -> 45)
+MAX_HP = 450              # 처음 기획은 18 이었으나 늘렸다 (18 -> 30 -> 45 -> 450: 피해량도 10배로 올려 숫자만 커졌다)
 PHASE2_HP = MAX_HP // 3   # 체력이 1/3 이 되면 곧바로 2페이즈 (기절 중이어도)
 SHEET = 'Resources/boss/Necromancer_creativekind-Sheet.png'
 FRAME_W, FRAME_H = 160, 128
@@ -430,6 +430,7 @@ class Necromancer:
         self.hit_sources.append(source)
         if not self.vulnerable():
             sound.play('block')              # 사슬 보호 중: 통하지 않는다
+            damage_text.spawn(self.x, self.y + HEIGHT + 10.0, 0)           # 막혔다: 회색 0
             return False
         self.hp = max(0, self.hp - damage)
         self.flash = 0.12

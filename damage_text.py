@@ -1,6 +1,6 @@
 """플레이어가 적에게 입힌 피해량을 맞은 자리에 숫자로 띄운다 (위로 떠오르며 사라진다).
 
-피해가 클수록 숫자가 크고 붉어진다: 1 흰색 · 2 노란색 · 3 이상 주황색(큼).
+피해가 클수록 숫자가 크고 붉어진다: 10 흰색 · 20 노란색 · 30 이상 주황색(큼). 막혀서 피해가 없으면 회색 0.
 """
 import random
 
@@ -18,12 +18,14 @@ class DamageText:
         self.x = x + random.uniform(-10.0, 10.0)
         self.y = y
         self.text = str(int(amount)) if float(amount).is_integer() else f'{amount:.1f}'
-        if amount >= 3:
-            self.color, self.size = (255, 150, 70), 0.075
-        elif amount >= 2:
-            self.color, self.size = (255, 224, 110), 0.060
+        if amount <= 0:                                               # 막혔다
+            self.color, self.size = (150, 158, 180), 0.024
+        elif amount >= 30:
+            self.color, self.size = (255, 150, 70), 0.0375
+        elif amount >= 20:
+            self.color, self.size = (255, 224, 110), 0.030
         else:
-            self.color, self.size = (240, 244, 255), 0.048
+            self.color, self.size = (240, 244, 255), 0.024
         self.age = 0.0
 
     def update(self):
@@ -46,6 +48,5 @@ class DamageText:
 
 
 def spawn(x, y, amount):
-    """월드 좌표 (x, 바닥에서의 높이 y) 에 피해량 숫자를 띄운다."""
-    if amount > 0:
-        game_world.add_object(DamageText(x, y, amount), 2)
+    """월드 좌표 (x, 바닥에서의 높이 y) 에 피해량 숫자를 띄운다. amount 가 0 이면 막혔다는 뜻의 회색 0."""
+    game_world.add_object(DamageText(x, y, amount), 2)

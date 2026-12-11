@@ -4,7 +4,7 @@ import camera
 import game_framework
 import game_world
 
-DASH_DAMAGE = 2           # 지나간 길에 있는 적에게 주는 피해
+DASH_DAMAGE = 20          # 지나간 길에 있는 적에게 주는 피해
 TRAIL_HALF_WIDTH = 28.0   # 대시 판정 반너비 (배경 원본 픽셀)
 GHOST_INTERVAL = 0.02     # 잔상을 남기는 간격 (초)
 GHOST_LIFE = 0.30         # 잔상이 사라지는 데 걸리는 시간 (초)

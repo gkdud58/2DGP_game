@@ -28,7 +28,7 @@ class HeavySoldier(Mob):
     FOOT_OFFSET = 3
     HALF_WIDTH = 16.0         # 병사와 같은 판정
     HEIGHT = 48.0
-    MAX_HP = 5
+    MAX_HP = 50
     HURT_TINT = True          # 맞으면 붉게 물든다 (병사와 같은 맞는 느낌)
     WALK_SPEED_MPS = 2.3
     ATTACK_TIME = 1.10

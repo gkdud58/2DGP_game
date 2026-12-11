@@ -23,7 +23,7 @@ CHARGE_SEQUENCE = (0, 0, 0, 1, 1, 2)    # 준비 동작의 몸통 프레임: 뒤
 CHARGE_ORB_MIN = 12.0     # 모이는 구슬 크기: 시작 / 끝
 CHARGE_ORB_MAX = 40.0
 
-EXPLOSION_DAMAGE = 4      # 폭발 피해 (병사 체력 3보다 크다)
+EXPLOSION_DAMAGE = 40     # 폭발 피해 (병사 체력 30보다 크다)
 EXPLOSION_TIME = 0.45     # 폭발이 유지되는 시간 (초)
 EXPLOSION_HALF_M = 1.6    # 폭발 범위 반크기 (m). 처음엔 2.6 이었다
 EXPLOSION_FRAMES = 6

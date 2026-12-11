@@ -21,7 +21,7 @@ class Archer(Mob):
     SHEETS = {'IDLE': (_base + 'Idle.png', 6), 'WALK': (_base + 'Walk.png', 8),
               'ATTACK': (_base + 'Attack03.png', 9), 'HURT': (_base + 'Hurt.png', 4),
               'STUN': (_base + 'Hurt.png', 4), 'DEAD': (_base + 'Death.png', 4)}
-    MAX_HP = 2
+    MAX_HP = 20
     WALK_SPEED_MPS = 2.2
     DETECT_M = 18.0
     ATTACK_TIME = 0.90

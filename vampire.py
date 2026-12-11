@@ -30,7 +30,7 @@ class Vampire(Mob):
     FOOT_OFFSET = 3
     HALF_WIDTH = 16.0         # 병사와 같은 판정
     HEIGHT = 48.0
-    MAX_HP = 3
+    MAX_HP = 30
     WALK_SPEED_MPS = 3.8
     DETECT_M = 14.0
     ATTACK_TIME = ATTACK_TIME

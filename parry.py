@@ -14,7 +14,7 @@ PARRY_SLOWMO = 0.10       # 패링 성공 때 느려지는 시간 (실제 초)
 PARRY_SLOWMO_SCALE = 0.2
 
 WAVE_TIME = 0.35          # 반격 파동이 퍼지는 시간 (초)
-WAVE_DAMAGE = 2
+WAVE_DAMAGE = 20
 WAVE_START_M = 1.3        # 파동 반크기: 시작 (m)
 WAVE_END_M = 3.6          # 파동 반크기: 끝 (m)
 WAVE_FRAMES = 4

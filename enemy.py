@@ -22,7 +22,7 @@ IDLE_FPS = 6.0
 HURT_TIME = 0.35
 DEATH_TIME = 0.6
 RESPAWN_TIME = 1.5        # 허수아비라서 쓰러져도 잠시 뒤 다시 일어난다
-MAX_HP = 3
+MAX_HP = 30
 
 # 적이 피해를 받는 충돌 그룹 (스킬 클래스들이 이 이름으로 자신을 등록한다)
 HIT_GROUPS = ('bolt:enemy', 'dash:enemy', 'explosion:enemy', 'wave:enemy')
