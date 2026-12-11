@@ -9,8 +9,8 @@ import fonts
 import game_framework
 import game_world
 
-LIFE = 0.85               # 숫자가 보이는 시간 (초)
-RISE_PX = 70.0            # 이 시간 동안 떠오르는 높이 (월드 픽셀)
+LIFE = 0.55               # 숫자가 보이는 시간 (초)
+RISE_PX = 28.0            # 이 시간 동안 떠오르는 높이 (월드 픽셀)
 
 
 class DamageText:
@@ -36,7 +36,7 @@ class DamageText:
     def draw(self):
         k = self.age / LIFE
         rise = RISE_PX * (1.0 - (1.0 - k) ** 2)                       # 처음에 빠르게 솟았다가 느려진다
-        fade = 1.0 if k < 0.55 else max(0.0, 1.0 - (k - 0.55) / 0.45)
+        fade = 1.0 if k < 0.45 else max(0.0, 1.0 - (k - 0.45) / 0.55)
         font, size = fonts.get(camera.canvas_h * self.size)
         x = camera.to_screen_x(self.x) - fonts.measure(font, self.text) / 2
         y = camera.to_screen_y(self.y + rise)
