@@ -24,7 +24,7 @@ def get_screen_size():
 screen_w, screen_h = get_screen_size()
 open_canvas(screen_w, screen_h, sync=True, full=True)   # 수직동기화로 부드럽게
 settings.load()
-cursor.install()                                         # 마우스 커서를 검 모양으로
+cursor.install()                                         # 마우스 커서를 물방울 모양으로
 bgm.play()                                              # 창이 뜨자마자 배경음악부터 틀고 시작한다
 game_framework.run(start_mode)
 close_canvas()

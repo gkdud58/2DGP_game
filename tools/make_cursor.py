@@ -1,66 +1,60 @@
-"""마우스 커서 그림(검 모양)을 만든다. 일반 화살표 커서처럼 끝이 왼쪽 위를 향하고, 칼끝이 클릭하는 자리(핫스팟)이다.
-24x24 도트로 그려 2배로 키운다(48x48). 두툼한 칼날(가운데 홈), 금색 가드 · 마구리, 갈색 손잡이. 배경 그림 팔레트와 맞춘 남색 테두리.
-결과: Resources/ui/cursor_sword.png
+"""마우스 커서 그림(물방울 모양)을 만든다. 주인공 머리 옆의 푸른 물방울(Resources/player/flame_drop.png)과 같은 색:
+연한 파랑 테두리 + 진한 파랑 속 + 흰 하이라이트. 뾰족한 끝이 왼쪽 위를 향하고, 그 끝이 클릭 · 조준하는 자리(핫스팟)이다.
+24x24 도트로 그려 2배로 키운다(48x48). 결과: Resources/ui/cursor_drop.png
 """
 import math
 
 from PIL import Image
 
 N = 24
-TIP = (3, 3)                              # 칼끝이 되는 도트 자리 (테두리가 들어갈 자리를 남겨 둔다)
-INK = (12, 16, 32, 255)
-STEEL_L = (214, 228, 246, 255)            # 칼날 빛 받는 면
-STEEL = (150, 170, 202, 255)              # 칼날 몸통
-STEEL_D = (86, 102, 134, 255)             # 칼날 그늘 면
-GOLD = (222, 180, 84, 255)
-GOLD_D = (150, 110, 46, 255)
-GRIP = (112, 70, 52, 255)
-GRIP_D = (74, 46, 38, 255)
+TIP = (3, 3)                              # 물방울 끝이 되는 도트 자리 (바깥 테두리가 들어갈 자리를 남겨 둔다)
+INK = (12, 16, 32, 255)                   # 가장 바깥 어두운 테두리 (밝은 배경에서도 보이게)
+EDGE = (138, 161, 246, 255)               # 연한 파랑 테두리 (flame_drop 과 같은 색)
+FILL = (43, 78, 149, 255)                 # 진한 파랑 속
+FILL_L = (66, 108, 190, 255)              # 속의 밝은 부분 (아래쪽)
+WHITE = (255, 255, 255, 255)
 
 r2 = math.sqrt(2.0)
+LENGTH, RADIUS, CENTER = 19.0, 6.2, 13.0   # 물방울 길이 · 아랫부분 반지름 · 아랫부분 둥근 원의 중심(끝에서의 거리)
 
 
-def part(x, y):
-    """도트 (x, y) 가 검의 어느 부분인지 (None 이면 비어 있음). 칼끝에서 오른쪽 아래로 뻗은 대각선이 칼의 축이다."""
-    u = ((x - TIP[0]) + (y - TIP[1])) / r2        # 칼끝에서 축을 따라 간 거리
-    v = ((x - TIP[0]) - (y - TIP[1])) / r2        # 축에서 옆으로 떨어진 거리 (오른쪽 위 +)
-    if u < 0:
-        return None
-    if u <= 11.5:                                  # 칼날: 끝이 뾰족하고 금방 넓어진다
-        half = min(2.9, 0.55 + 0.42 * u)
-        if abs(v) <= half:
-            if abs(v) <= 0.55:
-                return 'blade_edge'                # 가운데 홈
-            return 'blade_l' if v > 0 else 'blade_d'
-        return None
-    if u <= 13.4 and abs(v) <= 4.9:
-        return 'guard_d' if abs(v) > 3.9 else 'guard'
-    if 13.4 < u <= 17.0 and abs(v) <= 1.25:
-        return 'grip' if int(u) % 2 == 0 else 'grip_d'
-    if 17.0 < u <= 19.6 and abs(v) <= 2.1:
-        return 'pommel'
-    return None
+def inside(x, y):
+    s = ((x - TIP[0]) + (y - TIP[1])) / r2            # 끝에서 축(오른쪽 아래)을 따라 간 거리
+    t = ((x - TIP[0]) - (y - TIP[1])) / r2            # 축에서 옆으로 떨어진 거리
+    if s < 0 or s > CENTER + RADIUS:
+        return False, s, t
+    tangent = CENTER - RADIUS * 0.22                   # 원뿔이 아랫부분 원에 매끈하게 이어지는 자리
+    if s <= tangent:                                   # 끝에서 둥글어지기 전까지: 곡선으로 넓어지는 원뿔
+        half = math.sqrt(max(0.0, RADIUS ** 2 - (tangent - CENTER) ** 2)) * (s / tangent) ** 0.88
+    else:                                              # 아랫부분: 둥근 원
+        half = math.sqrt(max(0.0, RADIUS ** 2 - (s - CENTER) ** 2))
+    return abs(t) <= half + 0.05, s, t
 
-
-COLORS = {'blade_edge': STEEL_L, 'blade_l': STEEL, 'blade_d': STEEL_D, 'guard': GOLD, 'guard_d': GOLD_D,
-          'grip': GRIP, 'grip_d': GRIP_D, 'pommel': GOLD}
 
 art = Image.new('RGBA', (N, N), (0, 0, 0, 0))
-kinds = {(x, y): part(x, y) for x in range(N) for y in range(N)}
-for (x, y), kind in kinds.items():
-    if kind:
-        art.putpixel((x, y), COLORS[kind])
-for (x, y), kind in kinds.items():                 # 바깥에 어두운 테두리
-    if kind:
+mask = {}
+for y in range(N):
+    for x in range(N):
+        ok, s, t = inside(x, y)
+        mask[(x, y)] = (ok, s, t)
+for (x, y), (ok, s, t) in mask.items():
+    if not ok:
         continue
-    for dx in (-1, 0, 1):
-        for dy in (-1, 0, 1):
-            if (dx or dy) and kinds.get((x + dx, y + dy)):
-                art.putpixel((x, y), INK)
-for x in range(N):                                 # 칼날 위쪽 가장자리에 밝은 선 (입체감)
-    for y in range(N):
-        if kinds[(x, y)] == 'blade_l' and not kinds.get((x, y - 1)):
-            art.putpixel((x, y), STEEL_L)
+    edge = any(not mask.get((x + dx, y + dy), (False,))[0] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    if edge:
+        art.putpixel((x, y), EDGE)
+    else:
+        art.putpixel((x, y), FILL_L if s > CENTER + 1.2 else FILL)
+for (x, y), (ok, s, t) in mask.items():                # 바깥 어두운 테두리
+    if ok:
+        continue
+    if any(mask.get((x + dx, y + dy), (False,))[0] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy):
+        art.putpixel((x, y), INK)
+for (x, y), (ok, s, t) in mask.items():                # 하이라이트: 둥근 부분 위쪽(왼쪽) 면의 흰 점들
+    if ok and 9.6 <= s <= 11.6 and -3.6 <= t <= -1.8 and art.getpixel((x, y)) == FILL:
+        art.putpixel((x, y), WHITE)
+    if ok and 13.4 <= s <= 14.4 and -4.2 <= t <= -3.2 and art.getpixel((x, y)) == FILL:
+        art.putpixel((x, y), (190, 208, 252, 255))
 
-art.resize((N * 2, N * 2), Image.NEAREST).save('Resources/ui/cursor_sword.png')
+art.resize((N * 2, N * 2), Image.NEAREST).save('Resources/ui/cursor_drop.png')
 print('tip hotspot', (TIP[0] * 2, TIP[1] * 2))
