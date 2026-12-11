@@ -14,7 +14,7 @@ from background import Background
 from character import Character, MAX_HP, MAX_SOULS
 from clone import Clone
 import ui
-from hud import SoulGauge, HeartBar, GameOverBanner, BossBar, EndingBanner
+from hud import SoulGauge, HeartBar, GameOverBanner, BossBar, BossIntroLine, EndingBanner
 from stage import Stage
 
 STAGE_PATH = 'Resources/map/stage1.json'
@@ -175,6 +175,7 @@ def init():
     game_world.add_object(HeartBar(character), 3)
     if stage.boss_room is not None:
         game_world.add_object(BossBar(stage.boss_room), 3)
+        game_world.add_object(BossIntroLine(stage.boss_room), 3)         # 보스 등장 연출의 대사
         ending_banner = EndingBanner(stage.boss_room)
         game_world.add_object(ending_banner, 3)
     gameover_banner = GameOverBanner(character)

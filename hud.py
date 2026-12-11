@@ -189,6 +189,33 @@ def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
         x += width
 
 
+class BossIntroLine:
+    """보스 등장 연출에서 보스가 하는 말. 포효하는 동안 화면 위쪽에 서서히 나타났다가, 전투가 시작된 직후 사라진다."""
+    LINE = (('\u201c어리석구나. 다시 나의 ', None), ('그림자', (255, 40, 40)), ('가 되어라.\u201d', None))
+    SHOW_AT, FADE_IN = 1.2, 0.6          # 등장 연출이 시작된 뒤 이만큼 지나면 나타나기 시작한다
+    HOLD_UNTIL, FADE_OUT = 3.2, 0.6      # 이 시각까지 머물렀다가 사라진다
+
+    def __init__(self, room):
+        self.room = room
+        self.age = -1.0                  # 등장 연출이 시작되기 전에는 음수
+
+    def update(self):
+        if self.age < 0.0 and self.room.boss.state == 'INTRO':
+            self.age = 0.0
+        if self.age >= 0.0:
+            self.age += game_framework.real_frame_time
+
+    def draw(self):
+        if self.age < self.SHOW_AT:
+            return
+        fade = min(1.0, (self.age - self.SHOW_AT) / self.FADE_IN)
+        if self.age > self.HOLD_UNTIL:
+            fade = min(fade, 1.0 - (self.age - self.HOLD_UNTIL) / self.FADE_OUT)
+        if fade <= 0.0:
+            return
+        draw_segments(self.LINE, camera.canvas_h * 0.80, 0.050, fade)
+
+
 class GameOverBanner:
     """체력이 0이 되면 나오는 패배 화면. 재시작을 빨리 할 수 있게 오래 끌지 않는다.
 
