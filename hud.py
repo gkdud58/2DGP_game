@@ -191,14 +191,16 @@ def draw_segments(segments, y, size_frac, fade, normal=(236, 243, 255)):
 
 class BossIntroLine:
     """보스 등장 연출에서 보스가 하는 말: 보스 머리 위의 말풍선. 포효하는 동안 서서히 나타났다가, 전투가 시작된 직후 사라진다."""
-    LINE = (('어리석구나. 다시 나의 ', None), ('그림자', (255, 90, 90)), ('가 되어라.', None))
-    SHOW_AT, FADE_IN = 1.2, 0.4          # 등장 연출이 시작된 뒤 이만큼 지나면 나타나기 시작한다
-    HOLD_UNTIL, FADE_OUT = 3.2, 0.5      # 이 시각까지 머물렀다가 사라진다
+    LINE = (('어리석구나.', None),)
+    FADE_IN, FADE_OUT = 0.4, 0.5
     images = None
 
     def __init__(self, room):
         if BossIntroLine.images is None:
             BossIntroLine.images = {n: load_image(f'Resources/ui/speech_{n}.png') for n in ('l', 'm', 'r', 'tail')}
+        from boss import INTRO_BURST_AT, INTRO_TIME           # boss.py 가 hud.py 를 불러오므로 쓸 때 불러온다
+        self.show_at = INTRO_BURST_AT - 0.5                   # 붉은 폭발이 터지기 직전부터 나타난다
+        self.hold_until = INTRO_TIME + 0.4                    # 전투가 시작된 직후까지 머문다
         self.room = room
         self.age = -1.0                  # 등장 연출이 시작되기 전에는 음수
 
@@ -209,11 +211,11 @@ class BossIntroLine:
             self.age += game_framework.real_frame_time
 
     def draw(self):
-        if self.age < self.SHOW_AT:
+        if self.age < self.show_at:
             return
-        fade = min(1.0, (self.age - self.SHOW_AT) / self.FADE_IN)
-        if self.age > self.HOLD_UNTIL:
-            fade = min(fade, 1.0 - (self.age - self.HOLD_UNTIL) / self.FADE_OUT)
+        fade = min(1.0, (self.age - self.show_at) / self.FADE_IN)
+        if self.age > self.hold_until:
+            fade = min(fade, 1.0 - (self.age - self.hold_until) / self.FADE_OUT)
         if fade <= 0.0:
             return
         w, h = camera.canvas_w, camera.canvas_h
