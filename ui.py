@@ -60,6 +60,18 @@ def draw_text(text, korean, cx, cy, frac, color, shadow=True):
     font.draw(x, cy, text, color)
 
 
+UI_TEXT_K = 0.7           # 버튼 · 설정 창 · 정보 창 글씨 크기 배율 (1 이 처음 크기)
+
+
+def _t(text, korean, cx, cy, frac, color, shadow=True):
+    """버튼 · 창 글씨용: 글씨 크기에 UI_TEXT_K 를 곱해서 그린다."""
+    draw_text(text, korean, cx, cy, frac * UI_TEXT_K, color, shadow)
+
+
+def _tl(text, korean, x, cy, frac, color, shadow=True):
+    draw_text_left(text, korean, x, cy, frac * UI_TEXT_K, color, shadow)
+
+
 def dim(opacity):
     """화면 전체를 어둡게 한다."""
     images['dark'].opacify(opacity)
@@ -92,7 +104,7 @@ class Button:
         text, korean = label(self.key)
         drop = self.h * 0.05 if self.hovered else 0.0           # 눌린 모양: 글자도 조금 내려간다
         color = (255, 255, 255) if self.hovered else (205, 220, 245)
-        draw_text(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.032, color)
+        _t(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.032, color)
 
 
 MOUSE_EVENTS = (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP)
@@ -162,7 +174,7 @@ def draw_panel(title_key):
     pw, ph = panel_size()
     images['panel'].draw(w / 2, h / 2, pw, ph)
     text, korean = label(title_key)
-    draw_text(text, korean, w / 2, h / 2 + ph * 0.36, 0.045, (225, 235, 255))
+    _t(text, korean, w / 2, h / 2 + ph * 0.36, 0.045, (225, 235, 255))
     return pw, ph
 
 
@@ -223,8 +235,8 @@ class SettingsPanel:
         for slider in self.sliders:
             slider.draw(k)
             text, korean = label(slider.key)
-            draw_text(text, korean, w / 2 - pw * 0.30, slider.cy - h * 0.012, 0.029, (205, 220, 245), shadow=False)
-            draw_text(f'{round(slider.get() * 100)}%', False, slider.x1 + pw * 0.075, slider.cy - h * 0.012,
+            _t(text, korean, w / 2 - pw * 0.30, slider.cy - h * 0.012, 0.029, (205, 220, 245), shadow=False)
+            _t(f'{round(slider.get() * 100)}%', False, slider.x1 + pw * 0.075, slider.cy - h * 0.012,
                       0.027, (170, 200, 245), shadow=False)
         for button in self.buttons:
             button.draw()
@@ -269,34 +281,34 @@ class InfoPanel:
     def heading(self, text, y):
         w, h = camera.canvas_w, camera.canvas_h
         pw = h * 0.96
-        draw_text(text, True, w / 2, y, 0.028, (150, 200, 255), shadow=False)
+        _t(text, True, w / 2, y, 0.028, (150, 200, 255), shadow=False)
         line = h * 0.0035
         for side in (-1, 1):                                   # 제목 양옆의 가는 줄
             width = pw * 0.30
-            images['gray'].draw(w / 2 + side * (pw * 0.075 + fonts.text_width(text, fonts.get(h * 0.028)[1]) / 2 + width / 2),
+            images['gray'].draw(w / 2 + side * (pw * 0.075 + fonts.text_width(text, fonts.get(h * 0.028 * UI_TEXT_K)[1]) / 2 + width / 2),
                                 y + h * 0.012, width, max(1, line))
 
     def draw(self):
         w, h = camera.canvas_w, camera.canvas_h
         pw = h * 0.96
         images['panel'].draw(w / 2, h / 2, pw, h * 0.88)
-        draw_text(label('info')[0], True, w / 2, h * 0.885, 0.045, (225, 235, 255))
+        _t(label('info')[0], True, w / 2, h * 0.885, 0.045, (225, 235, 255))
         key_x = w / 2 - pw * 0.40
         desc_x = w / 2 - pw * 0.17
         self.heading('조작', h * 0.805)
         y = h * 0.745
         for keys, desc in CONTROLS:
-            draw_text_left(keys, True, key_x, y, 0.025, (255, 222, 140), shadow=False)
-            draw_text_left(desc, True, desc_x, y, 0.024, (222, 232, 248), shadow=False)
+            _tl(keys, True, key_x, y, 0.025, (255, 222, 140), shadow=False)
+            _tl(desc, True, desc_x, y, 0.024, (222, 232, 248), shadow=False)
             y -= h * 0.043
         self.heading('목표', h * 0.385)
         y = h * 0.335
         for line in GOAL:
-            draw_text(line, True, w / 2, y, 0.024, (222, 232, 248), shadow=False)
+            _t(line, True, w / 2, y, 0.024, (222, 232, 248), shadow=False)
             y -= h * 0.040
         y = h * 0.245
         for line in CREDITS:
-            draw_text(line, True, w / 2, y, 0.022, (130, 150, 185), shadow=False)
+            _t(line, True, w / 2, y, 0.022, (130, 150, 185), shadow=False)
             y -= h * 0.042
         for button in self.buttons:
             button.draw()
