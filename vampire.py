@@ -26,6 +26,7 @@ class Vampire(Mob):
               'STUN': (_base + 'idle.png', 6), 'DEAD': (_base + 'death.png', 14)}
     FRAME_W = FRAME_H = 32
     SCALE = 3.05              # 병사(2.7)와 같은 키로 보이도록 (흡혈귀 몸 16.3도트 x 3.05)
+    HURT_TINT = True          # 맞으면 붉게 물든다 (병사와 같은 맞는 느낌)
     FOOT_OFFSET = 3
     HALF_WIDTH = 16.0         # 병사와 같은 판정
     HEIGHT = 48.0

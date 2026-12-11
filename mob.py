@@ -7,6 +7,7 @@
 from collections import deque
 
 from pico2d import load_image
+from sdl2 import SDL_SetTextureColorMod
 
 import camera
 import game_framework
@@ -41,6 +42,7 @@ class Mob:
     ATTACK_TIME = 0.6         # 공격 동작 전체 시간 (초)
     ATTACK_COOLDOWN = 1.2     # 한 번 공격한 뒤 다음 공격까지
     DROPS_SOUL = True
+    HURT_TINT = False         # True 면 맞았을 때 몸이 빨갛게 물든다 (병사는 맞은 그림 자체가 붉어서 필요 없다)
     frozen = False            # True 면 움직이지 않는다 (연출 중)
     fade = 1.0                # 그릴 때의 불투명도 (연출에서 소멸할 때 줄어든다)
 
@@ -200,7 +202,14 @@ class Mob:
         flip = 'h' if self.facing < 0 else ''
         image = type(self).images[self.state]
         image.opacify(self.fade)
+        tinted = self.HURT_TINT and self.state == 'HURT'
+        if tinted:
+            left = max(0.0, 1.0 - self.timer / self.HURT_TIME)                    # 맞은 순간이 가장 붉고 점점 돌아온다
+            lower = int(255 - 185 * left)
+            SDL_SetTextureColorMod(image.texture, 255, lower, lower)
         image.clip_composite_draw(
             self.frame_index() * self.FRAME_W, 0, self.FRAME_W, self.FRAME_H, 0, flip,
             camera.to_screen_x(self.x), screen_y, w, h)
+        if tinted:
+            SDL_SetTextureColorMod(image.texture, 255, 255, 255)
         image.opacify(1.0)
