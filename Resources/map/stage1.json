@@ -95,8 +95,8 @@
       "portals": [477, 497],
       "camera_lock": {"center": 487},
       "platforms": [
-        {"x": [477, 482], "height": 2.2},
-        {"x": [492, 497], "height": 2.2}
+        {"x": [477, 482], "height": 3.0},
+        {"x": [492, 497], "height": 3.0}
       ]
     }
   ]
