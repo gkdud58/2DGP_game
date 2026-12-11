@@ -391,12 +391,22 @@ class BossBar:
         self.hold = 0.0
         self.last_ratio = 1.0
 
+    def desperate(self):
+        return self.room.boss.state == 'DESPERATE'
+
     def ratio(self):
-        return max(0.0, self.room.boss.hp / boss_max_hp())
+        boss = self.room.boss
+        if self.desperate():                           # 발악 중에는 체력 대신 버텨야 하는 남은 시간을 보여 준다
+            from boss import DESPERATE_TIME
+            return max(0.0, 1.0 - boss.timer / DESPERATE_TIME)
+        return max(0.0, boss.hp / boss_max_hp())
 
     def update(self):
         dt = game_framework.real_frame_time
         ratio = self.ratio()
+        if self.desperate():                           # 시간이 줄어드는 막대: 뒤늦게 줄어드는 흰 막대는 쓰지 않는다
+            self.lag = self.last_ratio = ratio
+            return
         if ratio < self.last_ratio - 1e-6:             # 체력이 깎였다: 흰 막대는 이전 값에 머문다
             self.hold = self.LAG_HOLD
         self.last_ratio = ratio
@@ -434,7 +444,11 @@ class BossBar:
         if lag_w > fill_w:
             put(img['boss_lag'], slot_x0 + fill_w, lag_w - fill_w, slot_y, slot_h)     # 방금 깎인 부분: 흰색
         if fill_w > 0:
+            if self.desperate():                                # 발악 중의 막대는 주황색으로 (체력이 아니라 남은 시간)
+                SDL_SetTextureColorMod(img['boss_fill'].texture, 255, 170, 70)
             put(img['boss_fill'], slot_x0, fill_w, slot_y, slot_h)
+            if self.desperate():
+                SDL_SetTextureColorMod(img['boss_fill'].texture, *BOSS_TINT['boss_fill'])
         put(img['boss_frame_left'], 0, cap, 0, frame_h)
         put(img['boss_frame_right'], total - cap, cap, 0, frame_h)
         for k in range(tiles):

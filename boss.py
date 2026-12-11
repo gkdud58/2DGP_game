@@ -40,6 +40,11 @@ BOSS_INTRO_PAGES = [         # 등장 연출이 끝난 직후 한 번 보여 주
     {'art': 'boss_bats', 'lines': [('네크로맨서가 말 안 듣는 박쥐 때문에', 'gold'), ('요즘 고생한다고 합니다', 'gold')]},
     {'art': 'boss_goal', 'lines': [('보스의 실드를 부수고', 'gold'), ('보스를 처치하세요!', 'gold')]},
 ]
+# ---- 발악 (체력이 0 이 된 뒤): 20초 동안 박쥐 없이 여러 패턴으로 몰아붙이다가 스스로 쓰러진다 ----
+DESPERATE_TIME = 20.0     # 발악이 이어지는 시간 (초)
+DESPERATE_START = 1.2     # 포효가 끝나고 첫 패턴이 나오기까지
+DESPERATE_GAP = 0.9       # 패턴과 패턴 사이에 숨 쉴 틈
+DESPERATE_LAST_START = 1.8    # 끝나기 이만큼 전부터는 새 패턴을 시작하지 않는다
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
@@ -118,6 +123,7 @@ class Fireball:
     """
     images = None
     damage = 1
+    speed_k = 1.0                                       # 속도 배율 (발악 패턴에서 달라진다)
 
     def __init__(self, x, y, target, turn_rate):
         if Fireball.images is None:
@@ -152,7 +158,7 @@ class Fireball:
             diff = (want - self.angle + math.pi) % math.tau - math.pi        # -pi ~ pi
             step = self.turn_rate * dt
             self.angle += max(-step, min(step, diff))                          # 조금씩만 돈다
-        speed = camera.meters(FIREBALL_SPEED_M) * dt
+        speed = camera.meters(FIREBALL_SPEED_M * self.speed_k) * dt
         self.x += math.cos(self.angle) * speed
         self.y += math.sin(self.angle) * speed
         self.dir = 1 if math.cos(self.angle) >= 0 else -1
@@ -432,11 +438,13 @@ class Necromancer:
             sound.play('block')              # 사슬 보호 중: 통하지 않는다
             damage_text.spawn(self.x, self.y + HEIGHT + 10.0, 0)           # 막혔다: 회색 0
             return False
+        if self.state == 'DESPERATE':
+            return False                     # 발악 중에는 피해가 들어가지 않는다 (시간이 지나면 스스로 쓰러진다)
         self.hp = max(0, self.hp - damage)
         self.flash = 0.12
         damage_text.spawn(self.x, self.y + HEIGHT + 10.0, damage)          # 입힌 피해량 표시
         if self.hp <= 0:
-            self.begin_dying()
+            self.begin_desperation()          # 체력이 다 떨어졌다: 바로 죽지 않고 마지막 발악
         elif self.hp <= PHASE2_HP and self.phase == 1:
             self.enter_phase2()              # 기절 시간이 남아 있어도 바로 끊고 2페이즈
         return True
@@ -473,6 +481,152 @@ class Necromancer:
         self.player.frozen = False                                # 연출이 끝나면 다시 움직일 수 있다
         self.state, self.timer = 'IDLE', 0.0
         hint_mode.show_pages_once('boss_intro', BOSS_INTRO_PAGES)   # 박쥐 이야기 -> E -> 실드를 부수고 처치하라 (처음 한 번)
+
+    # ---- 발악 ----
+    def begin_desperation(self):
+        """체력이 0 이 되면 바로 죽지 않고 마지막 발악을 한다: 박쥐 없이 여러 패턴으로 20초 동안 몰아붙이고, 시간이 지나면 스스로 쓰러진다."""
+        self.state, self.timer = 'DESPERATE', 0.0
+        self.chains = 0
+        self.clear_minions()
+        self.shots.clear()
+        self.pat = None
+        self.pat_events = []
+        self.pat_t = 0.0
+        self.pat_len = 0.0
+        self.last_pat = None
+        self.next_pat_at = DESPERATE_START
+        self.cast_anim = 0.0
+        sound.play('boss_roar')
+        game_framework.slow_motion(0.5, 0.25)                    # 쓰러뜨린 순간을 잠깐 느리게
+        cutscene.clear_attacks()
+
+    def spawn_ball(self, angle, turn=0.0, speed_k=1.0, x=None, y=None):
+        """발악 패턴용 불덩이: 방향(angle)을 정해서 쏜다. turn 이 0 이면 곧게 날아간다."""
+        ball = Fireball(self.x if x is None else x, self.y + BODY_CENTER if y is None else y, self.player, turn)
+        ball.angle = angle
+        ball.dir = 1 if math.cos(angle) >= 0 else -1
+        ball.speed_k = speed_k
+        ball.player_ref = self.player
+        game_world.add_object(ball, 2)
+        return ball
+
+    def cast_pose(self):
+        self.cast_anim = CAST_TIME['CAST']                       # 시전 동작을 한 번 보여 준다
+        sound.play('flame_fire')
+
+    def room_x_range(self):
+        return M(ROOM_MIN_M + 1.0), M(ROOM_MAX_M - 1.0)
+
+    # 패턴: (전체 길이, [(시작 후 시각, 할 일), ...]) 를 돌려준다
+    def pattern_fan(self):
+        """조준 부채꼴: 주인공 쪽으로 불덩이 5개를 부채꼴로 세 번 쏜다."""
+        def volley():
+            self.cast_pose()
+            t = self.target()
+            base = math.atan2(t.y + t.BODY_HEIGHT / 2 - (self.y + BODY_CENTER), t.x - self.x)
+            for i in range(-2, 3):
+                self.spawn_ball(base + math.radians(i * 15), turn=0.45)
+        return 2.8, [(k * 0.9, volley) for k in range(3)]
+
+    def pattern_rapid(self):
+        """연사: 주인공을 쫓아오는 불덩이를 빠르게 여덟 번."""
+        def shot():
+            self.cast_pose()
+            self.shoot(random.choice((FIREBALL_LOW, FIREBALL_HIGH)))
+        return 3.6, [(k * 0.45, shot) for k in range(8)]
+
+    def pattern_thunder_rain(self):
+        """번개 비: 방 전체에 번개가 계속 떨어진다 (바닥의 표시를 보고 피한다)."""
+        lo, hi = self.room_x_range()
+
+        def strike(k):
+            def run():
+                x = self.player.x + random.uniform(-M(1.5), M(1.5)) if k % 3 == 0 else random.uniform(lo, hi)
+                game_world.add_object(ThunderStrike(max(lo, min(hi, x))), 2)
+            return run
+        return 4.2, [(k * 0.3, strike(k)) for k in range(12)]
+
+    def pattern_thunder_wall(self):
+        """번개 벽: 방을 가로지르는 번개가 두 번 떨어진다. 빈틈(약 7m)으로 들어가서 피한다."""
+        lo, hi = self.room_x_range()
+
+        def wall():
+            self.cast_pose()
+            gap = random.uniform(lo + M(4), hi - M(4))
+            x = lo
+            while x <= hi:
+                if abs(x - gap) > M(3.5):
+                    game_world.add_object(ThunderStrike(x), 2)
+                x += M(THUNDER_SPACING_M)
+        return 3.2, [(0.0, wall), (1.7, wall)]
+
+    def pattern_rain(self):
+        """불덩이 비: 하늘에서 불덩이가 곧게 쏟아진다."""
+        lo, hi = self.room_x_range()
+
+        def drop():
+            self.spawn_ball(-math.pi / 2, turn=0.0, speed_k=1.1, x=random.uniform(lo, hi), y=M(11.0))
+        return 3.6, [(0.0, self.cast_pose)] + [(0.3 + k * 0.22, drop) for k in range(14)]
+
+    def pattern_burst(self):
+        """원형 폭발: 보스에게서 사방으로 불덩이가 퍼져 나간다 (세 번, 조금씩 어긋나게)."""
+        def ring(k):
+            def run():
+                self.cast_pose()
+                for i in range(14):
+                    self.spawn_ball(i * math.tau / 14 + k * math.tau / 28, turn=0.0, speed_k=0.85)
+            return run
+        return 2.8, [(k * 0.9, ring(k)) for k in range(3)]
+
+    def pattern_ground_wave(self):
+        """바닥 파도: 양쪽 끝에서 낮은 불덩이가 번갈아 쓸고 온다 (점프로 넘는다)."""
+        lo, hi = self.room_x_range()
+
+        def wave(side):
+            def run():
+                self.cast_pose()
+                if side < 0:
+                    self.spawn_ball(0.0, speed_k=1.25, x=lo, y=M(0.9))
+                else:
+                    self.spawn_ball(math.pi, speed_k=1.25, x=hi, y=M(0.9))
+            return run
+        return 4.2, [(k * 0.85, wave(-1 if k % 2 == 0 else 1)) for k in range(5)]
+
+    def start_pattern(self):
+        names = ('fan', 'rapid', 'thunder_rain', 'thunder_wall', 'rain', 'burst', 'ground_wave')
+        choices = [n for n in names if n != self.last_pat]
+        self.last_pat = random.choice(choices)
+        self.pat = self.last_pat
+        self.pat_len, events = getattr(self, 'pattern_' + self.pat)()
+        self.pat_events = sorted(events, key=lambda e: e[0])
+        self.pat_t = 0.0
+
+    def update_desperate(self, dt):
+        t = self.timer
+        camera.shake = 4.0 * max(0.0, 1.0 - t / 1.0)             # 포효할 때 잠깐 흔들린다
+        self.cast_anim = max(0.0, self.cast_anim - dt)
+        center = M(CENTER_M)                                    # 방 가운데로 이동해서 버틴다
+        self.x += max(-M(6.0) * dt, min(M(6.0) * dt, center - self.x))
+        self.facing = 1 if self.player.x > self.x else -1
+        if t >= DESPERATE_TIME:
+            self.end_desperation()
+            return
+        if self.pat is None:
+            if t >= self.next_pat_at and DESPERATE_TIME - t > DESPERATE_LAST_START:
+                self.start_pattern()
+            return
+        self.pat_t += dt
+        while self.pat_events and self.pat_events[0][0] <= self.pat_t:
+            self.pat_events.pop(0)[1]()
+        if self.pat_t >= self.pat_len:
+            self.pat = None
+            self.next_pat_at = t + DESPERATE_GAP
+
+    def end_desperation(self):
+        """20초를 버텼다: 보스가 스스로 쓰러진다 (승리 연출로 이어진다)."""
+        camera.shake = 0.0
+        cutscene.clear_attacks()
+        self.begin_dying()
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0
@@ -608,6 +762,9 @@ class Necromancer:
                 self.room.on_boss_dead()
                 game_world.remove_object(self)
             return
+        if self.state == 'DESPERATE':
+            self.update_desperate(dt)
+            return
         if self.state == 'INTRO':
             camera.shake = 1.0 + 5.0 * self.intro_burst()             # 계속 으르렁 떨리다가 폭발할 때 크게 흔들린다
             if self.timer >= INTRO_TIME:
@@ -699,6 +856,11 @@ class Necromancer:
         if s == 'SUMMON':
             frames = ROWS['SUMMON'][1]
             return 'SUMMON', min(int(self.timer / SUMMON_TIME * frames), frames - 1)
+        if s == 'DESPERATE':                               # 불덩이 · 번개를 부를 때만 시전 동작, 그 밖에는 대기 동작
+            if self.cast_anim > 0.0:
+                frames = ROWS['CAST'][1]
+                return 'CAST', min(int((1.0 - self.cast_anim / CAST_TIME['CAST']) * frames), frames - 1)
+            return 'IDLE', int(self.age * 8) % ROWS['IDLE'][1]
         if s == 'STUN':
             return 'HURT', 0 if self.flash <= 0.0 else 1
         if s == 'DYING' and self.timer < DYING_STUN:         # 쓰러지는 순간: 그 자리에서 넉백 상태 (기절 때와 같은 맞은 모습)
@@ -788,9 +950,9 @@ class Necromancer:
             Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
             Necromancer.ground_shadow.opacify(1.0)
         tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
-        angry = self.state == 'INTRO'
+        angry = self.state in ('INTRO', 'DESPERATE')
         if angry:                                                                # 화난 보스: 몸이 붉게 달아올랐다 식기를 반복한다
-            heat = 0.30 + 0.70 * self.intro_burst() + 0.20 * math.sin(self.age * 14.0)
+            heat = (0.30 + 0.70 * self.intro_burst() if self.state == 'INTRO' else 0.55) + 0.20 * math.sin(self.age * 14.0)
             low = int(255 - 150 * max(0.0, min(1.0, heat)))
             SDL_SetTextureColorMod(Necromancer.image.texture, 255, low, low)
         Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
