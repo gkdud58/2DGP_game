@@ -3,6 +3,8 @@
 월드 좌표: x는 배경 원본 픽셀, y는 바닥에서의 높이.
 카메라는 주인공을 따라가며, 주인공은 화면 가운데에 온다.
 """
+import random
+
 from pico2d import get_canvas_width, get_canvas_height
 
 import game_framework
@@ -27,10 +29,14 @@ scale = 1.0           # 월드 1픽셀이 화면에서 차지하는 픽셀 수
 px_per_m = PX_PER_M   # 1m 가 월드 좌표로 몇 픽셀인가 (상수)
 canvas_w = 0
 canvas_h = 0
+shake = 0.0           # 화면이 좌우로 흔들리는 세기 (월드 픽셀). 보스 등장 연출 등에서 쓴다
+_base_x = 0.0         # 흔들림을 빼고 카메라가 있어야 할 자리
+_last_x = 0.0
 
 
 def init():
-    global scale, canvas_w, canvas_h
+    global scale, canvas_w, canvas_h, shake
+    shake = 0.0
     canvas_w = get_canvas_width()
     canvas_h = get_canvas_height()
     scale = canvas_h / WORLD_VIEW_H
@@ -54,12 +60,16 @@ def to_world(screen_x, screen_y):
 
 
 def follow(world_x):
-    """카메라를 갱신한다. 고정 중이면 주인공을 무시하고 고정 위치로 부드럽게 이동한다."""
-    global x
+    """카메라를 갱신한다. 고정 중이면 주인공을 무시하고 고정 위치로 부드럽게 이동한다. shake 가 0 보다 크면 좌우로 흔들린다."""
+    global x, _base_x, _last_x
+    if x != _last_x:                    # 다른 곳에서 카메라를 직접 옮겼다 (이동 치트 등): 그 자리를 기준으로 삼는다
+        _base_x = x
     if locked:
-        x += (lock_x - x) * min(1.0, LOCK_SMOOTH * game_framework.real_frame_time)
+        _base_x += (lock_x - _base_x) * min(1.0, LOCK_SMOOTH * game_framework.real_frame_time)
     else:
-        x = world_x
+        _base_x = world_x
+    x = _base_x + (random.uniform(-shake, shake) if shake > 0.0 else 0.0)
+    _last_x = x
 
 
 def lock(center_x):

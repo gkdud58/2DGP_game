@@ -61,6 +61,7 @@ FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 STUN_PERCH_M = 4.5        # 기절하면 순간이동해서 서 있는 곳: 방 가운데 발판의 높이 (stage1.json 의 보스방 가운데 발판과 같다)
 TP_OUT, TP_IN = 0.22, 0.28    # 순간이동: 사라지는 시간 / 나타나는 시간 (초). 이 동안은 공격이 통하지 않는다
 INTRO_TIME = 2.8
+INTRO_BURST_AT = 1.32     # 등장 연출에서 지팡이 끝의 붉은 폭발이 터지는 순간 (SUMMON 줄의 9번째 프레임)
 STUN_TIME = 4.0
 DYING_TIME = 3.0          # 사망 애니메이션(보스 그림의 DEAD 줄: 점점 흩어짐)을 재생하는 시간 = 승리 연출의 첫 장면
 WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
@@ -452,8 +453,24 @@ class Necromancer:
 
     # ---- 시작과 끝 ----
     def begin_intro(self):
+        """등장 연출: 문이 닫히면 주인공은 움직일 수 없고, 보스가 지팡이를 들어 올려 포효한다 (붉은 폭발 + 화면 떨림)."""
         self.state, self.timer = 'INTRO', 0.0
+        self.facing = -1 if self.player.x < self.x else 1
+        p = self.player
+        p.frozen = True
+        p.pressed_keys.clear()
+        p.refresh_move()
+        p.face_dir = 1 if self.x > p.x else -1                   # 주인공도 보스를 바라본다
         sound.play('boss_roar')
+
+    def intro_burst(self):
+        """등장 연출의 폭발 세기 (0~1): 폭발이 터지는 순간이 가장 세다."""
+        return max(0.0, 1.0 - abs(self.timer - INTRO_BURST_AT) / 0.75)
+
+    def end_intro(self):
+        camera.shake = 0.0
+        self.player.frozen = False                                # 연출이 끝나면 다시 움직일 수 있다
+        self.state, self.timer = 'IDLE', 0.0
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0
@@ -592,8 +609,9 @@ class Necromancer:
                 game_world.remove_object(self)
             return
         if self.state == 'INTRO':
+            camera.shake = 1.0 + 5.0 * self.intro_burst()             # 계속 으르렁 떨리다가 폭발할 때 크게 흔들린다
             if self.timer >= INTRO_TIME:
-                self.state, self.timer = 'IDLE', 0.0
+                self.end_intro()
             return
         if self.state == 'STUN':
             if self.timer >= STUN_TIME:
@@ -783,13 +801,21 @@ class Necromancer:
             Necromancer.ground_shadow.draw(camera.to_screen_x(self.x), camera.to_screen_y(3.0), width, width * 0.25)
             Necromancer.ground_shadow.opacify(1.0)
         tilt = -max(-1.0, min(1.0, self.vx / M(4.0))) * 0.16 if self.state not in ('STUN', 'DYING') else 0.0   # 움직이는 쪽으로 몸을 기울인다
+        angry = self.state == 'INTRO'
+        if angry:                                                                # 화난 보스: 몸이 붉게 달아올랐다 식기를 반복한다
+            heat = 0.30 + 0.70 * self.intro_burst() + 0.20 * math.sin(self.age * 14.0)
+            low = int(255 - 150 * max(0.0, min(1.0, heat)))
+            SDL_SetTextureColorMod(Necromancer.image.texture, 255, low, low)
         Necromancer.image.clip_composite_draw(frame * FRAME_W, src_y, FRAME_W, FRAME_H, tilt, flip, sx, sy, w, h)
+        if angry:
+            SDL_SetTextureColorMod(Necromancer.image.texture, 255, 255, 255)
         Necromancer.image.opacify(1.0)
         if self.chains > 0 and self.state not in ('DYING', 'DEAD', 'SLEEP'):   # 사슬이 있는 동안 붉은 보호막
             alpha = (0.15 + 0.06 * math.sin(self.age * 4)) * (1.0 - 0.3 * self.arc_stage())     # 얇은 막. 부서질수록 더 옅어진다
-            Necromancer.shield.opacify(alpha)
+            flare = self.intro_burst() if self.state == 'INTRO' else 0.0                          # 등장 폭발 때 보호막이 번쩍 부푼다
+            Necromancer.shield.opacify(min(1.0, alpha + 0.35 * flare))
             f = int(self.age * 6) % 3
-            size = SHIELD_SIZE * camera.scale
+            size = SHIELD_SIZE * camera.scale * (1.0 + 0.3 * flare)
             Necromancer.shield.clip_draw(f * 64, 0, 64, 64, sx, camera.to_screen_y(self.y + BODY_CENTER), size, size)
             Necromancer.shield.opacify(1.0)
         self.draw_chains()
