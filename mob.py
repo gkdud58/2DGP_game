@@ -10,6 +10,7 @@ from pico2d import load_image
 from sdl2 import SDL_SetTextureColorMod
 
 import camera
+import damage_text
 import game_framework
 import game_world
 import level
@@ -90,6 +91,7 @@ class Mob:
         self.hit_sources.append(source)
         self.hp -= damage
         self.timer = 0.0
+        damage_text.spawn(self.x, self.y + self.HEIGHT + 10.0, damage)      # 입힌 피해량 표시
         if self.hp <= 0:
             self.state = 'DEAD'
             sound.play('enemy_die')

@@ -3,6 +3,7 @@ from collections import deque
 from pico2d import load_image
 
 import camera
+import damage_text
 import game_framework
 import game_world
 from clone import Clone
@@ -69,6 +70,7 @@ class Dummy:
         self.hit_sources.append(source)
         self.hp -= damage
         self.timer = 0.0
+        damage_text.spawn(self.x, 100.0, damage)
         self.state = 'DEAD' if self.hp <= 0 else 'HURT'
         if self.state == 'DEAD':          # 쓰러지면 혼 구슬이 나온다
             game_world.add_object(SoulOrb(self.x, 35.0, self.player), 2)

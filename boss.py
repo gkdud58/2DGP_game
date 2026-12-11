@@ -17,6 +17,7 @@ from sdl2 import SDL_SetTextureBlendMode, SDL_SetTextureColorMod, SDL_BLENDMODE_
 import bgm
 import camera
 import cutscene
+import damage_text
 import game_framework
 import game_world
 import hint_mode
@@ -432,6 +433,7 @@ class Necromancer:
             return False
         self.hp = max(0, self.hp - damage)
         self.flash = 0.12
+        damage_text.spawn(self.x, self.y + HEIGHT + 10.0, damage)          # 입힌 피해량 표시
         if self.hp <= 0:
             self.begin_dying()
         elif self.hp <= PHASE2_HP and self.phase == 1:
