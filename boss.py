@@ -61,7 +61,7 @@ FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 STUN_PERCH_M = 4.5        # 기절하면 순간이동해서 서 있는 곳: 방 가운데 발판의 높이 (stage1.json 의 보스방 가운데 발판과 같다)
 TP_OUT, TP_IN = 0.22, 0.28    # 순간이동: 사라지는 시간 / 나타나는 시간 (초). 이 동안은 공격이 통하지 않는다
 INTRO_TIME = 2.8
-INTRO_BURST_AT = 1.32     # 등장 연출에서 지팡이 끝의 붉은 폭발이 터지는 순간 (SUMMON 줄의 9번째 프레임)
+INTRO_BURST_AT = INTRO_TIME * 8 / 13    # 등장 연출에서 지팡이 끝의 붉은 폭발이 터지는 순간 (시전 CAST 줄 13칸 중 9번째 프레임)
 STUN_TIME = 4.0
 DYING_TIME = 3.0          # 사망 애니메이션(보스 그림의 DEAD 줄: 점점 흩어짐)을 재생하는 시간 = 승리 연출의 첫 장면
 WIN_DELAY = 1.2           # 쓰러진 뒤 엔딩 문구가 나올 때까지
@@ -453,7 +453,7 @@ class Necromancer:
 
     # ---- 시작과 끝 ----
     def begin_intro(self):
-        """등장 연출: 문이 닫히면 주인공은 움직일 수 없고, 보스가 지팡이를 들어 올려 포효한다 (붉은 폭발 + 화면 떨림)."""
+        """등장 연출: 문이 닫히면 주인공은 움직일 수 없고, 보스가 지팡이를 높이 들고 포효한다 (시전 줄의 붉은 폭발 + 화면 떨림)."""
         self.state, self.timer = 'INTRO', 0.0
         self.facing = -1 if self.player.x < self.x else 1
         p = self.player
@@ -692,10 +692,12 @@ class Necromancer:
             row = FIRE_ROW[self.phase]
             frames = ROWS[row][1]
             return row, min(int(self.timer / CAST_TIME[row] * frames), frames - 1)
-        if s in ('SUMMON', 'INTRO'):
-            duration = SUMMON_TIME if s == 'SUMMON' else INTRO_TIME
+        if s == 'INTRO':                                   # 등장: 지팡이를 높이 들었다가 붉은 폭발 (시전 줄을 천천히 재생)
+            frames = ROWS['CAST'][1]
+            return 'CAST', min(int(self.timer / INTRO_TIME * frames), frames - 1)
+        if s == 'SUMMON':
             frames = ROWS['SUMMON'][1]
-            return 'SUMMON', min(int(self.timer / duration * frames), frames - 1)
+            return 'SUMMON', min(int(self.timer / SUMMON_TIME * frames), frames - 1)
         if s == 'STUN':
             return 'HURT', 0 if self.flash <= 0.0 else 1
         if s in ('DYING', 'DEAD'):
