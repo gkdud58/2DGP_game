@@ -1,5 +1,7 @@
 import time
 
+import cursor
+
 running = False
 stack = []
 
@@ -59,6 +61,7 @@ def run(start_mode):
             stack[-1].handle_events()
             stack[-1].update()
             stack[-1].render()
+            cursor.update(real_frame_time)               # 클릭하면 물방울 커서가 퍼진다
             now = time.perf_counter()
             real_frame_time = min(now - current_time, MAX_FRAME_TIME)
             current_time = now
