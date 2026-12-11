@@ -300,7 +300,7 @@ class GameOverBanner:
 
     def set_actions(self, on_checkpoint, on_quit):
         w, h = camera.canvas_w, camera.canvas_h
-        bw = h * 0.36
+        bw = h * 0.28                     # 죽는 창 버튼 가로 (다른 메뉴 버튼의 0.333 보다 작게)
         self.buttons = [self.ui.Button('to_checkpoint', w / 2, h * 0.34, bw, on_checkpoint),
                         self.ui.Button('quit', w / 2, h * 0.235, bw, on_quit)]
 
