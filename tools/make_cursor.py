@@ -1,7 +1,7 @@
 """마우스 커서 그림(물방울 모양)을 만든다. 주인공 머리 옆의 푸른 물방울(Resources/player/flame_drop.png)과 같은 색:
 연한 파랑 테두리 + 진한 파랑 속 + 흰 하이라이트. 뾰족한 끝이 왼쪽 위를 향하고, 그 끝이 클릭 · 조준하는 자리(핫스팟)이다.
 
-만드는 그림 (36x36 도트를 2배로 키운 72x72, 모두 같은 핫스팟):
+만드는 그림 (36x36 도트를 2.5배로 키운 90x90, 모두 같은 핫스팟):
 - cursor_drop.png                : 평소 모양
 - cursor_drop_click1~4.png       : 클릭했을 때 물방울이 눌려 퍼지는 모습 (납작해졌다가 돌아오며, 끝에서 물결이 번지고 작은 물방울이 튄다)
 """
@@ -11,7 +11,7 @@ from PIL import Image
 
 N = 36
 TIP = (11, 11)                            # 물방울 끝이 되는 도트 자리 (둘레에 물결이 번질 여유를 남겨 둔다)
-SCALE = 2
+SCALE = 2.5                               # 도트 한 칸을 화면 몇 픽셀로 키우는가 (2 였던 것을 조금 키웠다)
 INK = (12, 16, 32, 255)                   # 가장 바깥 어두운 테두리 (밝은 배경에서도 보이게)
 EDGE = (138, 161, 246, 255)               # 연한 파랑 테두리 (flame_drop 과 같은 색)
 FILL = (43, 78, 149, 255)                 # 진한 파랑 속
@@ -79,7 +79,8 @@ def render(len_k=1.0, rad_k=1.0, ripple=None, droplets=()):
 
 
 def save(art, name):
-    art.resize((N * SCALE, N * SCALE), Image.NEAREST).save(OUT + name)
+    size = int(round(N * SCALE))
+    art.resize((size, size), Image.NEAREST).save(OUT + name)
 
 
 save(render(), 'cursor_drop.png')
@@ -87,4 +88,4 @@ save(render(0.84, 1.12), 'cursor_drop_click1.png')                              
 save(render(0.66, 1.30, ripple=(4, 1.0)), 'cursor_drop_click2.png')                             # 가장 납작 + 물결이 번지기 시작
 save(render(0.80, 1.16, ripple=(8, 1.0), droplets=((205, 11), (250, 11), (160, 11))), 'cursor_drop_click3.png')   # 돌아오며 물결 + 튄 물방울
 save(render(0.95, 1.04, ripple=(11, 0.5), droplets=((205, 14), (250, 14), (160, 14))), 'cursor_drop_click4.png')  # 거의 원래대로, 옅어지는 물결
-print('hotspot', (TIP[0] * SCALE, TIP[1] * SCALE), 'size', N * SCALE)
+print('hotspot', (int(TIP[0] * SCALE), int(TIP[1] * SCALE)), 'size', int(round(N * SCALE)))

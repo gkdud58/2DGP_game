@@ -9,7 +9,7 @@ from sdl2 import (SDL_CreateColorCursor, SDL_SetCursor, SDL_ShowCursor, SDL_ENAB
 
 IDLE = b'Resources/ui/cursor_drop.png'
 CLICK = [b'Resources/ui/cursor_drop_click%d.png' % i for i in range(1, 5)]
-HOTSPOT = (22, 22)        # 그림에서 물방울 끝의 위치 (픽셀, tools/make_cursor.py 가 알려 준다)
+HOTSPOT = (27, 27)        # 그림에서 물방울 끝의 위치 (픽셀, tools/make_cursor.py 가 알려 준다)
 FRAME_TIME = 0.05         # 클릭 그림 한 장이 보이는 시간 (초)
 
 _idle = None
