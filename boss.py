@@ -44,6 +44,7 @@ BOSS_INTRO_PAGES = [         # 등장 연출이 끝난 직후 한 번 보여 주
 DESPERATE_TIME = 20.0     # 발악이 이어지는 시간 (초)
 DESPERATE_START = 1.2     # 포효가 끝나고 첫 패턴이 나오기까지
 DESPERATE_GAP = 0.9       # 패턴과 패턴 사이에 숨 쉴 틈
+DESPERATE_THUNDER_WARN = 1.3    # 발악 번개: 바닥에 표시가 뜬 뒤 떨어지기까지 (보통 번개는 0.9초) - 더 여유 있게 피할 수 있다
 DESPERATE_LAST_START = 1.8    # 끝나기 이만큼 전부터는 새 패턴을 시작하지 않는다
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
@@ -312,7 +313,8 @@ class ThunderStrike:
     mark = None
     damage = THUNDER_DAMAGE
 
-    def __init__(self, x, delay=0.0):
+    def __init__(self, x, delay=0.0, warn=THUNDER_WARN):
+        self.warn = warn                     # 바닥에 표시가 뜬 뒤 번개가 떨어지기까지의 시간 (발악 패턴은 조금 더 길다)
         if ThunderStrike.frames is None:
             ThunderStrike.frames = [load_image(f'Resources/thunder/{i:02d}.png') for i in range(1, 10)]
             ThunderStrike.mark = load_image('Resources/boss/thunder_mark.png')
@@ -325,15 +327,15 @@ class ThunderStrike:
         game_world.add_collision_pair('enemy_attack:player', self, None)
 
     def striking(self):
-        t = self.age - THUNDER_WARN
+        t = self.age - self.warn
         return THUNDER_HIT[0] <= t <= THUNDER_HIT[1]
 
     def update(self):
         self.age += game_framework.frame_time
-        if not self.struck and self.age >= THUNDER_WARN:
+        if not self.struck and self.age >= self.warn:
             self.struck = True
             sound.play('thunder')
-        if self.age >= THUNDER_WARN + THUNDER_TIME:
+        if self.age >= self.warn + THUNDER_TIME:
             game_world.remove_object(self)
 
     def get_bb(self):
@@ -353,14 +355,14 @@ class ThunderStrike:
         sx = camera.to_screen_x(self.x)
         if self.age < 0.0:
             return
-        if self.age < THUNDER_WARN:                              # 예고: 바닥의 표시가 점점 진해진다
-            p = self.age / THUNDER_WARN
+        if self.age < self.warn:                                 # 예고: 바닥의 표시가 점점 진해진다
+            p = self.age / self.warn
             ThunderStrike.mark.opacify(0.3 + 0.7 * p)
             w = (70 + 30 * math.sin(self.age * 18)) * camera.scale
             ThunderStrike.mark.draw(sx, camera.to_screen_y(8.0), w, w * 0.25)
             ThunderStrike.mark.opacify(1.0)
             return
-        t = self.age - THUNDER_WARN
+        t = self.age - self.warn
         frame = ThunderStrike.frames[min(int(t / THUNDER_TIME * len(ThunderStrike.frames)), len(ThunderStrike.frames) - 1)]
         top = camera.to_screen_y(520.0)
         bottom = camera.to_screen_y(0.0)
@@ -542,9 +544,9 @@ class Necromancer:
         def strike(k):
             def run():
                 x = self.player.x + random.uniform(-M(1.5), M(1.5)) if k % 3 == 0 else random.uniform(lo, hi)
-                game_world.add_object(ThunderStrike(max(lo, min(hi, x))), 2)
+                game_world.add_object(ThunderStrike(max(lo, min(hi, x)), warn=DESPERATE_THUNDER_WARN), 2)
             return run
-        return 4.2, [(k * 0.3, strike(k)) for k in range(12)]
+        return 4.8, [(k * 0.36, strike(k)) for k in range(12)]
 
     def pattern_thunder_wall(self):
         """번개 벽: 방을 가로지르는 번개가 두 번 떨어진다. 빈틈(약 7m)으로 들어가서 피한다."""
@@ -556,9 +558,9 @@ class Necromancer:
             x = lo
             while x <= hi:
                 if abs(x - gap) > M(3.5):
-                    game_world.add_object(ThunderStrike(x), 2)
+                    game_world.add_object(ThunderStrike(x, warn=DESPERATE_THUNDER_WARN), 2)
                 x += M(THUNDER_SPACING_M)
-        return 3.2, [(0.0, wall), (1.7, wall)]
+        return 3.8, [(0.0, wall), (2.1, wall)]
 
     def pattern_rain(self):
         """불덩이 비: 하늘에서 불덩이가 곧게 쏟아진다."""
