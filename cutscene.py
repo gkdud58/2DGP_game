@@ -299,9 +299,9 @@ class VictoryScene:
 
 # ---------------------------------------------------------------- 보스에게 쓰러짐
 class BossKillScene:
-    """보스의 공격에 쓰러졌을 때: 보스와 주인공을 잇는 사슬이 날아와 박히고, 쿵쿵 세 번 더 깊이 박힌다. 약 1.5초."""
-    LENGTH = 1.5
-    THUMPS = (0.30, 0.65, 1.0)
+    """보스의 공격에 쓰러졌을 때: 보스와 주인공을 잇는 사슬이 날아와 박히고, 쿵쿵 세 번 더 깊이 박힌다. 약 2.2초."""
+    LENGTH = 2.2               # 이 연출이 끝난 뒤에 패배 문구가 나온다 (hud.GameOverBanner.BOSS_DELAY 와 맞춘다)
+    THUMPS = (0.65, 1.15, 1.65)   # 사슬이 날아와 박힌 뒤 더 깊이 박히는 순간들
     OFFSETS = ((0.0, 0.0), (-38.0, 30.0), (36.0, -26.0))        # 사슬이 늘어날 때 보스 쪽에서 갈라지는 자리
 
     def __init__(self, boss, body_center, player):
@@ -336,7 +336,7 @@ class BossKillScene:
         dx, dy = ax - px, ay - py
         dist = math.hypot(dx, dy) or 1.0
         ux, uy = dx / dist, dy / dist                                        # 주인공에서 보스 쪽을 가리키는 방향
-        reveal = ease(t / 0.25)
+        reveal = ease(t / 0.45)                                              # 사슬이 보스에게서 뻗어 나오는 시간
         depth = (0.0, 0.3, 0.6, 0.9)[min(3, self.hits)]                      # 맞을 때마다 몸 속으로 더 박힌다
         end_x = px + ux * (26.0 * (1.0 - depth))
         end_y = py + uy * (26.0 * (1.0 - depth))

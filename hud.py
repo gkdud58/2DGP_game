@@ -259,8 +259,8 @@ class GameOverBanner:
     RED = (255, 0, 0)
     LINE1 = (('“그림자는 당신을 다시 ', None), ('지배', RED), ('하였습니다.”', None))
     LINE2 = (('게임 ', None), ('재시작', RED), ('...', None))
-    BOSS_DELAY = 1.5                  # 보스에게 쓰러졌을 때 사슬 연출이 끝나기까지
-    BOSS_FADE = 0.5
+    BOSS_DELAY = 2.4                  # 보스에게 쓰러졌을 때 사슬 연출(약 2.2초)이 다 보인 뒤에 나온다
+    BOSS_FADE = 0.6
     PLAIN_DELAY = 0.15
     PLAIN_FADE = 0.3
 
