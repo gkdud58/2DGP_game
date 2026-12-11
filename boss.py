@@ -58,8 +58,6 @@ HOVER_BOB_M = 0.45
 RISE_MPS = 3.5            # 다시 떠오르는 속도 (m/s)
 FALL_MPS2 = 32.0          # 기절하면 땅으로 떨어지는 가속 (m/s^2)
 
-STUN_PERCH_M = 4.5        # 기절하면 순간이동해서 서 있는 곳: 방 가운데 발판의 높이 (stage1.json 의 보스방 가운데 발판과 같다)
-TP_OUT, TP_IN = 0.22, 0.28    # 순간이동: 사라지는 시간 / 나타나는 시간 (초). 이 동안은 공격이 통하지 않는다
 INTRO_GLARE = 1.5         # 등장 연출 1단계: 문이 닫히고 보스가 몸을 떨며 노려보는 시간 (대기 동작)
 INTRO_CAST = 2.8          # 2단계: 지팡이를 높이 들고 포효하는 시간 (시전 CAST 줄 13칸을 재생)
 INTRO_HOLD = 1.5          # 3단계: 폭발 뒤 분노가 가라앉으며 버티는 시간
@@ -385,9 +383,6 @@ class Necromancer:
         self.vy = 0.0
         self.vx = 0.0
         self.last_x = self.x
-        self.floor_y = 0.0                   # 기절 · 쓰러졌을 때 서는 바닥 높이 (기절하면 가운데 발판으로 바뀐다)
-        self.tp_t = TP_OUT + TP_IN           # 순간이동이 진행된 시간 (끝난 상태로 시작)
-        self.tp_done = True
         self.facing = -1
         self.hp = MAX_HP
         self.phase = 1
@@ -419,7 +414,7 @@ class Necromancer:
         return self.state not in ('DYING', 'DEAD')
 
     def vulnerable(self):
-        return self.state == 'STUN' and self.tp_t >= TP_OUT + TP_IN      # 순간이동이 끝난 뒤에 맞는다
+        return self.state == 'STUN'
 
     def get_bb(self):
         return self.x - HALF_WIDTH, self.y, self.x + HALF_WIDTH, self.y + HEIGHT
@@ -446,7 +441,6 @@ class Necromancer:
     def enter_phase2(self):
         """2페이즈: 기절을 즉시 끝내고 사슬을 다시 만들어 보호막 상태로 돌아간다 (포효하며 소환 준비)."""
         self.phase = 2
-        self.floor_y = 0.0                   # 기절 중에 끊겼으면 발판에서 내려온다
         self.chains = CHAINS
         self.wave = 0
         self.clear_minions()
@@ -511,8 +505,6 @@ class Necromancer:
         self.clear_minions()
         self.shots.clear()
         self.state, self.timer = 'STUN', 0.0
-        self.tp_t, self.tp_done = 0.0, False         # 제자리에서 사라진 뒤 가운데 발판 위에 나타난다
-        self.vy = 0.0
         sound.play('boss_roar')
 
     def plan_wave(self):
@@ -621,7 +613,6 @@ class Necromancer:
         if self.state == 'STUN':
             if self.timer >= STUN_TIME:
                 self.chains = CHAINS                          # 기절이 끝나면 사슬이 다시 생긴다
-                self.floor_y = 0.0                            # 발판에서 내려와 다시 떠오른다
                 self.wave = 0                                 # 다시 처음 소환부터 (열쇠 박쥐가 나오는 소환부터)
                 self.summon_cd = 1.5
                 self.state, self.timer = 'IDLE', 0.0
@@ -716,20 +707,13 @@ class Necromancer:
 
     def update_height(self, dt):
         """높이: 평소에는 공중에 떠서 천천히 출렁이고, 기절하거나 쓰러지면 땅으로 떨어진다."""
-        if self.state == 'STUN':
-            self.tp_t += dt
-            if not self.tp_done and self.tp_t >= TP_OUT:     # 사라진 순간 가운데 발판 위로 옮겨 간다
-                self.tp_done = True
-                self.x, self.floor_y = M(CENTER_M), M(STUN_PERCH_M)
-                self.y, self.vy = self.floor_y, 0.0
-                self.facing = -1 if self.player.x < self.x else 1
-                sound.play('portal')
-            self.vy = 0.0                                    # 사라지기 전에는 제자리, 그 뒤에는 발판 위에 서 있다
-        elif self.state in ('DYING', 'DEAD'):
+        if self.state in ('STUN', 'DYING', 'DEAD'):                  # 기절하면 그 자리(같은 x)에서 땅으로 떨어진다
             self.vy -= M(FALL_MPS2) * dt
             self.y += self.vy * dt
-            if self.y <= self.floor_y:
-                self.y, self.vy = self.floor_y, 0.0
+            if self.y <= 0.0:
+                if self.vy < -M(6.0) and self.state == 'STUN':
+                    sound.play('explosion')                  # 쿵 하고 떨어졌다
+                self.y, self.vy = 0.0, 0.0
         else:
             goal = M(HOVER_M) + math.sin(self.age * 1.6) * M(HOVER_BOB_M)
             self.vy = max(-M(RISE_MPS), min(M(RISE_MPS), (goal - self.y) * 3.0))
@@ -788,24 +772,13 @@ class Necromancer:
         w, h = FRAME_W * SCALE * camera.scale, FRAME_H * SCALE * camera.scale
         sy = camera.to_screen_y(self.y + (FRAME_H / 2 - FOOT_OFFSET) * SCALE)
         flip = 'h' if self.facing < 0 else ''
-        tp_alpha, tp_sx, tp_sy = 1.0, 1.0, 1.0
-        if self.state == 'STUN' and self.tp_t < TP_OUT + TP_IN:      # 순간이동: 옆으로 가늘어지며 사라지고, 반대로 나타난다
-            if self.tp_t < TP_OUT:
-                k = self.tp_t / TP_OUT
-                tp_alpha, tp_sx, tp_sy = 1.0 - k, 1.0 - 0.85 * k, 1.0 + 0.30 * k
-            else:
-                k = (self.tp_t - TP_OUT) / TP_IN
-                tp_alpha, tp_sx, tp_sy = k, 0.15 + 0.85 * k, 1.30 - 0.30 * k
-            feet = camera.to_screen_y(self.y)
-            sy = feet + (sy - feet) * tp_sy
-            w, h = w * tp_sx, h * tp_sy
         if self.state == 'STUN' or (self.state == 'DYING' and self.timer < DYING_STUN):
             wobble = 4.0 * math.sin(self.age * 30)                              # 기절: 어지럽게 흔들린다
-            Necromancer.image.opacify((0.7 + 0.3 * math.sin(self.age * 20)) * tp_alpha)
+            Necromancer.image.opacify(0.7 + 0.3 * math.sin(self.age * 20))
         else:
             wobble = 0.0
         sx = camera.to_screen_x(self.x + wobble)
-        if self.y > 3.0 and self.floor_y <= 0.0:                                 # 공중에 뜬 보스 아래의 바닥 그림자 (발판 위에 서 있을 때는 없다)
+        if self.y > 3.0:                                                         # 공중에 뜬 보스 아래의 바닥 그림자
             shade = max(0.0, 1.0 - self.y / M(7.0))
             Necromancer.ground_shadow.opacify(0.25 + 0.55 * shade)
             width = (150.0 - 50.0 * min(1.0, self.y / M(6.0))) * camera.scale
