@@ -19,7 +19,7 @@ KO_PATH = fonts.PATH      # 게임에 넣은 도트 한글 글꼴이라 어느 �
 TEXT = {
     'start': ('게임 시작', 'START'), 'settings': ('설정', 'SETTINGS'), 'info': ('정보', 'INFO'),
     'back': ('뒤로', 'BACK'), 'bgm': ('배경음악', 'MUSIC'), 'sfx': ('효과음', 'SOUND'),
-    'to_lobby': ('로비로 돌아가기', 'BACK TO MENU'), 'to_checkpoint': ('체크포인트  (R)', 'CHECKPOINT (R)'), 'resume': ('게임 재개', 'RESUME'), 'lobby': ('로비로 이동', 'MAIN MENU'), 'quit': ('게임 종료', 'QUIT'),
+    'to_lobby': ('로비로 돌아가기', 'BACK TO MENU'), 'to_checkpoint': ('마지막 체크포인트  (R)', 'LAST CHECKPOINT (R)'), 'resume': ('게임 재개', 'RESUME'), 'lobby': ('로비로 이동', 'MAIN MENU'), 'quit': ('게임 종료', 'QUIT'),
     'paused': ('일시정지', 'PAUSED'),
 }
 
@@ -90,6 +90,18 @@ class Button:
         self.h = self.w / BUTTON_RATIO
         self.action = action
         self.hovered = False
+        self.text_frac = None                 # None 이면 버튼에 맞춰 자동으로 정한다 (여러 버튼의 글씨 크기를 맞출 때 지정)
+
+    def fit_frac(self):
+        """글씨가 버튼 안에 들어가는 가장 큰 크기 (기본 0.032 에서 시작해 넓으면 조금씩 줄인다)."""
+        text, korean = label(self.key)
+        frac = 0.032
+        for _ in range(6):
+            font, size = font_for(frac * UI_TEXT_K, korean)
+            if fonts.measure(font, text) <= self.w * 0.80:
+                break
+            frac *= 0.88
+        return frac
 
     def contains(self, x, y):
         return abs(x - self.cx) <= self.w / 2 and abs(y - self.cy) <= self.h / 2
@@ -105,7 +117,8 @@ class Button:
         text, korean = label(self.key)
         drop = self.h * 0.05 if self.hovered else 0.0           # 눌린 모양: 글자도 조금 내려간다
         color = (255, 255, 255) if self.hovered else (205, 220, 245)
-        _t(text, korean, self.cx, self.cy - self.h * 0.04 - drop, 0.032, color)
+        frac = self.text_frac if self.text_frac is not None else self.fit_frac()
+        _t(text, korean, self.cx, self.cy - self.h * 0.04 - drop, frac, color)
 
 
 MOUSE_EVENTS = (SDL_MOUSEMOTION, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONUP)
