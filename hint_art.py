@@ -1,7 +1,7 @@
 """안내 창에 나오는 귀여운 도형 그림 (원 · 둥근 사각형 · 삼각형에 색을 입혀 조립한다).
 
 시작 안내 다섯 쪽: 'start_space'(점프 · 대쉬), 'start_q'(분신), 'start_e'(푸른 화염), 'start_mouse'(좌클릭 공격 · 우클릭 패링), 'start_combo'.
-보스 안내 한 쪽: 'boss_bats'(박쥐 때문에 고생하는 네크로맨서).
+보스 안내: 'boss_bats'(박쥐 때문에 고생하는 네크로맨서, 입장 전), 'boss_goal'(보호막을 부수고 처치하라, 등장 연출 뒤).
 해골병사 안내 두 쪽: 'heavy_front'(정면은 단단해서 마법탄이 튕겨 나감), 'heavy_back'(뒤를 맞으면 통함).
 체크포인트 안내 세 쪽: 'intro'(석등 + 저장 + 회복), 'skip'(적을 안 잡고 지나감: 저장 X 회복 X),
 'clear'(적을 다 잡고 지나감: 저장 O 회복 O). skip / clear 는 주인공이 적과 석등을 지나가는 모습이 반복해서 움직인다.
@@ -452,12 +452,8 @@ def draw_start(kind, cx, cy, u, t):
             sparkle(cx + dx * u, ground + dy * k, 24 * u, t, i * 1.3)
 
 
-def draw_boss_bats(cx, cy, u, t):
-    """말 안 듣는 박쥐들 때문에 진땀을 흘리는 네크로맨서."""
-    k = u * 1.3
-    ground = cy - 70 * u
-    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)
-    x = cx - 20 * u + math.sin(t * 2.0) * 4 * u                                          # 머리를 절레절레
+def necromancer(x, ground, k, t, tired):
+    """두건 쓴 네크로맨서 (그림 조각으로 조립). (x, ground) 는 발 가운데."""
     shape('circle', x, ground + 3 * k, 100 * k, 12 * k, INK, alpha=0.25)
     shape('tri', x, ground + 62 * k, 120 * k, 124 * k, (60, 44, 100))                   # 망토
     shape('rrect', x, ground + 8 * k, 100 * k, 16 * k, (44, 32, 78))
@@ -467,11 +463,23 @@ def draw_boss_bats(cx, cy, u, t):
     shape('circle', x + 66 * k, ground + 158 * k, 22 * k, 22 * k, (200, 160, 255))
     shape('circle', x, ground + 128 * k, 84 * k, 80 * k, (74, 54, 120))                  # 두건
     shape('circle', x, ground + 124 * k, 54 * k, 50 * k, (24, 18, 40))
-    for side in (-1, 1):                                                                 # 지친 눈 (> <)
+    for side in (-1, 1):
         ex = x + side * 13 * k
-        shape('rrect', ex, ground + 128 * k, 16 * k, 5 * k, (255, 226, 120), side * 0.5)
-        shape('rrect', ex, ground + 124 * k, 16 * k, 5 * k, (255, 226, 120), -side * 0.5)
+        if tired:                                                                        # 지친 눈 (> <)
+            shape('rrect', ex, ground + 128 * k, 16 * k, 5 * k, (255, 226, 120), side * 0.5)
+            shape('rrect', ex, ground + 124 * k, 16 * k, 5 * k, (255, 226, 120), -side * 0.5)
+        else:                                                                            # 화난 눈 (눈썹이 안쪽으로 내려온다)
+            shape('rrect', ex, ground + 126 * k, 15 * k, 7 * k, (255, 226, 120), -side * 0.35)
     shape('rrect', x, ground + 108 * k, 16 * k, 5 * k, (255, 226, 120), alpha=0.8)       # 일자 입
+
+
+def draw_boss_bats(cx, cy, u, t):
+    """말 안 듣는 박쥐들 때문에 진땀을 흘리는 네크로맨서."""
+    k = u * 1.3
+    ground = cy - 70 * u
+    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)
+    x = cx - 20 * u + math.sin(t * 2.0) * 4 * u                                          # 머리를 절레절레
+    necromancer(x, ground, k, t, tired=True)
     for i in range(2):                                                                   # 식은땀
         a = (t * 0.9 + i * 0.5) % 1.0
         sx, sy = x - 46 * k - i * 8 * k, ground + 150 * k - a * 40 * k
@@ -495,6 +503,49 @@ def draw_boss_bats(cx, cy, u, t):
         shape('rrect', bat_x, bat_y - 8 * k, 8 * k, 4 * k, (255, 150, 170))
 
 
+def draw_boss_goal(cx, cy, u, t):
+    """보스의 붉은 보호막 조각을 마법탄으로 부수는 모습 (보스를 쓰러뜨리는 방법 안내)."""
+    k = u * 1.3
+    ground = cy - 70 * u
+    shape('rrect', cx, ground - 6 * u, 640 * u, 12 * u, STONE_DARK, alpha=0.5)
+    px, bx = cx - 230 * u, cx + 100 * u
+    player(px, ground, k, t, False)
+    necromancer(bx, ground, k, t, tired=False)
+    center_y = ground + 92 * k
+    radius = 112 * k
+    loop = 3.6
+    p = (t % loop) / loop
+    spin = t * 0.9
+    hit_p = 0.45
+    # 부서질 조각: 탄이 닿는 순간 왼쪽(180도)에 가장 가까운 조각
+    angles_at_hit = [math.pi / 2 + (hit_p * loop) * 0.9 + i * math.tau / 3 for i in range(3)]
+    target = min(range(3), key=lambda i: abs(angles_at_hit[i] % math.tau - math.pi))
+    for i in range(3):
+        a0 = math.pi / 2 + spin + i * math.tau / 3
+        alpha, push = 1.0, 0.0
+        if i == target:
+            if p >= hit_p:
+                q = min(1.0, (p - hit_p) / 0.35)
+                alpha, push = 1.0 - q, q * 60 * k                            # 깨져서 바깥으로 흩어지며 사라진다
+            elif p < 0.08:
+                alpha = p / 0.08                                              # 새로 생겨 나타난다
+        for j in range(9):                                                    # 조각 하나는 작은 막대 아홉 개를 둥글게 이은 것
+            a = a0 + (j - 4) * 0.095
+            r = radius + push
+            shape('rrect', bx + math.cos(a) * r, center_y + math.sin(a) * r, 24 * k, 8 * k, RED, a + math.pi / 2, alpha)
+    if 0.12 <= p < hit_p:                                                     # 주인공이 쏜 마법탄
+        s_ = (p - 0.12) / (hit_p - 0.12)
+        sx0, sx1 = px + 40 * k, bx - radius
+        shape('circle', sx0 + (sx1 - sx0) * s_, center_y - 10 * k + 20 * k * (1 - s_), 26 * k, 26 * k, BOLT)
+        shape('circle', sx0 + (sx1 - sx0) * s_, center_y - 10 * k + 20 * k * (1 - s_), 12 * k, 12 * k, WHITE)
+    if hit_p <= p < hit_p + 0.18:                                             # 부딪힌 자리의 불꽃
+        q = (p - hit_p) / 0.18
+        for i in range(8):
+            a = i * math.pi / 4
+            shape('rrect', bx - radius + math.cos(a) * (14 + 30 * q) * k, center_y + math.sin(a) * (14 + 30 * q) * k,
+                  14 * k * (1 - q * 0.5), 5 * k, (255, 240, 170), a, 1 - q)
+
+
 # ---------------------------------------------------------------- 장면
 def draw_scene(kind, cx, cy, u, t):
     """cx, cy: 그림 가운데. kind: 'intro' | 'skip' | 'clear'."""
@@ -504,6 +555,9 @@ def draw_scene(kind, cx, cy, u, t):
         return
     if kind == 'boss_bats':
         draw_boss_bats(cx, cy, u, t)
+        return
+    if kind == 'boss_goal':
+        draw_boss_goal(cx, cy, u, t)
         return
     if kind.startswith('heavy'):
         draw_heavy(kind, cx, cy, u, t)

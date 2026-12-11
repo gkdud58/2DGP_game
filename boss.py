@@ -39,6 +39,9 @@ HINT_BEFORE_M = 4.0       # 입구 이만큼 앞에서 보스 안내를 한 번 
 BOSS_PAGES = [
     {'art': 'boss_bats', 'lines': [('네크로맨서가 말 안 듣는 박쥐 때문에', 'gold'), ('요즘 고생한다고 합니다', 'gold')]},
 ]
+BOSS_GOAL_PAGES = [          # 등장 연출이 끝난 직후 한 번 보여 주는 안내 (E 로 닫는다)
+    {'art': 'boss_goal', 'lines': [('보스의 실드를 부수고', 'gold'), ('보스를 처치하세요!', 'gold')]},
+]
 DOOR_FADE = 0.6           # 문이 닫히는 시간 (초)
 
 # ---- 보스 ----
@@ -474,6 +477,7 @@ class Necromancer:
         camera.shake = 0.0
         self.player.frozen = False                                # 연출이 끝나면 다시 움직일 수 있다
         self.state, self.timer = 'IDLE', 0.0
+        hint_mode.show_pages_once('boss_goal', BOSS_GOAL_PAGES)   # 목표 안내 (처음 한 번)
 
     def begin_dying(self):
         self.state, self.timer = 'DYING', 0.0

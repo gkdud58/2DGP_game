@@ -200,7 +200,7 @@ class BossIntroLine:
             BossIntroLine.images = {n: load_image(f'Resources/ui/speech_{n}.png') for n in ('l', 'm', 'r', 'tail')}
         from boss import INTRO_BURST_AT, INTRO_TIME           # boss.py 가 hud.py 를 불러오므로 쓸 때 불러온다
         self.show_at = INTRO_BURST_AT - 0.5                   # 붉은 폭발이 터지기 직전부터 나타난다
-        self.hold_until = INTRO_TIME + 0.4                    # 전투가 시작된 직후까지 머문다
+        self.hold_until = INTRO_TIME - self.FADE_OUT - 0.1    # 등장 연출이 끝나기 전에 사라진다 (곧바로 안내 창이 뜨므로)
         self.room = room
         self.age = -1.0                  # 등장 연출이 시작되기 전에는 음수
 
