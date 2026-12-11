@@ -1,8 +1,9 @@
 """보스전이 끝날 때의 연출: 승리(VictoryScene)와 보스에게 쓰러졌을 때(BossKillScene).
 
 승리 연출 (보스방에서 이어서, 글자 없음):
-  1. 보스가 사망 애니메이션(보스 그림의 DEAD 줄)대로 점점 흩어진다 (3초). 보스와 주인공은 사슬로 이어져 있다.
-  2. 주인공과의 사슬이 팽팽해졌다가 끊어진다. 화면은 그대로 두고 주인공의 픽셀이 천천히 흩어져 사라진다 (8초).
+  1. 보스가 사망 애니메이션(보스 그림의 DEAD 줄)대로 점점 흩어진다 (3초). 보스와 주인공은 사슬로 이어져 있고, 사슬은 점점 팽팽해지며 떨리다가
+     보스가 완전히 사라지는 순간 보스와 **동시에** 끊어져 사라진다 (조각이 튀었다 떨어진다).
+  2. 화면은 그대로 두고 주인공의 픽셀이 천천히 흩어져 사라진다 (5초).
   그 뒤 엔딩 문구.
 보스에게 쓰러졌을 때(BossKillScene)는 보스와 주인공을 잇는 사슬이 점점 더 깊이 박힌다 (약 1.5초).
 
@@ -33,7 +34,7 @@ CHAIN_K = 0.62            # 사슬 굵기 배율 (1 이 원래 그림 크기). �
 
 # ---- 승리 연출 시간표 (초) ----
 T_BOSS = 3.0              # 1. 보스가 흩어지는 시간 (보스 사망 애니메이션 길이와 같다)
-T_PLAYER = 8.0            # 2. 주인공 사슬이 끊기고 주인공이 흩어지는 시간
+T_PLAYER = 5.0            # 2. 보스가 사라진 뒤 주인공이 흩어지는 시간
 
 # ---- 화면 효과 상태 (play_mode.render 가 읽는다) ----
 red_flash = 0.0           # 보스에게 쓰러질 때 화면이 붉게 번쩍이는 정도
@@ -235,9 +236,9 @@ class PixelScatter:
 # ---------------------------------------------------------------- 승리
 class VictoryScene:
     """보스를 쓰러뜨린 뒤의 연출 (보스방에서 이어진다): 보스가 흩어짐 -> 주인공 사슬이 끊김 -> 주인공이 흩어짐 -> 엔딩 문구."""
-    SNAP_AT = 2.8              # 2 단계에서 주인공 사슬이 끊기는 시각 (단계 시작 기준)
-    TIGHT_TIME = 1.6           # 끊기기 전에 팽팽해지는 시간
-    SCATTER_AT, SCATTER_TIME = 3.6, 3.8      # 주인공이 흩어지기 시작하는 시각과 걸리는 시간
+    SNAP_AT = 0.0              # 사슬이 끊겨 사라지는 시각 (보스가 완전히 사라지는 순간 = 2 단계 시작)
+    TIGHT_TIME = 1.8           # 끊기기 전에 팽팽해지며 떨리는 시간 (보스가 흩어지는 동안)
+    SCATTER_AT, SCATTER_TIME = 0.6, 3.8      # 주인공이 흩어지기 시작하는 시각과 걸리는 시간 (2 단계 시작 기준)
 
     def __init__(self, room, boss, body_center, player):
         global hide_hud
@@ -288,16 +289,10 @@ class VictoryScene:
         link_in = ease(t / 0.6)
         if not self.snapped:                                                       # 주인공과 이어진 사슬
             px, py = self.player_center()
-            tight = ease((local - (self.SNAP_AT - self.TIGHT_TIME)) / self.TIGHT_TIME) if local > 0 else 0.0
+            tight = ease((local - (self.SNAP_AT - self.TIGHT_TIME)) / self.TIGHT_TIME)
             draw_chain(ax, ay, px, py, CHAIN_K, 1.0, -48.0 * (1.0 - tight), link_in, 4.0 * tight, t)
             draw_cuff(ax, ay, 22 * CHAIN_K, link_in)
             draw_cuff(px, py, 24 * CHAIN_K, link_in)
-        else:                                                                      # 끊긴 뒤 족쇄가 옅어지며 떨어진다
-            a = max(0.0, 1.0 - (t - self.snap_t) / 0.5)
-            if a > 0:
-                draw_cuff(ax, ay, 22 * CHAIN_K, a)
-                px, py = self.player_center()
-                draw_cuff(px, py, 24 * CHAIN_K, a)
         if self.scatter is not None:
             self.scatter.draw(max(0.0, min(1.0, (local - self.SCATTER_AT) / self.SCATTER_TIME)))
 
