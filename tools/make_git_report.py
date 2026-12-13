@@ -1,6 +1,7 @@
 """Git 개발활동 보고서(PDF)를 만든다: 첫 커밋, 보고서 기준일, 관찰 기간, 전체 커밋, 일별 커밋 추이(그래프), 활동 요약.
 git log 에서 직접 계산해 HTML 을 만들고, Edge(또는 Chrome)로 PDF 로 저장한다.
-실행: python tools/make_git_report.py   ->  Git개발활동보고서.pdf
+실행: python tools/make_git_report.py        ->  Git개발활동보고서.pdf (+ git-audit-report.html)
+      python tools/make_git_report.py 4      ->  Git개발활동보고서_4주차.pdf (+ git-audit-report_4주차.html)  (주차를 주면 그 이름으로 따로 만든다)
 """
 import collections
 import datetime
@@ -8,10 +9,13 @@ import html
 import os
 import pathlib
 import subprocess
+import sys
 import time
 
-OUT_HTML = 'git-audit-report.html'      # 저장소에 포함해서 제출하는 통계 보고서
-OUT_PDF = 'Git개발활동보고서.pdf'
+WEEK = sys.argv[1] if len(sys.argv) > 1 else None          # 주차 (예: 4). 주면 파일 이름에 _N주차 가 붙고, 이미 있는 다른 주차의 보고서는 건드리지 않는다
+SUFFIX = f'_{WEEK}주차' if WEEK else ''
+OUT_HTML = f'git-audit-report{SUFFIX}.html'      # 저장소에 포함해서 제출하는 통계 보고서
+OUT_PDF = f'Git개발활동보고서{SUFFIX}.pdf'
 BROWSERS = (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
             r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
             r'C:\Program Files\Google\Chrome\Application\chrome.exe')
@@ -96,7 +100,7 @@ def main():
     ]
 
     doc = f'''<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><title>Git 개발활동 보고서</title>
+<html lang="ko"><head><meta charset="utf-8"><title>Git 개발활동 보고서{f' ({WEEK}주차)' if WEEK else ''}</title>
 <style>
 @page {{ size: A4; margin: 16mm 15mm; }}
 * {{ box-sizing: border-box; }}
@@ -116,7 +120,7 @@ li {{ margin-bottom: 7px; }}
 .note {{ color: #7a8591; font-size: 11.5px; margin-top: 6px; }}
 .foot {{ margin-top: 28px; color: #8a95a3; font-size: 11px; border-top: 1px solid #e3e8ef; padding-top: 8px; }}
 </style></head><body>
-<h1>Git 개발활동 보고서</h1>
+<h1>Git 개발활동 보고서{f" ({WEEK}주차)" if WEEK else ""}</h1>
 <div class="subtitle">프로젝트 <b>Shadow</b> (2D 횡스크롤 액션 게임) · 저장소 gkdud58/2DGP_game</div>
 <div class="rule"></div>
 <div class="stats">
